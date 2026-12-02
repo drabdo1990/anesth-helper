@@ -50,3 +50,136 @@ test('T6 technique view shows population switch, four phase tabs and steps witho
   await page.getByRole('tab', { name: /^Complications/ }).click();
   await expect(page.getByRole('button', { name: 'Open LAST crisis steps' })).toBeVisible();
 });
+
+// ---- Task 7: neuraxial panel ----
+
+const keypad = async (page: Page, open: string | RegExp, digits: string) => {
+  await page.getByRole('button', { name: open }).first().click();
+  const dlg = page.getByRole('dialog');
+  await dlg.getByRole('button', { name: 'Clear', exact: true }).click();
+  for (const d of digits) await dlg.getByRole('button', { name: d, exact: true }).click();
+  await dlg.getByRole('button', { name: 'Set', exact: true }).click();
+  await expect(dlg).toBeHidden();
+};
+
+const setPatient = async (page: Page, p: { kg: string; cm: string; sex: 'Male' | 'Female'; age?: string }) => {
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Intra-op' }).click();
+  await page.getByRole('radio', { name: 'Dosing' }).click();
+  await keypad(page, /^Enter Actual weight/, p.kg);
+  await keypad(page, /^Enter Height/, p.cm);
+  await page.getByRole('radio', { name: p.sex, exact: true }).click();
+  if (p.age) await keypad(page, /^Age/, p.age);
+};
+
+const openNeuraxial = async (page: Page) => {
+  await chip(page, 'Neuraxial').click();
+  await page.getByRole('radio', { name: 'Neuraxial', exact: true }).click();
+};
+
+test('N1 adult neuraxial: regimens shown unscaled, logging a spinal updates the case LA total', async ({ page }) => {
+  await setPatient(page, { kg: '70', cm: '175', sex: 'Male', age: '40' });
+  await openNeuraxial(page);
+  await expect(page.getByText(/Reference for a 70 kg adult/)).toBeVisible();
+
+  // 0.5% bupivacaine 3 mL = 0.5 x 10 mg/mL x 3 mL = 15 mg.
+  // Adult bupivacaine plain maximum for 70 kg = min(2 mg/kg x 70 = 140 mg, 175 mg absolute) = 140 mg.
+  // Room before = 140 mg; 140 mg / 5 mg/mL = 28 mL.
+  // Fraction after logging = 15 / 140 = 0.1071 -> 11%.
+  // Room after = 140 - 15 = 125 mg.
+  const route = page.getByRole('radiogroup', { name: 'Injection route' });
+  await route.getByRole('radio', { name: 'Spinal', exact: true }).click();
+  await page.getByRole('radiogroup', { name: 'Log agent' }).getByRole('radio', { name: 'Bupivacaine', exact: true }).click();
+  await page.getByRole('radiogroup', { name: 'Log concentration percent' }).getByRole('radio', { name: /^0\.5%/ }).click();
+  await keypad(page, /^Enter Volume/, '3');
+
+  await expect(page.getByText('Room left before combined maximum: 140 mg ≈ 28 mL at 0.5%')).toBeVisible();
+  await page.getByRole('button', { name: 'Log injection' }).click();
+
+  await expect(page.getByText('Case local anesthetic: 11% of combined maximum')).toBeVisible();
+  await expect(page.getByText('Room left before combined maximum: 125 mg ≈ 25 mL at 0.5%')).toBeVisible();
+});
+
+test('N2 pediatric caudal: volume = mL/kg x weight from the cited regimen', async ({ page }) => {
+  await setPatient(page, { kg: '20', cm: '110', sex: 'Male', age: '5' });
+  await openNeuraxial(page);
+  await page.getByRole('radiogroup', { name: 'Neuraxial technique' }).getByRole('radio', { name: 'Caudal', exact: true }).click();
+
+  // App pediatric bupivacaine maximum = 2 mg/kg x 20 kg = 40 mg (absolute 175 mg not binding).
+  // Sacral 0.5 mL/kg x 20 kg = 10 mL; 10 mL x 2.5 mg/mL (0.25%) = 25 mg <= 40 mg -> no tag.
+  // Lumbar 1 mL/kg x 20 kg = 20 mL; 20 mL x 2.5 mg/mL = 50 mg > 40 mg -> red tag.
+  const sacral = page.getByRole('region', { name: /caudal sacral/ });
+  await expect(sacral.getByText('At 20.0 kg: 10.0 mL (25.0 mg)')).toBeVisible();
+  await expect(sacral.getByText(/Above this app's pediatric maximum/)).toHaveCount(0);
+
+  const lumbar = page.getByRole('region', { name: /caudal lumbar/ });
+  await expect(lumbar.getByText('At 20.0 kg: 20.0 mL (50.0 mg)')).toBeVisible();
+  await expect(lumbar.getByText("Above this app's pediatric maximum (40 mg)")).toBeVisible();
+});
+
+test('N3 block-height tracker: rising level above target shows the warning', async ({ page }) => {
+  await openNeuraxial(page);
+  await page.getByLabel('Target level').selectOption('target-cesarean');
+  const picker = page.getByRole('group', { name: 'Sensory level' });
+  await picker.getByRole('button', { name: 'Select T10' }).click();
+  await page.getByRole('button', { name: 'Record level' }).click();
+  await picker.getByRole('button', { name: 'Select T2' }).click();
+  await page.getByRole('button', { name: 'Record level' }).click();
+
+  const blockHeight = page.getByRole('region', { name: 'Block height' });
+  await expect(blockHeight.getByText('Rising', { exact: true })).toBeVisible();
+  await expect(blockHeight.getByText('Level above target')).toBeVisible();
+  await page.getByRole('button', { name: 'Undo last reading' }).click();
+  await expect(blockHeight.getByText('Level above target')).toHaveCount(0);
+});
+
+test('N4 no sourced maximum and over-room warnings in the log form', async ({ page }) => {
+  await setPatient(page, { kg: '20', cm: '110', sex: 'Male', age: '5' });
+  await openNeuraxial(page);
+
+  // Ropivacaine has no pediatric plain maximum in LOCAL_ANESTHETICS -> no sourced maximum.
+  await page.getByRole('radiogroup', { name: 'Log agent' }).getByRole('radio', { name: 'Ropivacaine', exact: true }).click();
+  await expect(page.getByText('No sourced maximum for this agent in this population: this entry will NOT be counted in the case total.')).toBeVisible();
+
+  // Bupivacaine: room = 40 mg (nothing logged). 0.25% x 10 mg/mL x 20 mL = 50 mg > 40 mg.
+  await page.getByRole('radiogroup', { name: 'Log agent' }).getByRole('radio', { name: 'Bupivacaine', exact: true }).click();
+  await page.getByRole('radiogroup', { name: 'Log concentration percent' }).getByRole('radio', { name: /^0\.25%/ }).click();
+  await keypad(page, /^Enter Volume/, '20');
+  await expect(page.getByText('Planned dose exceeds the remaining combined maximum (room 40 mg)')).toBeVisible();
+});
+
+test('N5 no weight entered: regimens still show and nothing crashes', async ({ page }) => {
+  await openNeuraxial(page);
+  await expect(page.getByText(/Reference for a 70 kg adult/)).toBeVisible();
+  await expect(page.getByRole('radiogroup', { name: 'Neuraxial technique' }).getByRole('radio', { name: 'Spinal', exact: true })).toBeVisible();
+
+  await page.getByRole('radiogroup', { name: 'Population' }).getByRole('radio', { name: 'Pediatric', exact: true }).click();
+  await expect(page.getByText('Enter actual weight to calculate').first()).toBeVisible();
+  await expect(page.getByText('0.1 mL/kg').first()).toBeVisible();
+});
+
+test('N6 Caudal appears only in pediatric mode', async ({ page }) => {
+  await openNeuraxial(page);
+  const technique = page.getByRole('radiogroup', { name: 'Neuraxial technique' });
+  await expect(technique.getByRole('radio', { name: 'Caudal', exact: true })).toHaveCount(0);
+  await page.getByRole('radiogroup', { name: 'Population' }).getByRole('radio', { name: 'Pediatric', exact: true }).click();
+  await expect(technique.getByRole('radio', { name: 'Caudal', exact: true })).toBeVisible();
+});
+
+test('N7 New case clears readings and logged entries', async ({ page }) => {
+  await setPatient(page, { kg: '70', cm: '175', sex: 'Male', age: '40' });
+  await openNeuraxial(page);
+  await page.getByRole('radiogroup', { name: 'Log agent' }).getByRole('radio', { name: 'Bupivacaine', exact: true }).click();
+  await page.getByRole('radiogroup', { name: 'Log concentration percent' }).getByRole('radio', { name: /^0\.5%/ }).click();
+  await keypad(page, /^Enter Volume/, '3');
+  await page.getByRole('button', { name: 'Log injection' }).click();
+  await expect(page.getByText('Case local anesthetic: 11% of combined maximum')).toBeVisible();
+  await page.getByRole('group', { name: 'Sensory level' }).getByRole('button', { name: 'Select T10' }).click();
+  await page.getByRole('button', { name: 'Record level' }).click();
+  await expect(page.getByRole('list', { name: 'Readings' }).getByText('T10')).toBeVisible();
+
+  await page.getByRole('button', { name: /new case/i }).click();
+  await setPatient(page, { kg: '70', cm: '175', sex: 'Male', age: '40' });
+  await openNeuraxial(page);
+  await expect(page.getByText('No readings yet')).toBeVisible();
+  await expect(page.getByText('Case local anesthetic: 0% of combined maximum')).toBeVisible();
+});

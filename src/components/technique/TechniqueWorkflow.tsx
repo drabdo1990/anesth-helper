@@ -9,7 +9,6 @@ import { SegmentedControl } from '../ui/SegmentedControl';
 import { SourceBadge } from '../ui/SourceBadge';
 import { NoSourceValue } from '../ui/NoSourceValue';
 import { WarningBanner } from '../ui/WarningBanner';
-import { LaCaseSummary } from './LaCaseSummary';
 
 const POPULATIONS: { value: Population; label: string }[] = [
   { value: 'adult', label: 'Adult' },
@@ -122,8 +121,6 @@ export const TechniqueWorkflow: React.FC<{
           ))}
         </div>
       )}
-
-      <LaCaseSummary population={population} />
     </div>
   );
 };

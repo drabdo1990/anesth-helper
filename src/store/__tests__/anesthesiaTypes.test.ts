@@ -67,6 +67,33 @@ describe('anesthesia types state', () => {
     expect(Object.keys(persisted)).not.toContain('anesthesiaTypes');
   });
 
+  it('addBlockReading appends readings and undoBlockReading removes the last one', () => {
+    const s = useAppStore.getState();
+    expect(s.blockReadings).toEqual([]);
+    s.addBlockReading('T10');
+    s.addBlockReading('T6');
+    const readings = useAppStore.getState().blockReadings;
+    expect(readings.map((r) => r.level)).toEqual(['T10', 'T6']);
+    expect(readings.every((r) => typeof r.atMs === 'number' && r.atMs > 0)).toBe(true);
+    useAppStore.getState().undoBlockReading();
+    expect(useAppStore.getState().blockReadings.map((r) => r.level)).toEqual(['T10']);
+    useAppStore.getState().undoBlockReading();
+    useAppStore.getState().undoBlockReading();
+    expect(useAppStore.getState().blockReadings).toEqual([]);
+  });
+
+  it('New case clears block readings', () => {
+    const s = useAppStore.getState();
+    s.addBlockReading('T4');
+    s.newCase();
+    expect(useAppStore.getState().blockReadings).toEqual([]);
+  });
+
+  it('blockReadings is never persisted', () => {
+    const persisted = useAppStore.persist.getOptions().partialize!(useAppStore.getState()) as Record<string, unknown>;
+    expect(Object.keys(persisted)).not.toContain('blockReadings');
+  });
+
   it('defaultPopulation: under 18 is pediatric, otherwise adult (unknown age = adult)', () => {
     expect(defaultPopulation(5)).toBe('pediatric');
     expect(defaultPopulation(17.9)).toBe('pediatric');

@@ -10,6 +10,7 @@ import type { GuidelineSet } from '../data/resolve';
 import type { AppTab, IntraopView } from '../lib/phases';
 import { viewsFor } from '../lib/phases';
 import type { AnesthesiaType } from '../data/techniques/types';
+import type { Dermatome } from '../data/types';
 import type { CreatinineUnit } from '../lib/calc/units';
 import type { AsaClass, FastingStatus } from '../lib/preopNote';
 
@@ -44,6 +45,11 @@ export interface VentState {
   peepCmH2O: number | null;
   plateauCmH2O: number | null;
   fio2Percent: number | null;
+}
+
+export interface BlockReading {
+  level: Dermatome;
+  atMs: number;
 }
 
 export interface TimerState {
@@ -101,6 +107,8 @@ interface AppState extends PersistedPrefs {
   /** medicationId -> individual bolus masses logged for cumulative ceilings. */
   doseAdminLogs: Record<string, number[]>;
   laAdmins: LaAdmin[];
+  /** Block-height readings for this case, oldest first. In memory only. */
+  blockReadings: BlockReading[];
 
   lipidGivenMl: number;
   dantroleneGivenMg: number;
@@ -151,6 +159,8 @@ interface AppState extends PersistedPrefs {
 
   addLaAdmin: (anestheticId: string, percent: number) => void;
   addLaEntry: (e: Omit<LaAdmin, 'id'> & { label: string }) => void;
+  addBlockReading: (level: Dermatome) => void;
+  undoBlockReading: () => void;
   updateLaAdmin: (id: string, updates: Partial<LaAdmin>) => void;
   removeLaAdmin: (id: string) => void;
   clearLaAdmins: () => void;
@@ -232,6 +242,7 @@ export const useAppStore = create<AppState>()(
       scalarOverrides: {},
       doseAdminLogs: {},
       laAdmins: [],
+      blockReadings: [],
 
       lipidGivenMl: 0,
       dantroleneGivenMg: 0,
@@ -255,6 +266,7 @@ export const useAppStore = create<AppState>()(
           scalarOverrides: {},
           doseAdminLogs: {},
           laAdmins: [],
+          blockReadings: [],
           lipidGivenMl: 0,
           dantroleneGivenMg: 0,
           emergencyChecks: {},
@@ -360,6 +372,9 @@ export const useAppStore = create<AppState>()(
         set((s) => ({
           laAdmins: [...s.laAdmins, { id: `la-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`, ...e }],
         })),
+      addBlockReading: (level) =>
+        set((s) => ({ blockReadings: [...s.blockReadings, { level, atMs: Date.now() }] })),
+      undoBlockReading: () => set((s) => ({ blockReadings: s.blockReadings.slice(0, -1) })),
       updateLaAdmin: (id, updates) =>
         set((s) => ({ laAdmins: s.laAdmins.map((a) => (a.id === id ? { ...a, ...updates } : a)) })),
       removeLaAdmin: (id) => set((s) => ({ laAdmins: s.laAdmins.filter((a) => a.id !== id) })),
