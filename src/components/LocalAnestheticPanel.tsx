@@ -4,12 +4,9 @@ import { LOCAL_ANESTHETICS } from '../data/medications';
 import { resolveWithOverrides } from '../data/resolve';
 import type { LocalAnesthetic, LocalAnestheticLimitRecord } from '../data/types';
 import { useAppStore, type LaAdmin } from '../store/useAppStore';
-import {
-  combinedToxicityFraction,
-  localAnestheticDoseMg,
-  maxAllowedMg,
-  type LocalAdministration,
-} from '../lib/calc/localAnesthetic';
+import { localAnestheticDoseMg, maxAllowedMg } from '../lib/calc/localAnesthetic';
+import { laCaseStatus, laMaxMg } from '../lib/calc/laCase';
+import { defaultPopulation } from '../lib/population';
 import { formatMg } from '../lib/calc/format';
 import { NumericStepper } from './ui/NumericStepper';
 import { SourceBadge } from './ui/SourceBadge';
@@ -25,6 +22,7 @@ interface Row {
   maxMg: number | null;
   maxNote: string;
   absoluteMaxMg?: number;
+  pedsLimit: boolean;
   localProtocol: boolean;
   conflict?: { guidelineValue: number; localValue?: number };
 }
@@ -34,7 +32,7 @@ const resolveMaxMg = (
   withEpi: boolean,
   weightKg: number,
   guidelineSet: 'international' | 'local',
-): Omit<Row, 'admin' | 'agent' | 'doseMg'> => {
+): Omit<Row, 'admin' | 'agent' | 'doseMg' | 'pedsLimit'> => {
   const record = withEpi ? agent.withEpinephrine : agent.plain;
   if (!record) return { maxMg: null, maxNote: '', record, localProtocol: false };
   const which = withEpi ? 'epi' : 'plain';
@@ -74,6 +72,7 @@ export const LocalAnestheticPanel: React.FC<Props> = ({ weightKg }) => {
   const remove = useAppStore((s) => s.removeLaAdmin);
   const clear = useAppStore((s) => s.clearLaAdmins);
   const guidelineSet = useAppStore((s) => s.guidelineSet);
+  const ageYears = useAppStore((s) => s.patient.ageYears);
 
   if (weightKg === null || weightKg <= 0) {
     return (
@@ -83,17 +82,21 @@ export const LocalAnestheticPanel: React.FC<Props> = ({ weightKg }) => {
     );
   }
 
+  const population = defaultPopulation(ageYears);
   const rows: Row[] = admins.map((admin) => {
     const agent = LOCAL_ANESTHETICS.find((a) => a.id === admin.anestheticId) ?? LOCAL_ANESTHETICS[0];
     const resolved = resolveMaxMg(agent, admin.withEpi, weightKg, guidelineSet);
-    return { admin, agent, doseMg: localAnestheticDoseMg(admin.volumeMl, admin.percent), ...resolved };
+    const doseMg = localAnestheticDoseMg(admin.volumeMl, admin.percent);
+    if (population !== 'pediatric') return { admin, agent, doseMg, pedsLimit: false, ...resolved };
+    // Show the same maximum the case total uses (pediatric plain figure; none with epinephrine).
+    const maxMg = laMaxMg(admin.anestheticId, admin.withEpi, weightKg, population, guidelineSet);
+    const pedsLimit = maxMg !== null;
+    const maxNote = pedsLimit ? `${agent.pedsPlainMaxMgPerKg} mg/kg pediatric${agent.plain?.absoluteMaxMg !== undefined ? `, ${agent.plain.absoluteMaxMg} mg absolute` : ''}` : '';
+    return { admin, agent, doseMg, ...resolved, maxMg, maxNote, pedsLimit };
   });
 
-  const countable: LocalAdministration[] = rows
-    .filter((r): r is Row & { maxMg: number } => r.maxMg !== null && r.doseMg > 0)
-    .map((r) => ({ doseMg: r.doseMg, maxMg: r.maxMg }));
-  const excluded = rows.filter((r) => r.maxMg === null && r.doseMg > 0);
-  const total = combinedToxicityFraction(countable);
+  const total = laCaseStatus(admins, weightKg, population, guidelineSet);
+  const excludedCount = total.excludedCount;
 
   return (
     <section className="flex flex-col gap-3" aria-label="Local anesthetic maximum dose calculator">
@@ -122,14 +125,15 @@ export const LocalAnestheticPanel: React.FC<Props> = ({ weightKg }) => {
           Stop and reassess. Know the LAST pathway (Emergency button).
         </WarningBanner>
       )}
-      {excluded.length > 0 && (
+      {excludedCount > 0 && (
         <WarningBanner level="red" title="Total is underestimated">
-          {excluded.length} entr{excluded.length === 1 ? 'y has' : 'ies have'} no sourced maximum for the chosen epinephrine option and {excluded.length === 1 ? 'is' : 'are'} NOT included in the total.
+          {excludedCount} entr{excludedCount === 1 ? 'y has' : 'ies have'} no sourced maximum for the chosen epinephrine option and {excludedCount === 1 ? 'is' : 'are'} NOT included in the total.
         </WarningBanner>
       )}
 
-      {rows.map(({ admin, agent, doseMg, record, maxMg, maxNote, absoluteMaxMg, localProtocol, conflict }) => (
+      {rows.map(({ admin, agent, doseMg, record, maxMg, maxNote, absoluteMaxMg, pedsLimit, localProtocol, conflict }) => (
         <div key={admin.id} className="flex flex-col gap-2 rounded-2xl border border-slate-800 bg-clinical-card p-3">
+          {admin.label && <p className="text-xs text-slate-400">{admin.label}</p>}
           <div className="flex items-center justify-between gap-2">
             <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Agent">
               {LOCAL_ANESTHETICS.map((a) => (
@@ -188,7 +192,7 @@ export const LocalAnestheticPanel: React.FC<Props> = ({ weightKg }) => {
               Fraction {(doseMg / maxMg).toFixed(2)} · implied {(doseMg / weightKg).toFixed(1)} mg/kg
             </p>
           )}
-          {record && record.mgPerKg === undefined && absoluteMaxMg !== undefined && (
+          {!pedsLimit && record && record.mgPerKg === undefined && absoluteMaxMg !== undefined && (
             <WarningBanner level="amber" title="Fixed adult total, not weight-scaled">
               This published maximum is a fixed adult total ({absoluteMaxMg} mg) and does not shrink with weight. At {weightKg.toFixed(1)} kg it equals {(absoluteMaxMg / weightKg).toFixed(1)} mg/kg. Reduce for small, elderly or compromised patients.
             </WarningBanner>
