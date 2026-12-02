@@ -250,6 +250,13 @@ test('A3 safety limits follow the entered age: adult view, 20 kg child, room sta
   await page.getByRole('radiogroup', { name: 'Log concentration percent' }).getByRole('radio', { name: /^0\.5%/ }).click();
   await keypad(page, /^Enter Volume/, '10');
   await expect(page.getByText('Planned dose exceeds the remaining combined maximum (room 40 mg)')).toBeVisible();
+
+  // Lidocaine 0.5% (5 mg/mL) separates pediatric from adult at 20 kg:
+  // Pediatric plain max = min(5 mg/kg x 20 = 100, 200 abs) = 100 mg -> 100 / 5 = 20 mL.
+  // (Bug using adult view would give min(4.5 x 20 = 90, 300 abs) = 90 mg -> 18 mL.)
+  await page.getByRole('radiogroup', { name: 'Log agent' }).getByRole('radio', { name: 'Lidocaine', exact: true }).click();
+  await page.getByRole('radiogroup', { name: 'Log concentration percent' }).getByRole('radio', { name: /^0\.5%/ }).click();
+  await expect(page.getByText('Room left before combined maximum: 100 mg ≈ 20 mL at 0.5%')).toBeVisible();
 });
 
 test('A3a no age entered: pediatric view still uses adult limits and warns', async ({ page }) => {
@@ -259,6 +266,21 @@ test('A3a no age entered: pediatric view still uses adult limits and warns', asy
   await expect(page.getByText('Age not entered: local anesthetic limits use adult values. Enter age.').first()).toBeVisible();
   // Adult lidocaine 20 kg: min(4.5 x 20 = 90, 300) = 90 mg; 90 / 5 mg/mL (0.5%) = 18 mL.
   await expect(page.getByText('Room left before combined maximum: 90 mg ≈ 18 mL at 0.5%')).toBeVisible();
+});
+
+test('A3b 60 kg adolescent in Adult view still uses pediatric bupivacaine absolute cap (100 mg)', async ({ page }) => {
+  // 60 kg age 15 (<18 -> pediatric by defaultPopulation):
+  // Pediatric bupivacaine plain max = min(2 mg/kg x 60 = 120, 100 abs) = 100 mg -> 100 / 5 (0.5%) = 20 mL.
+  // (Bug using adult view would give min(2 x 60 = 120, 175 abs) = 120 mg -> 24 mL.)
+  await setPatient(page, { kg: '60', cm: '165', sex: 'Male', age: '15' });
+  await openNeuraxial(page);
+  await page.getByRole('radiogroup', { name: 'Population' }).getByRole('radio', { name: 'Adult', exact: true }).click();
+  await expect(
+    page.getByText('Showing the Adult view; local anesthetic limits use pediatric values from the entered age.'),
+  ).toHaveCount(1);
+  await page.getByRole('radiogroup', { name: 'Log agent' }).getByRole('radio', { name: 'Bupivacaine', exact: true }).click();
+  await page.getByRole('radiogroup', { name: 'Log concentration percent' }).getByRole('radio', { name: /^0\.5%/ }).click();
+  await expect(page.getByText('Room left before combined maximum: 100 mg ≈ 20 mL at 0.5%')).toBeVisible();
 });
 
 test('A5 cited volume ceiling: ropivacaine caudal 40 kg = 20.0-50.0 mL, tagged', async ({ page }) => {
@@ -547,9 +569,20 @@ test('X2 pediatric block maxima are age-derived and do not change with the Adult
   await expect(page.getByText('Case local anesthetic: 106% of combined maximum')).toBeVisible();
   await expect(page.getByText('At or over 1.0', { exact: true })).toBeVisible();
 
-  // The displayed population changes, the safety population (age 5) does not: same 106% and one banner.
+  // Log lidocaine 0.5% 10 mL = 50 mg so the case percentage differs between pediatric and adult maxima:
+  // Pediatric lidocaine max = min(5 x 20 = 100, 200) = 100 mg -> 42.5/40 + 50/100 = 1.0625 + 0.5000 = 1.5625 -> 156%.
+  // (Bug using adult max min(4.5 x 20 = 90, 300) = 90 mg would give 42.5/40 + 50/90 = 1.6181 -> 162%.)
+  await fillLaForm(page, 'Lidocaine', /^0\.5%/, '10');
+  await page.getByRole('checkbox', { name: 'Site and side confirmed (stop before you block)' }).check();
+  await page.getByRole('button', { name: 'Log injection' }).click();
+  await expect(page.getByText('Case local anesthetic: 156% of combined maximum')).toBeVisible();
+
+  // The displayed population changes, the safety population (age 5) does not:
+  // same 156%, over-limit status, lidocaine 0.5% room = max(0, 1 - 1.5625) x 100 = 0 mg, and one banner.
   await page.getByRole('radiogroup', { name: 'Population' }).getByRole('radio', { name: 'Adult', exact: true }).click();
-  await expect(page.getByText('Case local anesthetic: 106% of combined maximum')).toBeVisible();
+  await expect(page.getByText('Case local anesthetic: 156% of combined maximum')).toBeVisible();
+  await expect(page.getByText('At or over 1.0', { exact: true })).toBeVisible();
+  await expect(page.getByText('Room left before combined maximum: 0 mg ≈ 0 mL at 0.5%')).toBeVisible();
   await expect(
     page.getByText('Showing the Adult view; local anesthetic limits use pediatric values from the entered age.'),
   ).toHaveCount(1);
