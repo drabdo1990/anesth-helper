@@ -153,3 +153,37 @@ All 4 questions were queried separately against `"guided regional anesthesia and
 - **Fixed absolute `maxMg` on pediatric neuraxial regimens:** Omitted because cited sources specify `mg/kg` ceilings or a `20 mL` volume cap rather than an absolute `mg` figure.
 - **Pediatric tetracaine (spinal) and levobupivacaine (caudal):** Sourced in Primary notebook, but omitted from `NEURAXIAL_PEDS_REGIMENS` because neither drug exists in `LOCAL_ANESTHETICS`.
 - **Recurring 2-minute / 3-minute clinical check intervals:** Not explicitly stated verbatim in the notebooks (timer `alertOptions` `[120, 300]` and `[120, 180, 300]` follow the UI interface spec; step text cites only verbatim source intervals `1-minute`, `5-minute`, and `15–20 minutes`).
+
+## Revision 1 (controller verification)
+
+Fix commit: `fix(neuraxial): point LAST and atropine steps to the in-app dosing screens instead of restating doses`.
+
+Principle applied: a drug dose has one source of truth in the app. Neuraxial step text no longer restates a dose that the SOS LAST screen or the Dosing tab already owns; it points to that screen instead.
+
+Removed from `neuraxial-complications-4` (LAST) and why:
+
+| Removed value | Why |
+| --- | --- |
+| `20% lipid 1.5 mL/kg IV` bolus | Conflicted with the SOS LAST screen (`src/lib/calc/lipid.ts`, ASRA 2020), which gives the bolus over 2-3 min. |
+| `over 1 min` bolus duration | Same conflict: screen uses 2-3 min. |
+| `15 mL/kg/h` infusion rate | Screen owns the infusion: weight-based mL/min under 70 kg, flat 250 mL over 15-20 min at >=70 kg. |
+| `30 mL/kg/h` doubled rate | Screen owns the doubled-infusion step. |
+| `2` repeat boluses every `5 min` | Screen owns repeat-bolus timing. |
+| `max 12 mL/kg` cumulative ceiling | Screen computes the cumulative ceiling (12 mL/kg). |
+
+Step now says: "LAST: stop injecting, call for help and 20% lipid emulsion, ventilate with 100% O2, treat seizures with benzodiazepines (avoid propofol if unstable), limit epinephrine boluses to <1 mcg/kg, and use the LAST crisis screen (button below) for weight-based lipid dosing." The non-dose actions and the `<1 mcg/kg` epinephrine limit are unchanged and keep the same sourceIds.
+
+Removed from `neuraxial-complications-2` (pediatric bradycardia) and why:
+
+| Removed value | Why |
+| --- | --- |
+| atropine `(max 0.6 mg)` | Conflicted with the Dosing tab, which caps pediatric atropine at 500 mcg. Step now says "atropine 0.02 mg/kg IV (see the pediatric Dosing tab for the single-dose maximum)". The `0.02 mg/kg` dose and the rest of the step are unchanged. |
+
+Removed from `neuraxial-complications-1` (adult hypotension) and why:
+
+| Removed value | Why |
+| --- | --- |
+| ephedrine `3-6 mg` (first range) | Dosing tab range is 5-10 mg; step keeps only `5-10 mg IV`. |
+| phenylephrine `25-50 mcg` (first range) | Dosing tab range is 40-100 mcg; step keeps only `40-100 mcg IV`. |
+
+No replacement numbers were invented. Test added: `no step restates LAST lipid dosing (the SOS LAST screen is the single source)` in `src/data/__tests__/techniques.test.ts`.

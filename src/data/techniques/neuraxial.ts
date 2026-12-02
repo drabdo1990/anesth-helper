@@ -134,14 +134,14 @@ export const NEURAXIAL_TECHNIQUE: TechniqueRecord = {
       steps: [
         {
           id: 'neuraxial-complications-1',
-          text: 'Hypotension / bradycardia: stop epidural infusion, give IV crystalloid bolus (10 mL/kg), elevate legs / Trendelenburg (left uterine displacement after 18–20 weeks gestation), give vasopressor (ephedrine 3–6 or 5–10 mg IV; phenylephrine 25–50 or 40–100 mcg IV), and atropine 0.4–0.5 mg IV for bradycardia.',
+          text: 'Hypotension / bradycardia: stop epidural infusion, give IV crystalloid bolus (10 mL/kg), elevate legs / Trendelenburg (left uterine displacement after 18–20 weeks gestation), give vasopressor (ephedrine 5–10 mg IV; phenylephrine 40–100 mcg IV), and atropine 0.4–0.5 mg IV for bradycardia.',
           critical: true,
           population: 'adult',
           sourceIds: ['hadzic-2e', 'fundamentals-4e', 'miller-6e', 'clinical-cases-anesth'],
         },
         {
           id: 'neuraxial-complications-2',
-          text: 'Pediatric bradycardia / hypotension: treat hypoxia first with 100% O2 ventilation (start external cardiac compression if neonatal/infant HR <60 bpm); atropine 0.02 mg/kg IV (max 0.6 mg) if needed, and rule out total spinal or LAST.',
+          text: 'Pediatric bradycardia / hypotension: treat hypoxia first with 100% O2 ventilation (start external cardiac compression if neonatal/infant HR <60 bpm); atropine 0.02 mg/kg IV (see the pediatric Dosing tab for the single-dose maximum) if needed, and rule out total spinal or LAST.',
           critical: true,
           population: 'pediatric',
           sourceIds: ['oxford-handbook', 'miller-6e', 'hadzic-2e'],
@@ -155,7 +155,7 @@ export const NEURAXIAL_TECHNIQUE: TechniqueRecord = {
         },
         {
           id: 'neuraxial-complications-4',
-          text: 'LAST: stop injection, call for 20% lipid emulsion, ventilate with 100% O2, treat seizures with benzodiazepines (avoid propofol if unstable), give 20% lipid 1.5 mL/kg IV over 1 min then 15 mL/kg/h (up to 2 repeat boluses every 5 min, double to 30 mL/kg/h if persistent, max 12 mL/kg); limit epinephrine boluses to <1 mcg/kg.',
+          text: 'LAST: stop injecting, call for help and 20% lipid emulsion, ventilate with 100% O2, treat seizures with benzodiazepines (avoid propofol if unstable), limit epinephrine boluses to <1 mcg/kg, and use the LAST crisis screen (button below) for weight-based lipid dosing.',
           critical: true,
           population: 'both',
           sourceIds: ['fundamentals-4e', 'hadzic-2e', 'oxford-handbook', 'asra-last-2020'],

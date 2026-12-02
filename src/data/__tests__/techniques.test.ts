@@ -29,6 +29,11 @@ describe('technique records', () => {
     expect(t.timers.map((x) => x.id)).toEqual(['neuraxial-onset', 'neuraxial-bp']);
   });
 
+  it('no step restates LAST lipid dosing (the SOS LAST screen is the single source)', () => {
+    const text = all.flatMap((t) => t.phases.flatMap((p) => p.steps.map((s) => s.text))).join('\n');
+    expect(text).not.toMatch(/mL\/kg\/h|1\.5 mL\/kg|over 1 min/i);
+  });
+
   it('step and timer ids are unique across all techniques and prefixed by the technique id', () => {
     const ids = all.flatMap((t) => [...t.phases.flatMap((p) => p.steps.map((s) => s.id)), ...t.timers.map((x) => x.id)]);
     expect(new Set(ids).size).toBe(ids.length);
