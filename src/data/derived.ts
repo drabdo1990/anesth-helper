@@ -80,9 +80,12 @@ export const derivedValuesBySource = (): Record<string, string[]> => {
     add(l.sourceIds, `Neuraxial target sensory level: ${l.surgery} -> ${l.level}`);
   }
   for (const b of BLOCK_CATALOG) {
+    const bands = b.pedsVolumeBands?.length
+      ? ` [bands: ${b.pedsVolumeBands.map((r) => `${r.weightKg >= 70 ? '>=70' : r.weightKg}kg=${r.ml}mL`).join(', ')}]`
+      : '';
     const vols = [
-      b.adultVolumeMl ? `adult ${b.adultVolumeMl[0]}-${b.adultVolumeMl[1]} mL` : null,
-      b.pedsMlPerKg ? `peds ${b.pedsMlPerKg[0]}-${b.pedsMlPerKg[1]} mL/kg${b.pedsMaxMl ? ` (max ${b.pedsMaxMl} mL)` : ''}` : null,
+      b.adultVolumeMl ? `adult ${b.adultVolumeMl[0]}-${b.adultVolumeMl[1]} mL${b.adultPerSide ? ' per side' : ''}` : null,
+      b.pedsMlPerKg ? `peds ${b.pedsMlPerKg[0]}-${b.pedsMlPerKg[1]} mL/kg${b.pedsPerSide ? ' per side' : ''}${b.pedsMaxMl ? ` (max ${b.pedsMaxMl} mL)` : ''}${bands}` : null,
     ].filter(Boolean).join('; ');
     add(b.sourceIds, `Nerve block (${b.region}): ${b.name} — ${vols}`);
   }

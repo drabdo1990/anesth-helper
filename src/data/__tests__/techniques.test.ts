@@ -56,4 +56,37 @@ describe('technique records', () => {
   it('block workflow has the stop-before-you-block step marked critical', () => {
     expect(TECHNIQUES.block.phases[1].steps.some((s) => s.critical && /stop before you block/i.test(s.text))).toBe(true);
   });
+
+  it('banded pediatric blocks have strictly ascending weights, non-decreasing mL, matching pedsMaxMl, and cite miller-6e', () => {
+    const banded = BLOCK_CATALOG.filter((b) => b.pedsVolumeBands !== undefined);
+    expect(banded.map((b) => b.id).sort()).toEqual([
+      'axillary',
+      'femoral',
+      'infraclavicular',
+      'interscalene',
+      'popliteal-sciatic',
+      'supraclavicular',
+    ]);
+    for (const b of banded) {
+      const rows = b.pedsVolumeBands!;
+      expect(rows.length, b.id).toBeGreaterThan(0);
+      for (let i = 1; i < rows.length; i++) {
+        expect(rows[i].weightKg, `${b.id} ascending weight`).toBeGreaterThan(rows[i - 1].weightKg);
+        expect(rows[i].ml, `${b.id} non-decreasing ml`).toBeGreaterThanOrEqual(rows[i - 1].ml);
+      }
+      expect(b.pedsMaxMl, `${b.id} pedsMaxMl equals last band ml`).toBe(rows[rows.length - 1].ml);
+      expect(b.sourceIds, `${b.id} cites miller-6e`).toContain('miller-6e');
+    }
+  });
+
+  it('per-side flags appear only on blocks with the corresponding volume', () => {
+    const adultPerSideIds = BLOCK_CATALOG.filter((b) => b.adultPerSide).map((b) => b.id).sort();
+    const pedsPerSideIds = BLOCK_CATALOG.filter((b) => b.pedsPerSide).map((b) => b.id).sort();
+    expect(adultPerSideIds).toEqual(['esp', 'ql', 'rectus-sheath', 'tap']);
+    expect(pedsPerSideIds).toEqual(['penile', 'rectus-sheath']);
+    for (const b of BLOCK_CATALOG) {
+      if (b.adultPerSide) expect(b.adultVolumeMl, `${b.id} adultPerSide has adultVolumeMl`).toBeDefined();
+      if (b.pedsPerSide) expect(b.pedsMlPerKg, `${b.id} pedsPerSide has pedsMlPerKg`).toBeDefined();
+    }
+  });
 });

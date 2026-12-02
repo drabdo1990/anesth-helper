@@ -237,8 +237,17 @@ export interface BlockRecord {
   region: 'upper-limb' | 'lower-limb' | 'truncal' | 'head-neck';
   indications: string[];
   adultVolumeMl?: [number, number];
+  /** True only when a cited source explicitly states the adult volume is per side. */
+  adultPerSide?: boolean;
   pedsMlPerKg?: [number, number];
+  /** True only when a cited source explicitly states the pediatric volume is per side. */
+  pedsPerSide?: boolean;
   pedsMaxMl?: number;
+  /**
+   * Pediatric weight-banded single-shot volumes as printed (ascending weightKg).
+   * The ">70 kg" row from Miller 6e Table 45-11 is stored with weightKg: 70 and applies at weights >= 70 kg.
+   */
+  pedsVolumeBands?: { weightKg: number; ml: number }[];
   typicalAgents: string[];
   cautions: string[];
   population: 'adult' | 'pediatric' | 'both';
