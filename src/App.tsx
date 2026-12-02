@@ -8,7 +8,9 @@ import { Navigation } from './components/Navigation';
 import { SettingsSheet } from './components/SettingsSheet';
 import { CicoPanel } from './components/emergency/CicoPanel';
 import { SegmentedControl } from './components/ui/SegmentedControl';
-import { listsFor, needsBiometrics, type IntraopView } from './lib/phases';
+import { listsFor, needsBiometrics, viewsFor, type IntraopView } from './lib/phases';
+import type { AnesthesiaType, TechniqueId } from './data/techniques/types';
+import { TechniqueView } from './components/technique/TechniqueView';
 import { AirwayView } from './views/AirwayView';
 import { AssessView } from './views/AssessView';
 import { MedsPanel } from './components/MedsPanel';
@@ -21,17 +23,23 @@ import { DosingView } from './views/DosingView';
 import { ReferencesView } from './views/ReferencesView';
 import { VentilationView } from './views/VentilationView';
 
-const INTRAOP_VIEWS: { value: IntraopView; label: string }[] = [
-  { value: 'dosing', label: 'Dosing' },
-  { value: 'airway', label: 'Airway' },
-  { value: 'vent', label: 'Vent' },
-  { value: 'lists', label: 'Lists' },
+const VIEW_LABEL: Record<IntraopView, string> = {
+  dosing: 'Dosing', airway: 'Airway', vent: 'Vent', neuraxial: 'Neuraxial', block: 'Block', sedation: 'Sedation', tiva: 'TIVA', lists: 'Lists',
+};
+const TYPE_CHIPS: { type: AnesthesiaType; label: string }[] = [
+  { type: 'ga', label: 'GA' },
+  { type: 'neuraxial', label: 'Neuraxial' },
+  { type: 'block', label: 'Nerve block' },
+  { type: 'sedation', label: 'Sedation/MAC' },
+  { type: 'tiva', label: 'TIVA' },
 ];
 
 export const App: React.FC = () => {
   const activeTab = useAppStore((s) => s.activeTab);
   const intraopView = useAppStore((s) => s.intraopView);
   const setIntraopView = useAppStore((s) => s.setIntraopView);
+  const anesthesiaTypes = useAppStore((s) => s.anesthesiaTypes);
+  const toggleAnesthesiaType = useAppStore((s) => s.toggleAnesthesiaType);
   const setSettingsOpen = useAppStore((s) => s.setSettingsOpen);
   const setReferencesOpen = useAppStore((s) => s.setReferencesOpen);
   const emergencyOpen = useAppStore((s) => s.emergencyOpen);
@@ -101,12 +109,28 @@ export const App: React.FC = () => {
       <main className="mx-auto w-full max-w-4xl flex-1 p-3 sm:p-4">
         {activeTab === 'intraop' && (
           <div className="mb-3">
-            <SegmentedControl<IntraopView> ariaLabel="Intra-op tools" value={intraopView} options={INTRAOP_VIEWS} onChange={setIntraopView} />
+            <div role="group" aria-label="Anesthesia type" className="mb-2 flex gap-1.5 overflow-x-auto pb-1">
+              {TYPE_CHIPS.map(({ type, label }) => {
+                const on = anesthesiaTypes.includes(type);
+                return (
+                  <button key={type} type="button" aria-pressed={on} onClick={() => toggleAnesthesiaType(type)}
+                    className={`min-h-[48px] shrink-0 rounded-xl border px-3 text-sm font-bold touch-manipulation ${on ? 'border-cyan-400 bg-cyan-500/15 text-cyan-200' : 'border-clinical-border bg-clinical-card text-slate-400'}`}>
+                    {on && <span aria-hidden="true">✓ </span>}{label}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="overflow-x-auto">
+              <div className="min-w-max">
+                <SegmentedControl<IntraopView> ariaLabel="Intra-op tools" value={intraopView} options={viewsFor(anesthesiaTypes).map((v) => ({ value: v, label: VIEW_LABEL[v] }))} onChange={setIntraopView} />
+              </div>
+            </div>
           </div>
         )}
         {activeTab === 'intraop' && intraopView === 'dosing' && <DosingView />}
         {activeTab === 'intraop' && intraopView === 'airway' && <AirwayView />}
         {activeTab === 'intraop' && intraopView === 'vent' && <VentilationView />}
+        {activeTab === 'intraop' && (['neuraxial', 'block', 'sedation', 'tiva'] as const).includes(intraopView as TechniqueId) && <TechniqueView id={intraopView as TechniqueId} />}
         {activeTab === 'plans' && <PlansView />}
         {activeTab === 'conditions' && <ConditionsView />}
         {/* Checklist views stay mounted and are only hidden, so the handoff form keeps what was typed. */}
