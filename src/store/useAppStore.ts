@@ -8,6 +8,8 @@ import type { Sex } from '../lib/calc/biometrics';
 import type { WeightScalar } from '../data/types';
 import type { GuidelineSet } from '../data/resolve';
 import type { AppTab, IntraopView } from '../lib/phases';
+import { viewsFor } from '../lib/phases';
+import type { AnesthesiaType } from '../data/techniques/types';
 import type { CreatinineUnit } from '../lib/calc/units';
 import type { AsaClass, FastingStatus } from '../lib/preopNote';
 
@@ -31,6 +33,8 @@ export interface LaAdmin {
   percent: number;
   volumeMl: number;
   withEpi: boolean;
+  /** Shown next to the entry, e.g. "Spinal" or "Block: TAP (L)". */
+  label?: string;
 }
 
 export interface VentState {
@@ -75,6 +79,7 @@ export interface PersistedPrefs {
 interface AppState extends PersistedPrefs {
   // ---- in-memory only ----
   patient: PatientInput;
+  anesthesiaTypes: AnesthesiaType[];
   activeTab: AppTab;
   intraopView: IntraopView;
   scoreAnswers: Record<string, boolean>;
@@ -110,6 +115,7 @@ interface AppState extends PersistedPrefs {
   // ---- actions ----
   setPatient: (updates: Partial<PatientInput>) => void;
   newCase: () => void;
+  toggleAnesthesiaType: (t: AnesthesiaType) => void;
 
   setActiveTab: (tab: AppTab) => void;
   setIntraopView: (view: IntraopView) => void;
@@ -144,6 +150,7 @@ interface AppState extends PersistedPrefs {
   resetDoseLog: (medicationId: string) => void;
 
   addLaAdmin: (anestheticId: string, percent: number) => void;
+  addLaEntry: (e: Omit<LaAdmin, 'id'> & { label: string }) => void;
   updateLaAdmin: (id: string, updates: Partial<LaAdmin>) => void;
   removeLaAdmin: (id: string) => void;
   clearLaAdmins: () => void;
@@ -204,6 +211,7 @@ export const useAppStore = create<AppState>()(
 
       // session
       patient: EMPTY_PATIENT,
+      anesthesiaTypes: ['ga'],
       activeTab: 'intraop',
       intraopView: 'dosing',
       scoreAnswers: {},
@@ -240,6 +248,8 @@ export const useAppStore = create<AppState>()(
       newCase: () =>
         set({
           patient: EMPTY_PATIENT,
+          anesthesiaTypes: ['ga'],
+          intraopView: 'dosing',
           doseValues: {},
           selectedDose: {},
           scalarOverrides: {},
@@ -261,6 +271,15 @@ export const useAppStore = create<AppState>()(
           fastingStatus: null,
           checks: {},
           requestedChecklistId: null,
+        }),
+
+      toggleAnesthesiaType: (t) =>
+        set((s) => {
+          const anesthesiaTypes = s.anesthesiaTypes.includes(t)
+            ? s.anesthesiaTypes.filter((x) => x !== t)
+            : [...s.anesthesiaTypes, t];
+          const views = viewsFor(anesthesiaTypes);
+          return { anesthesiaTypes, intraopView: views.includes(s.intraopView) ? s.intraopView : views[0] };
         }),
 
       setActiveTab: (activeTab) => set({ activeTab }),
@@ -336,6 +355,10 @@ export const useAppStore = create<AppState>()(
               withEpi: false,
             },
           ],
+        })),
+      addLaEntry: (e) =>
+        set((s) => ({
+          laAdmins: [...s.laAdmins, { id: `la-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`, ...e }],
         })),
       updateLaAdmin: (id, updates) =>
         set((s) => ({ laAdmins: s.laAdmins.map((a) => (a.id === id ? { ...a, ...updates } : a)) })),

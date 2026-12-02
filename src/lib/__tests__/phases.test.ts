@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CHECKLISTS } from '../../data/checklists';
-import { listsFor, needsBiometrics } from '../phases';
+import { listsFor, needsBiometrics, viewsFor } from '../phases';
 
 describe('listsFor', () => {
   it('gives pre-op the fasting list and post-op the emergence list', () => {
@@ -40,5 +40,18 @@ describe('needsBiometrics', () => {
     ['conditions', 'dosing', false],
   ] as const)('%s / %s -> %s', (tab, view, want) => {
     expect(needsBiometrics(tab, view)).toBe(want);
+  });
+});
+
+describe('viewsFor', () => {
+  it('GA only gives the classic views', () => {
+    expect(viewsFor(['ga'])).toEqual(['dosing', 'airway', 'vent', 'lists']);
+  });
+  it('adds one view per technique, in a fixed order, Lists last', () => {
+    expect(viewsFor(['block', 'ga'])).toEqual(['dosing', 'airway', 'vent', 'block', 'lists']);
+    expect(viewsFor(['tiva', 'neuraxial', 'sedation'])).toEqual(['neuraxial', 'sedation', 'tiva', 'lists']);
+  });
+  it('nothing ticked still leaves Lists', () => {
+    expect(viewsFor([])).toEqual(['lists']);
   });
 });
