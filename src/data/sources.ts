@@ -4,7 +4,7 @@
 import { PROJECT_NOTEBOOK_URL } from './conditions';
 import type { ClinicalSource } from './types';
 
-export const DATA_VERSION = '2026.12.02-draft28';
+export const DATA_VERSION = '2026.12.02-draft29';
 export const DATA_STATUS =
   'DRAFT: pending clinician sign-off. Values were transcribed from the sources below; several primary texts could not be accessed (see each source note).';
 
@@ -1354,6 +1354,18 @@ export const SOURCES: ClinicalSource[] = [
     url: PROJECT_NOTEBOOK_URL,
     tier: 3,
     scope: ['adult spinal and epidural technique, caudal Armitage modification, LAST lipid emulsion, PDPH and epidural blood patch'],
+    verification: 'secondary',
+    accessNote: 'Transcribed via the project NotebookLM notebook; pending clinician sign-off.',
+  },
+  {
+    id: 'regional-us-notebook',
+    tag: 'Regional US Notebook',
+    name: 'Guided Regional Anesthesia and Interventions (Ultrasound-Guided Nerve & Truncal Block Series)',
+    publisher: 'Project NotebookLM (Regional Anesthesia Notebook)',
+    year: 'current at build',
+    url: PROJECT_NOTEBOOK_URL,
+    tier: 3,
+    scope: ['ultrasound-guided needling ergonomics, hydrolocation, TAP, ESP, anterior QL, and peripheral nerve sonoanatomy cautions'],
     verification: 'secondary',
     accessNote: 'Transcribed via the project NotebookLM notebook; pending clinician sign-off.',
   },

@@ -221,6 +221,20 @@ export interface NeuraxialPedsRegimen {
   sourceIds: string[];
 }
 
+export interface BlockRecord {
+  id: string;
+  name: string;
+  region: 'upper-limb' | 'lower-limb' | 'truncal' | 'head-neck';
+  indications: string[];
+  adultVolumeMl?: [number, number];
+  pedsMlPerKg?: [number, number];
+  pedsMaxMl?: number;
+  typicalAgents: string[];
+  cautions: string[];
+  population: 'adult' | 'pediatric' | 'both';
+  sourceIds: string[];
+}
+
 export type ReferenceDrugGroup =
   | 'induction'
   | 'premedication'

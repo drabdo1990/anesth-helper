@@ -5,6 +5,7 @@ import { AIRWAY_EQUIPMENT_REFERENCE, AIRWAY_RULES, LMA_BANDS, PEDS_BLADES, PEDS_
 import { CICO_PLANS, LAST_STEPS, MH_STEPS } from './emergencies';
 import { LOCAL_ANESTHETICS, MEDICATIONS } from './medications';
 import { VENTILATION_SCENARIOS, VENT_ADVANCED_REFERENCE, VENT_ALARMS, VENT_MODES, VENT_TROUBLESHOOTING } from './ventilation';
+import { BLOCK_CATALOG } from './blockCatalog';
 import { CHECKLISTS } from './checklists';
 import { CHOICE_SCORES } from './choiceScores';
 import { CONDITIONS } from './conditions';
@@ -77,6 +78,13 @@ export const derivedValuesBySource = (): Record<string, string[]> => {
   }
   for (const l of NEURAXIAL_TARGET_LEVELS) {
     add(l.sourceIds, `Neuraxial target sensory level: ${l.surgery} -> ${l.level}`);
+  }
+  for (const b of BLOCK_CATALOG) {
+    const vols = [
+      b.adultVolumeMl ? `adult ${b.adultVolumeMl[0]}-${b.adultVolumeMl[1]} mL` : null,
+      b.pedsMlPerKg ? `peds ${b.pedsMlPerKg[0]}-${b.pedsMlPerKg[1]} mL/kg${b.pedsMaxMl ? ` (max ${b.pedsMaxMl} mL)` : ''}` : null,
+    ].filter(Boolean).join('; ');
+    add(b.sourceIds, `Nerve block (${b.region}): ${b.name} — ${vols}`);
   }
   for (const t of Object.values(TECHNIQUES)) {
     for (const p of t.phases) {

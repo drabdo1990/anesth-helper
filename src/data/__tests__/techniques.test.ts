@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { TECHNIQUES } from '../techniques';
 import { SOURCE_BY_ID } from '../sources';
+import { BLOCK_CATALOG } from '../blockCatalog';
+import { LOCAL_ANESTHETICS } from '../medications';
 
 const all = Object.values(TECHNIQUES);
 
@@ -40,5 +42,18 @@ describe('technique records', () => {
     for (const t of all) for (const id of [...t.phases.flatMap((p) => p.steps.map((s) => s.id)), ...t.timers.map((x) => x.id)]) {
       expect(id.startsWith(`${t.id}-`), id).toBe(true);
     }
+  });
+
+  it('every catalogued block is cited and has a volume for each population it claims', () => {
+    for (const b of BLOCK_CATALOG) {
+      expect(b.sourceIds.length, b.id).toBeGreaterThan(0);
+      if (b.population !== 'pediatric') expect(b.adultVolumeMl, `${b.id} adult volume`).toBeDefined();
+      if (b.population !== 'adult') expect(b.pedsMlPerKg, `${b.id} peds mL/kg`).toBeDefined();
+      for (const a of b.typicalAgents) expect(LOCAL_ANESTHETICS.some((x) => x.id === a), `${b.id}/${a}`).toBe(true);
+    }
+  });
+
+  it('block workflow has the stop-before-you-block step marked critical', () => {
+    expect(TECHNIQUES.block.phases[1].steps.some((s) => s.critical && /stop before you block/i.test(s.text))).toBe(true);
   });
 });
