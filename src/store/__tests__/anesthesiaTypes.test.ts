@@ -94,6 +94,23 @@ describe('anesthesia types state', () => {
     expect(Object.keys(persisted)).not.toContain('blockReadings');
   });
 
+  it('setTimerAlertEvery stores each timer interval and New case clears them', () => {
+    const s = useAppStore.getState();
+    expect(s.timerAlertEvery).toEqual({});
+    s.setTimerAlertEvery('neuraxial-bp', 120);
+    s.setTimerAlertEvery('neuraxial-onset', 300);
+    expect(useAppStore.getState().timerAlertEvery).toEqual({ 'neuraxial-bp': 120, 'neuraxial-onset': 300 });
+    useAppStore.getState().setTimerAlertEvery('neuraxial-bp', 0);
+    expect(useAppStore.getState().timerAlertEvery['neuraxial-bp']).toBe(0);
+    useAppStore.getState().newCase();
+    expect(useAppStore.getState().timerAlertEvery).toEqual({});
+  });
+
+  it('timerAlertEvery is never persisted', () => {
+    const persisted = useAppStore.persist.getOptions().partialize!(useAppStore.getState()) as Record<string, unknown>;
+    expect(Object.keys(persisted)).not.toContain('timerAlertEvery');
+  });
+
   it('defaultPopulation: under 18 is pediatric, otherwise adult (unknown age = adult)', () => {
     expect(defaultPopulation(5)).toBe('pediatric');
     expect(defaultPopulation(17.9)).toBe('pediatric');

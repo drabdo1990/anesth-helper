@@ -4,27 +4,28 @@ import type { Population } from '../../data/techniques/types';
 import { NEURAXIAL_TECHNIQUE } from '../../data/techniques/neuraxial';
 import { NEURAXIAL_REGIMENS } from '../../data/neuraxial';
 import { NEURAXIAL_PEDS_REGIMENS, NEURAXIAL_TARGET_LEVELS } from '../../data/neuraxialPeds';
-import { LOCAL_ANESTHETICS } from '../../data/medications';
 import type { Dermatome, NeuraxialPedsRegimen } from '../../data/types';
 import { useAppStore } from '../../store/useAppStore';
-import { laMaxMg, laRoomMg } from '../../lib/calc/laCase';
+import { laMaxMg } from '../../lib/calc/laCase';
 import { formatMg, formatMl } from '../../lib/calc/format';
 import { bandLabel, regimenFitsWeight } from '../../lib/calc/pedsRegimen';
 import { defaultPopulation } from '../../lib/population';
 import { DERMATOMES, aboveTarget, blockTrend, isCervical } from '../../lib/calc/blockHeight';
-import { NumericStepper } from '../ui/NumericStepper';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { SourceBadge } from '../ui/SourceBadge';
 import { WarningBanner } from '../ui/WarningBanner';
-import { LaCaseSummary } from './LaCaseSummary';
+import { LaLogForm } from './LaLogForm';
 
 type Mode = 'spinal' | 'epidural' | 'cse' | 'caudal';
-type LogRoute = 'spinal' | 'epidural' | 'caudal';
 
 const ADULT_CAPTION = 'Reference for a 70 kg adult; not scaled by weight';
 
 /** Display rounding only: 140 -> "140", 12.5 -> "12.5". Never fed back into a calculation. */
 const num = (n: number): string => `${Number(n.toFixed(1))}`;
+
+/** Pediatric cards only: small volumes need two decimals. The shared format helpers serve the Dosing tab. */
+const pedsMl = (ml: number): string => (ml < 1 ? ml.toFixed(2) : formatMl(ml));
+const pedsMg = (mg: number): string => (mg < 10 ? mg.toFixed(2) : formatMg(mg));
 
 const routeInMode = (route: string, mode: Mode): boolean =>
   mode === 'cse' ? route === 'spinal' || route === 'epidural' : route === mode;
@@ -93,9 +94,9 @@ const PedsRegimenCard: React.FC<{
       ) : figures ? (
         <p className="font-mono text-xs text-cyan-200">
           At {weightKg.toFixed(1)} kg:{' '}
-          {figures.ml ? `${formatMl(figures.ml[0])}${figures.ml[1] !== figures.ml[0] ? `–${formatMl(figures.ml[1])}` : ''} mL` : ''}
+          {figures.ml ? `${pedsMl(figures.ml[0])}${figures.ml[1] !== figures.ml[0] ? `–${pedsMl(figures.ml[1])}` : ''} mL` : ''}
           {figures.mg &&
-            `${figures.ml ? ' ' : ''}(${formatMg(figures.mg[0])}${figures.mg[1] !== figures.mg[0] ? `–${formatMg(figures.mg[1])}` : ''} mg)`}
+            `${figures.ml ? ' ' : ''}(${pedsMg(figures.mg[0])}${figures.mg[1] !== figures.mg[0] ? `–${pedsMg(figures.mg[1])}` : ''} mg)`}
         </p>
       ) : null}
       {hasWeight && fits && r.concentrationVaries && (
@@ -124,52 +125,26 @@ export const NeuraxialPanel: React.FC<{ population: Population }> = ({ populatio
   const weightKg = useAppStore((s) => s.patient.tbwKg);
   const ageYears = useAppStore((s) => s.patient.ageYears);
   const guidelineSet = useAppStore((s) => s.guidelineSet);
-  const admins = useAppStore((s) => s.laAdmins);
-  const addLaEntry = useAppStore((s) => s.addLaEntry);
   const readings = useAppStore((s) => s.blockReadings);
   const addBlockReading = useAppStore((s) => s.addBlockReading);
   const undoBlockReading = useAppStore((s) => s.undoBlockReading);
 
   const [mode, setMode] = useState<Mode>('spinal');
-  const [agentId, setAgentId] = useState(LOCAL_ANESTHETICS[0].id);
-  const [percent, setPercent] = useState(LOCAL_ANESTHETICS[0].concentrationsPercent[0]);
-  const [volumeMl, setVolumeMl] = useState<number | null>(null);
-  const [withEpi, setWithEpi] = useState(false);
-  const [logRoute, setLogRoute] = useState<LogRoute>('spinal');
   const [targetId, setTargetId] = useState('');
   const [level, setLevel] = useState<Dermatome | null>(null);
 
   // A pediatric-only choice must not survive a switch to the adult population.
   useEffect(() => {
-    if (population !== 'pediatric') {
-      setMode((m) => (m === 'caudal' ? 'spinal' : m));
-      setLogRoute((r) => (r === 'caudal' ? 'spinal' : r));
-    }
+    if (population !== 'pediatric') setMode((m) => (m === 'caudal' ? 'spinal' : m));
   }, [population]);
 
-  const agent = LOCAL_ANESTHETICS.find((a) => a.id === agentId) ?? LOCAL_ANESTHETICS[0];
   const target = NEURAXIAL_TARGET_LEVELS.find((l) => l.id === targetId);
   const last = readings[readings.length - 1];
   const trend = blockTrend(readings);
   const TrendIcon = trend === 'none' ? null : TREND[trend].Icon;
 
-  const pickAgent = (id: string) => {
-    const next = LOCAL_ANESTHETICS.find((a) => a.id === id) ?? LOCAL_ANESTHETICS[0];
-    setAgentId(next.id);
-    setPercent(next.concentrationsPercent[0]);
-  };
-
   // Safety numbers always follow the entered age; the manual switch only changes what is displayed.
   const safetyPopulation = defaultPopulation(ageYears);
-  const limitPopulationBanner =
-    ageYears === null
-      ? 'Age not entered: local anesthetic limits use adult values. Enter age.'
-      : population !== safetyPopulation
-        ? `Showing the ${population === 'adult' ? 'Adult' : 'Pediatric'} view; local anesthetic limits use ${safetyPopulation === 'adult' ? 'adult' : 'pediatric'} values from the entered age.`
-        : null;
-
-  const room = weightKg !== null && weightKg > 0 ? laRoomMg(agentId, withEpi, admins, weightKg, safetyPopulation, guidelineSet, ageYears) : null;
-  const plannedMg = (volumeMl ?? 0) * percent * 10;
 
   const spinalSources =
     NEURAXIAL_TECHNIQUE.phases
@@ -182,10 +157,10 @@ export const NeuraxialPanel: React.FC<{ population: Population }> = ({ populatio
     { value: 'cse', label: 'CSE' },
     ...(population === 'pediatric' ? [{ value: 'caudal' as const, label: 'Caudal' }] : []),
   ];
-  const logRouteOptions: { value: LogRoute; label: string }[] = [
+  const logRouteOptions: { value: string; label: string }[] = [
     { value: 'spinal', label: 'Spinal' },
     { value: 'epidural', label: 'Epidural' },
-    ...(population === 'pediatric' ? [{ value: 'caudal' as const, label: 'Caudal' }] : []),
+    ...(population === 'pediatric' ? [{ value: 'caudal', label: 'Caudal' }] : []),
   ];
 
   return (
@@ -225,82 +200,12 @@ export const NeuraxialPanel: React.FC<{ population: Population }> = ({ populatio
         )}
       </section>
 
-      <section aria-label="Log injection" className="flex flex-col gap-2 rounded-2xl border border-slate-800 bg-slate-950 p-3">
-        {limitPopulationBanner && <WarningBanner level="amber">{limitPopulationBanner}</WarningBanner>}
-
-        <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Log agent">
-          {LOCAL_ANESTHETICS.map((a) => (
-            <button
-              key={a.id}
-              type="button"
-              role="radio"
-              aria-checked={a.id === agentId}
-              onClick={() => pickAgent(a.id)}
-              className={`min-h-[48px] rounded-xl border px-3 text-xs font-bold touch-manipulation ${
-                a.id === agentId ? 'border-cyan-400 bg-cyan-500/20 text-cyan-100' : 'border-slate-700 bg-slate-900 text-slate-300'
-              }`}
-            >
-              {a.name}
-            </button>
-          ))}
-        </div>
-
-        <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Log concentration percent">
-          {agent.concentrationsPercent.map((p) => (
-            <button
-              key={p}
-              type="button"
-              role="radio"
-              aria-checked={p === percent}
-              onClick={() => setPercent(p)}
-              className={`min-h-[48px] rounded-xl border px-3 font-mono text-sm font-bold touch-manipulation ${
-                p === percent ? 'border-cyan-400 bg-cyan-500/20 text-cyan-100' : 'border-slate-700 bg-slate-900 text-slate-300'
-              }`}
-            >
-              {p}% <span className="text-[10px] text-slate-400">({num(p * 10)} mg/mL)</span>
-            </button>
-          ))}
-        </div>
-
-        <SegmentedControl<LogRoute> ariaLabel="Injection route" value={logRoute} options={logRouteOptions} onChange={setLogRoute} />
-
-        <NumericStepper label="Volume" value={volumeMl} unit="mL" step={1} coarseStep={5} min={0} max={500} decimals={1} onChange={setVolumeMl} />
-
-        <label className="flex min-h-[48px] items-center gap-3 rounded-xl border border-slate-700 bg-slate-900 px-3 text-sm font-semibold text-slate-200">
-          <input type="checkbox" className="h-6 w-6" checked={withEpi} onChange={(e) => setWithEpi(e.target.checked)} />
-          Contains epinephrine
-        </label>
-
-        {weightKg === null || weightKg <= 0 ? (
-          <p className="text-xs text-slate-300">Enter actual weight to calculate the remaining maximum.</p>
-        ) : room === null ? (
-          <WarningBanner level="amber" title="No sourced maximum">
-            No sourced maximum for this agent in this population: this entry will NOT be counted in the case total.
-          </WarningBanner>
-        ) : (
-          <p className="font-mono text-xs text-slate-300">
-            Room left before combined maximum: {num(room)} mg ≈ {num(room / (percent * 10))} mL at {num(percent)}%
-          </p>
-        )}
-
-        {room !== null && plannedMg > room && (
-          <WarningBanner level="red" title="Planned dose above the remaining maximum">
-            Planned dose exceeds the remaining combined maximum (room {num(room)} mg).
-          </WarningBanner>
-        )}
-
-        <button
-          type="button"
-          disabled={volumeMl === null || volumeMl <= 0}
-          onClick={() => addLaEntry({ anestheticId: agentId, percent, volumeMl: volumeMl ?? 0, withEpi, label: logRoute[0].toUpperCase() + logRoute.slice(1) })}
-          className="min-h-[48px] rounded-xl bg-cyan-500 font-black uppercase text-black touch-manipulation disabled:opacity-40"
-        >
-          Log injection
-        </button>
-
-        <LaCaseSummary population={population} />
-      </section>
-
+      <LaLogForm
+        population={population}
+        routes={logRouteOptions}
+        defaultRoute="spinal"
+        labelFor={(r) => r[0].toUpperCase() + r.slice(1)}
+      />
       <section aria-label="Block height" className="flex flex-col gap-2 rounded-2xl border border-slate-800 bg-slate-950 p-3">
         <label className="flex min-h-[48px] items-center justify-between gap-2 rounded-xl border border-slate-700 bg-slate-900 px-3">
           <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">Target level</span>

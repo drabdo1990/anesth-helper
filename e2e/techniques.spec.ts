@@ -197,7 +197,7 @@ test('A1 pediatric spinal bupivacaine cards only compute inside their Miller wei
   await setPatient(page, { kg: '20', cm: '110', sex: 'Male', age: '5' });
   await openNeuraxial(page);
   const band = (b: string) => page.getByRole('region', { name: new RegExp(`\\(${b}\\)`) });
-  await expect(band('>15 kg').getByText('At 20.0 kg: 1.2 mL (6.0 mg)')).toBeVisible();
+  await expect(band('>15 kg').getByText('At 20.0 kg: 1.2 mL (6.00 mg)')).toBeVisible();
   await expect(band('0–5 kg').getByText('Not for this weight (band 0–5 kg)')).toBeVisible();
   await expect(band('5–15 kg').getByText('Not for this weight (band 5–15 kg)')).toBeVisible();
 });
@@ -206,7 +206,7 @@ test('A1 12 kg uses the 5-15 kg band: 0.4 x 12 = 4.8 mg, 0.08 x 12 = 0.96 mL -> 
   await setPatient(page, { kg: '12', cm: '90', sex: 'Male', age: '3' });
   await openNeuraxial(page);
   const band = (b: string) => page.getByRole('region', { name: new RegExp(`\\(${b}\\)`) });
-  await expect(band('5–15 kg').getByText('At 12.0 kg: 1.0 mL (4.8 mg)')).toBeVisible();
+  await expect(band('5–15 kg').getByText('At 12.0 kg: 0.96 mL (4.80 mg)')).toBeVisible();
   await expect(band('0–5 kg').getByText('Not for this weight (band 0–5 kg)')).toBeVisible();
   await expect(band('>15 kg').getByText('Not for this weight (band >15 kg)')).toBeVisible();
 });
@@ -216,7 +216,7 @@ test('A1 boundaries: exactly 5 kg stays in 0-5 (2.5 mg, 0.5 mL); exactly 15 kg i
   await setPatient(page, { kg: '5', cm: '60', sex: 'Male', age: '1' });
   await openNeuraxial(page);
   const band = (b: string) => page.getByRole('region', { name: new RegExp(`\\(${b}\\)`) });
-  await expect(band('0–5 kg').getByText('At 5.0 kg: 0.5 mL (2.5 mg)')).toBeVisible();
+  await expect(band('0–5 kg').getByText('At 5.0 kg: 0.50 mL (2.50 mg)')).toBeVisible();
   await expect(band('5–15 kg').getByText('Not for this weight (band 5–15 kg)')).toBeVisible();
 
   // 15 kg: 0.4 mg/kg x 15 = 6.0 mg; 0.08 mL/kg x 15 = 1.2 mL.
@@ -225,7 +225,7 @@ test('A1 boundaries: exactly 5 kg stays in 0-5 (2.5 mg, 0.5 mL); exactly 15 kg i
   await expandPatient(page);
   await keypad(page, /^Enter Actual weight/, '15');
   await page.getByRole('radio', { name: 'Neuraxial', exact: true }).click();
-  await expect(band('5–15 kg').getByText('At 15.0 kg: 1.2 mL (6.0 mg)')).toBeVisible();
+  await expect(band('5–15 kg').getByText('At 15.0 kg: 1.2 mL (6.00 mg)')).toBeVisible();
   await expect(band('0–5 kg').getByText('Not for this weight (band 0–5 kg)')).toBeVisible();
 });
 
@@ -281,4 +281,74 @@ test('A6 diluted thoracolumbar caudal shows mL only and no mg tag', async ({ pag
   await expect(card.getByText('Concentration varies (diluted): mg not calculated')).toBeVisible();
   await expect(card.getByText(/Above this app's pediatric maximum/)).toHaveCount(0);
 });
+
+// ---- Fix B: timer alerts across views, one banner, two-decimal pediatric volumes ----
+
+test('B2 a running technique timer keeps alerting while another view is open, without a duplicate timer', async ({ page }) => {
+  // Observe the real Web Audio path: playCycleAlertGong creates two oscillators per gong, so counting
+  // OscillatorNode.start calls counts gongs (one gong = 2 starts). Production code is unchanged.
+  await page.addInitScript(() => {
+    const w = window as unknown as { __oscStarts?: number; AudioContext?: typeof AudioContext; webkitAudioContext?: typeof AudioContext };
+    w.__oscStarts = 0;
+    const Ctx = w.AudioContext || w.webkitAudioContext;
+    if (!Ctx) return;
+    const createOscillator = Ctx.prototype.createOscillator;
+    Ctx.prototype.createOscillator = function (this: AudioContext) {
+      const osc = createOscillator.call(this);
+      const start = osc.start.bind(osc);
+      osc.start = (...args: Parameters<OscillatorNode['start']>) => {
+        w.__oscStarts = (w.__oscStarts ?? 0) + 1;
+        return start(...args);
+      };
+      return osc;
+    };
+  });
+  await page.clock.install();
+  await page.goto('/');
+  await openNeuraxial(page);
+
+  const bpTimer = page.locator('div.rounded-2xl').filter({ hasText: 'BP check reminder' });
+  await bpTimer.getByRole('button', { name: '2 min', exact: true }).click();
+  await bpTimer.getByRole('button', { name: 'Start', exact: true }).click();
+
+  // Leave the view: the hidden timer must keep the 2-minute alert alive.
+  await page.getByRole('radio', { name: 'Dosing', exact: true }).click();
+  await page.clock.fastForward(120_000);
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __oscStarts?: number }).__oscStarts)).toBe(2);
+  // A second interval still fires while away (4 oscillator starts = two gongs).
+  await page.clock.fastForward(120_000);
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __oscStarts?: number }).__oscStarts)).toBe(4);
+
+  // Back in the view: the chosen interval survives and exactly one Timer instance is mounted.
+  await page.getByRole('radio', { name: 'Neuraxial', exact: true }).click();
+  await expect(bpTimer.getByRole('button', { name: '2 min', exact: true })).toHaveClass(/bg-cyan-500/);
+  await expect(page.getByText('BP check reminder', { exact: true })).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Pause', exact: true })).toHaveCount(1);
+});
+
+test('B4 the age/limit banner is shown once on the neuraxial view', async ({ page }) => {
+  await setPatient(page, { kg: '20', cm: '110', sex: 'Male', age: '5' });
+  await openNeuraxial(page);
+  await page.getByRole('radiogroup', { name: 'Population' }).getByRole('radio', { name: 'Adult', exact: true }).click();
+  await expect(
+    page.getByText('Showing the Adult view; local anesthetic limits use pediatric values from the entered age.'),
+  ).toHaveCount(1);
+});
+
+test('B5 small pediatric volumes use two decimals on the regimen cards', async ({ page }) => {
+  // 3.5 kg, 0-5 kg band: 0.1 mL/kg x 3.5 = 0.35 mL; 0.5 mg/kg x 3.5 = 1.75 mg.
+  await setPatient(page, { kg: '3.5', cm: '55', sex: 'Male', age: '0.5' });
+  await openNeuraxial(page);
+  const band = (b: string) => page.getByRole('region', { name: new RegExp(`\\(${b}\\)`) });
+  await expect(band('0–5 kg').getByText('At 3.5 kg: 0.35 mL (1.75 mg)')).toBeVisible();
+
+  // 12 kg, 5-15 kg band: 0.08 x 12 = 0.96 mL; 0.4 x 12 = 4.8 mg -> 4.80 mg.
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Intra-op' }).click();
+  await page.getByRole('radio', { name: 'Dosing' }).click();
+  await expandPatient(page);
+  await keypad(page, /^Enter Actual weight/, '12');
+  await page.getByRole('radio', { name: 'Neuraxial', exact: true }).click();
+  await expect(band('5–15 kg').getByText('At 12.0 kg: 0.96 mL (4.80 mg)')).toBeVisible();
+});
+
 

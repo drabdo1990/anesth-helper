@@ -11,7 +11,7 @@ const STATUS_STYLE = {
   toxic: { badge: 'bg-red-500 text-white', word: 'At or over 1.0' },
 } as const;
 
-export const LaCaseSummary: React.FC<{ population: Population }> = ({ population }) => {
+export const LaCaseSummary: React.FC<{ population: Population; hideLimitBanner?: boolean }> = ({ population, hideLimitBanner = false }) => {
   const admins = useAppStore((s) => s.laAdmins);
   const weightKg = useAppStore((s) => s.patient.tbwKg);
   const ageYears = useAppStore((s) => s.patient.ageYears);
@@ -29,7 +29,7 @@ export const LaCaseSummary: React.FC<{ population: Population }> = ({ population
   if (weightKg === null || weightKg <= 0) {
     return (
       <div className="flex flex-col gap-2">
-        {limitPopulationBanner && <WarningBanner level="amber">{limitPopulationBanner}</WarningBanner>}
+        {!hideLimitBanner && limitPopulationBanner && <WarningBanner level="amber">{limitPopulationBanner}</WarningBanner>}
         <div className="rounded-2xl border border-slate-800 bg-clinical-card p-3 text-sm text-slate-300">
           Case local anesthetic: Enter actual weight to see the combined maximum.
         </div>
@@ -41,7 +41,7 @@ export const LaCaseSummary: React.FC<{ population: Population }> = ({ population
   const style = STATUS_STYLE[status];
   return (
     <div className="flex flex-col gap-2">
-      {limitPopulationBanner && <WarningBanner level="amber">{limitPopulationBanner}</WarningBanner>}
+      {!hideLimitBanner && limitPopulationBanner && <WarningBanner level="amber">{limitPopulationBanner}</WarningBanner>}
       <div className="flex items-center justify-between gap-2 rounded-2xl border border-slate-800 bg-clinical-card p-3">
         <span className="text-sm font-semibold text-slate-200">
           Case local anesthetic: {Math.round(total * 100)}% of combined maximum

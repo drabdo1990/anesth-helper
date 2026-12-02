@@ -23,9 +23,10 @@ export const TechniqueWorkflow: React.FC<{
   const checks = useAppStore((s) => s.checks);
   const toggleCheck = useAppStore((s) => s.toggleCheck);
   const openEmergency = useAppStore((s) => s.openEmergency);
+  const timerAlertEvery = useAppStore((s) => s.timerAlertEvery);
+  const setTimerAlertEvery = useAppStore((s) => s.setTimerAlertEvery);
   const [population, setPopulation] = useState<Population>(() => defaultPopulation(ageYears));
   const [phaseId, setPhaseId] = useState<PhaseId>('prepare');
-  const [alertEvery, setAlertEvery] = useState<Record<string, number>>({});
 
   useEffect(() => {
     if (ageYears !== null) setPopulation(defaultPopulation(ageYears));
@@ -114,9 +115,9 @@ export const TechniqueWorkflow: React.FC<{
               key={t.id}
               id={t.id}
               label={t.label}
-              alertEverySeconds={alertEvery[t.id] ?? 0}
+              alertEverySeconds={timerAlertEvery[t.id] ?? 0}
               alertOptions={t.alertOptions}
-              onAlertChange={(seconds) => setAlertEvery((prev) => ({ ...prev, [t.id]: seconds }))}
+              onAlertChange={(seconds) => setTimerAlertEvery(t.id, seconds)}
             />
           ))}
         </div>

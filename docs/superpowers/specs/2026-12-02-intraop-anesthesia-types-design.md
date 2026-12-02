@@ -25,7 +25,8 @@ sedation/MAC and TIVA — adult and pediatric — from the Intra-op tab during a
 - The view switch is built from the ticks: GA → Dosing/Airway/Vent; Neuraxial → Neuraxial; Nerve block →
   Block; Sedation/MAC → Sedation; TIVA → TIVA; **Lists always last**. Unticking the open view's type falls
   back to the first view. The switch scrolls sideways on a phone.
-- Per-case state, **not persisted**, cleared by `newCase()`: `anesthesiaTypes`, step ticks (reuse `checks`),
+- Per-case state, **not persisted**, cleared by `newCase()`: `anesthesiaTypes`, step ticks reuse `checks`, which
+  the app already persists for every checklist (anonymous ticks; New case clears them),
   timers (reuse `timers`, ids like `neuraxial-onset`), new `doseLog` keyed by technique.
 - Patient bar shown on all new views (`needsBiometrics`).
 

@@ -22,6 +22,8 @@ import { ConditionsView } from './views/ConditionsView';
 import { DosingView } from './views/DosingView';
 import { ReferencesView } from './views/ReferencesView';
 import { VentilationView } from './views/VentilationView';
+import { TECHNIQUES } from './data/techniques';
+import { Timer } from './components/ui/Timer';
 
 const VIEW_LABEL: Record<IntraopView, string> = {
   dosing: 'Dosing', airway: 'Airway', vent: 'Vent', neuraxial: 'Neuraxial', block: 'Block', sedation: 'Sedation', tiva: 'TIVA', lists: 'Lists',
@@ -45,6 +47,8 @@ export const App: React.FC = () => {
   const emergencyOpen = useAppStore((s) => s.emergencyOpen);
   const updateAvailable = useAppStore((s) => s.updateAvailable);
   const cicoRunning = useAppStore((s) => s.timers.cico?.running ?? false);
+  const timers = useAppStore((s) => s.timers);
+  const timerAlertEvery = useAppStore((s) => s.timerAlertEvery);
   const [online, setOnline] = useState(navigator.onLine);
 
   useEffect(() => {
@@ -60,6 +64,13 @@ export const App: React.FC = () => {
 
   const iconBtn =
     'flex min-h-[48px] min-w-[48px] items-center justify-center rounded-xl border border-clinical-border bg-clinical-card text-slate-300 touch-manipulation';
+
+  // A running technique timer must keep alerting while another view is open, but must never be mounted twice:
+  // the displayed view renders its own Timers, so only the other techniques' running timers are mirrored here.
+  const displayedTechnique = activeTab === 'intraop' ? (intraopView as TechniqueId) : null;
+  const hiddenTechniqueTimers = Object.values(TECHNIQUES).flatMap((t) =>
+    t.id === displayedTechnique ? [] : t.timers.filter((x) => timers[x.id]?.running),
+  );
 
   return (
     <div className="flex min-h-screen min-h-[100dvh] w-full max-w-full flex-col overflow-x-hidden bg-clinical-bg font-sans text-slate-100 selection:bg-cyan-500 selection:text-black">
@@ -130,7 +141,7 @@ export const App: React.FC = () => {
         {activeTab === 'intraop' && intraopView === 'dosing' && <DosingView />}
         {activeTab === 'intraop' && intraopView === 'airway' && <AirwayView />}
         {activeTab === 'intraop' && intraopView === 'vent' && <VentilationView />}
-        {activeTab === 'intraop' && (['neuraxial', 'block', 'sedation', 'tiva'] as const).includes(intraopView as TechniqueId) && <TechniqueView id={intraopView as TechniqueId} />}
+        {activeTab === 'intraop' && (['neuraxial', 'block', 'sedation', 'tiva'] as const).includes(intraopView as TechniqueId) && <TechniqueView key={intraopView} id={intraopView as TechniqueId} />}
         {activeTab === 'plans' && <PlansView />}
         {activeTab === 'conditions' && <ConditionsView />}
         {/* Checklist views stay mounted and are only hidden, so the handoff form keeps what was typed. */}
@@ -159,6 +170,11 @@ export const App: React.FC = () => {
           <CicoPanel />
         </div>
       )}
+      {hiddenTechniqueTimers.map((t) => (
+        <div key={t.id} className="hidden" aria-hidden="true">
+          <Timer id={t.id} label={t.label} alertEverySeconds={timerAlertEvery[t.id] ?? 0} />
+        </div>
+      ))}
       <SettingsSheet />
       <ReferencesView />
     </div>

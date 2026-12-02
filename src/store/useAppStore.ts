@@ -117,6 +117,8 @@ interface AppState extends PersistedPrefs {
   cicoHelpCalled: boolean;
   cicoAlertEvery: number;
   timers: Record<string, TimerState>;
+  /** Chosen alert interval (seconds) per timer id; survives leaving the view. In memory only. */
+  timerAlertEvery: Record<string, number>;
 
   vent: VentState;
 
@@ -176,6 +178,7 @@ interface AppState extends PersistedPrefs {
   timerStart: (id: string) => void;
   timerPause: (id: string) => void;
   timerReset: (id: string) => void;
+  setTimerAlertEvery: (id: string, seconds: number) => void;
 
   toggleCheck: (id: string) => void;
   resetChecks: (idsOrAll?: string[]) => void;
@@ -251,6 +254,7 @@ export const useAppStore = create<AppState>()(
       cicoHelpCalled: false,
       cicoAlertEvery: 0,
       timers: {},
+      timerAlertEvery: {},
 
       vent: DEFAULT_VENT,
 
@@ -274,6 +278,7 @@ export const useAppStore = create<AppState>()(
           cicoHelpCalled: false,
           cicoAlertEvery: 0,
           timers: {},
+          timerAlertEvery: {},
           vent: { ...DEFAULT_VENT, scenarioId: get().ventScenarioId },
           scoreAnswers: {},
           medsTaken: {},
@@ -414,6 +419,8 @@ export const useAppStore = create<AppState>()(
         }),
       timerReset: (id) =>
         set((s) => ({ timers: { ...s.timers, [id]: { running: false, startedAtMs: 0, accumulatedMs: 0 } } })),
+      setTimerAlertEvery: (id, seconds) =>
+        set((s) => ({ timerAlertEvery: { ...s.timerAlertEvery, [id]: seconds } })),
 
       toggleCheck: (id) => set((s) => ({ checks: { ...s.checks, [id]: !s.checks[id] } })),
       resetChecks: (ids) =>

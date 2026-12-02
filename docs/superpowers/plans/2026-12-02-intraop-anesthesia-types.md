@@ -15,7 +15,7 @@
 - Every clinical number or step shown cites registered source ids (`src/data/sources.ts`); the existing `src/data/__tests__/sourceRefs.test.ts` already fails on unregistered literal ids.
 - Clinical content comes from the user's NotebookLM notebook ("Anesthesia nootbooks") via `mcp__notebooklm__chat_ask`. A value the notebook cannot support is NOT invented: render `<NoSourceValue topic="…" />`.
 - New sources: `verification: 'secondary'`, an `accessNote` stating "Transcribed via the project NotebookLM notebook; pending clinician sign-off." Bump `DATA_VERSION` once per data task (`2026.12.02-draft28`, then 29, 30, 31).
-- Per-case state only: `anesthesiaTypes` and any new state are NOT added to `partialize` and ARE reset by `newCase()`. No patient data is written to storage.
+- Per-case state only: `anesthesiaTypes` and any new state are NOT added to `partialize` and ARE reset by `newCase()`. Exception: step ticks reuse `checks`, which the app already persists for every checklist (anonymous ticks; New case clears them). No patient data is written to storage.
 - Adult and pediatric: population defaults to `'pediatric'` when `patient.ageYears < 18`, else `'adult'`; user can switch with a `SegmentedControl` labelled `Adult` / `Pediatric` (same as `src/views/DosingView.tsx`).
 - Max-dose checks use unrounded values; rounding only for display (`formatMg`, `formatMl` in `src/lib/calc/format.ts`).
 - Touch targets ≥ 48 px (`min-h-[48px]`), text + icon for state (never colour alone), existing Tailwind tokens (`clinical-*`).
