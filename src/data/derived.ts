@@ -10,11 +10,13 @@ import { CHOICE_SCORES } from './choiceScores';
 import { CONDITIONS } from './conditions';
 import { GLP1_PROTOCOLS } from './glp1Protocols';
 import { NEURAXIAL_REGIMENS } from './neuraxial';
+import { NEURAXIAL_PEDS_REGIMENS, NEURAXIAL_TARGET_LEVELS } from './neuraxialPeds';
 import { PERIOP_RULES } from './periopMeds';
 import { PONV_PLAN } from './ponvPlan';
 import { REFERENCE_DRUGS } from './referenceDrugs';
 import { POSTOP_SCORES, RISK_SCORES } from './riskScores';
 import { SOURCES } from './sources';
+import { TECHNIQUES } from './techniques';
 
 const range = (min: number | undefined, max: number | undefined, def: number | undefined): string => {
   const lo = min ?? def;
@@ -68,6 +70,18 @@ export const derivedValuesBySource = (): Record<string, string[]> => {
 
   for (const r of NEURAXIAL_REGIMENS) {
     add(r.sourceIds, `Neuraxial ${r.route}: ${r.agent} ${r.concLabel}, ${r.volumeMl[0]}-${r.volumeMl[1]} mL, ${r.totalDoseMg[0]}-${r.totalDoseMg[1]} mg`);
+  }
+  for (const r of NEURAXIAL_PEDS_REGIMENS) {
+    const dose = r.mgPerKg ? `${r.mgPerKg[0]}-${r.mgPerKg[1]} mg/kg` : r.mlPerKg ? `${r.mlPerKg[0]}-${r.mlPerKg[1]} mL/kg` : '';
+    add(r.sourceIds, `Pediatric neuraxial ${r.route}: ${r.agent} (${r.concPercent}%), ${dose}`);
+  }
+  for (const l of NEURAXIAL_TARGET_LEVELS) {
+    add(l.sourceIds, `Neuraxial target sensory level: ${l.surgery} -> ${l.level}`);
+  }
+  for (const t of Object.values(TECHNIQUES)) {
+    for (const p of t.phases) {
+      for (const s of p.steps) add(s.sourceIds, `${t.title} (${p.title}, ${s.population}): ${s.text}`);
+    }
   }
 
   for (const f of PEDS_ETT_FORMULAS) add([f.sourceId], `Pediatric ETT: ${f.label}`);

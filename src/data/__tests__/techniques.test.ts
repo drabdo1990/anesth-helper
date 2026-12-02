@@ -20,6 +20,15 @@ describe('technique records', () => {
     expect(bad).toEqual([]);
   });
 
+  it('neuraxial has adult and pediatric steps in every phase except possibly complications', () => {
+    const t = TECHNIQUES.neuraxial;
+    for (const p of t.phases.slice(0, 3)) {
+      expect(p.steps.some((s) => s.population !== 'pediatric'), `${p.id} adult`).toBe(true);
+      expect(p.steps.some((s) => s.population !== 'adult'), `${p.id} pediatric`).toBe(true);
+    }
+    expect(t.timers.map((x) => x.id)).toEqual(['neuraxial-onset', 'neuraxial-bp']);
+  });
+
   it('step and timer ids are unique across all techniques and prefixed by the technique id', () => {
     const ids = all.flatMap((t) => [...t.phases.flatMap((p) => p.steps.map((s) => s.id)), ...t.timers.map((x) => x.id)]);
     expect(new Set(ids).size).toBe(ids.length);

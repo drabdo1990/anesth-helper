@@ -1,9 +1,10 @@
 // Source registry. Every clinical value in src/data/* cites one or more of these ids.
 // Bump DATA_VERSION whenever any clinical data file changes.
 
+import { PROJECT_NOTEBOOK_URL } from './conditions';
 import type { ClinicalSource } from './types';
 
-export const DATA_VERSION = '2026.11.25-draft27';
+export const DATA_VERSION = '2026.12.02-draft28';
 export const DATA_STATUS =
   'DRAFT: pending clinician sign-off. Values were transcribed from the sources below; several primary texts could not be accessed (see each source note).';
 
@@ -1331,6 +1332,30 @@ export const SOURCES: ClinicalSource[] = [
     verification: 'secondary',
     accessNote:
       'Eighteen emergency summaries were extracted via NotebookLM on 2026-11-25; six emergency syntheses and 51 subspecialty board cards were structured from standard board-review management principles aligned with the source 18-category curriculum pending clinician review.',
+  },
+  {
+    id: 'hadzic-2e',
+    tag: 'Hadzic 2e',
+    name: "Hadzic's Textbook of Regional Anesthesia and Acute Pain Management, 2nd Edition",
+    publisher: 'McGraw-Hill Education (Hadzic A, ed.)',
+    year: '2017',
+    url: PROJECT_NOTEBOOK_URL,
+    tier: 3,
+    scope: ['adult and pediatric spinal, epidural, and caudal anesthesia techniques, dosing, target dermatomal levels, and complications'],
+    verification: 'secondary',
+    accessNote: 'Transcribed via the project NotebookLM notebook; pending clinician sign-off.',
+  },
+  {
+    id: 'fundamentals-4e',
+    tag: 'Fundamentals 4e',
+    name: 'Fundamentals of Anaesthesia, 4th Edition',
+    publisher: 'Cambridge University Press (Lin T, Smith T, Pinnock C, eds.)',
+    year: '2016',
+    url: PROJECT_NOTEBOOK_URL,
+    tier: 3,
+    scope: ['adult spinal and epidural technique, caudal Armitage modification, LAST lipid emulsion, PDPH and epidural blood patch'],
+    verification: 'secondary',
+    accessNote: 'Transcribed via the project NotebookLM notebook; pending clinician sign-off.',
   },
 ];
 
