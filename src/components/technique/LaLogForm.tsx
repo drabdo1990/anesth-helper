@@ -12,6 +12,9 @@ import { LaCaseSummary } from './LaCaseSummary';
 /** Display rounding only: 140 -> "140", 12.5 -> "12.5". Never fed back into a calculation. */
 const num = (n: number): string => `${Number(n.toFixed(1))}`;
 
+/** Percent label without losing a printed concentration (0.25 -> "0.25", 0.5 -> "0.5"). */
+const pct = (p: number): string => `${Number(p.toFixed(3))}`;
+
 interface LaLogFormProps {
   /** The population the view is DISPLAYING; safety limits use the age-derived population. */
   population: Population;
@@ -153,7 +156,11 @@ export const LaLogForm: React.FC<LaLogFormProps> = ({
         </WarningBanner>
       ) : (
         <p className="font-mono text-xs text-slate-300">
-          Room left before combined maximum: {num(room)} mg ≈ {num(room / (percent * 10))} mL at {num(percent)}%
+          Room left before combined maximum: {num(room)} mg ≈{' '}
+          {volumeMultiplier > 1
+            ? `${num(room / (percent * 10) / volumeMultiplier)} mL per side (both sides)`
+            : `${num(room / (percent * 10))} mL`}{' '}
+          at {pct(percent)}%
         </p>
       )}
 

@@ -62,6 +62,16 @@ const keypad = async (page: Page, open: string | RegExp, digits: string) => {
   await expect(dlg).toBeHidden();
 };
 
+/** Keypad for one specific stepper when several share the same accessible name. */
+const keypadOn = async (page: Page, button: ReturnType<Page['getByRole']>, digits: string) => {
+  await button.click();
+  const dlg = page.getByRole('dialog');
+  await dlg.getByRole('button', { name: 'Clear', exact: true }).click();
+  for (const d of digits) await dlg.getByRole('button', { name: d, exact: true }).click();
+  await dlg.getByRole('button', { name: 'Set', exact: true }).click();
+  await expect(dlg).toBeHidden();
+};
+
 const setPatient = async (page: Page, p: { kg: string; cm: string; sex: 'Male' | 'Female'; age?: string }) => {
   await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Intra-op' }).click();
   await page.getByRole('radio', { name: 'Dosing' }).click();
@@ -457,6 +467,143 @@ test('K5 selecting another block clears the side and the confirmation', async ({
   await expect(page.getByRole('checkbox', { name: 'Site and side confirmed (stop before you block)' })).not.toBeChecked();
   await expect(page.getByRole('button', { name: 'Log injection' })).toBeDisabled();
 });
+
+// ---- Task 10: cross-technique LA total, per-side room wording, single-value ranges ----
+
+/** Log one entry with the given agent/percent/volume in the currently open LaLogForm. */
+const fillLaForm = async (page: Page, agent: string, percent: RegExp, volume: string) => {
+  await page.getByRole('radiogroup', { name: 'Log agent' }).getByRole('radio', { name: agent, exact: true }).click();
+  await page.getByRole('radiogroup', { name: 'Log concentration percent' }).getByRole('radio', { name: percent }).click();
+  await keypad(page, /^Enter Volume$/, volume);
+};
+
+test('X1 the LA total is shared across neuraxial, block and dosing and the status follows CAUTION_FRACTION', async ({ page }) => {
+  await setPatient(page, { kg: '70', cm: '175', sex: 'Male', age: '40' });
+
+  // (a) Neuraxial spinal: 0.5% bupivacaine 3 mL = 3 x 5 mg/mL = 15 mg.
+  // Adult bupivacaine plain max = min(2 mg/kg x 70 = 140, 175 mg) = 140 mg; 15/140 = 0.1071 -> 11%.
+  await openNeuraxial(page);
+  await page.getByRole('radiogroup', { name: 'Injection route' }).getByRole('radio', { name: 'Spinal', exact: true }).click();
+  await fillLaForm(page, 'Bupivacaine', /^0\.5%/, '3');
+  await page.getByRole('button', { name: 'Log injection' }).click();
+  await expect(page.getByText('Case local anesthetic: 11% of combined maximum')).toBeVisible();
+
+  // (b) Block view shows the same case total. Room for bupivacaine 0.5% = 140 - 15 = 125 mg = 125/5 = 25 mL.
+  await chip(page, 'Nerve block').click();
+  await page.getByRole('radio', { name: 'Block', exact: true }).click();
+  await chooseBlock(page, 'Upper limb', 'Interscalene');
+  await expect(page.getByText('Case local anesthetic: 11% of combined maximum')).toBeVisible();
+  await page.getByRole('radiogroup', { name: 'Log agent' }).getByRole('radio', { name: 'Bupivacaine', exact: true }).click();
+  await page.getByRole('radiogroup', { name: 'Log concentration percent' }).getByRole('radio', { name: /^0\.5%/ }).click();
+  await expect(page.getByText('Room left before combined maximum: 125 mg ≈ 25 mL at 0.5%')).toBeVisible();
+
+  // 20 mL at 0.5% = 100 mg; total = 115/140 = 0.8214 -> 82% (>= 0.7 and < 1 -> Caution).
+  await page.getByRole('button', { name: 'Use 20 mL (low end of the cited volume)' }).click();
+  await page.getByRole('radiogroup', { name: 'Side' }).getByRole('radio', { name: 'Left', exact: true }).click();
+  await page.getByRole('checkbox', { name: 'Site and side confirmed (stop before you block)' }).check();
+  await page.getByRole('button', { name: 'Log injection' }).click();
+  await expect(page.getByText('Case local anesthetic: 82% of combined maximum')).toBeVisible();
+  await expect(page.getByText('Caution', { exact: true })).toBeVisible();
+
+  // (c) Dosing LA calculator: add lidocaine 0.5% 20 mL = 100 mg; adult lidocaine max = min(4.5 x 70 = 315, 300) = 300.
+  // Total = 15/140 + 100/140 + 100/300 = 0.1071 + 0.7143 + 0.3333 = 1.1548 -> displayed 1.15 = 115%.
+  await page.getByRole('radio', { name: 'Dosing', exact: true }).click();
+  await page.getByRole('button', { name: 'Add entry' }).click();
+  await keypadOn(page, page.getByRole('button', { name: 'Enter Volume given' }).last(), '20');
+  const calc = page.getByRole('region', { name: 'Local anesthetic maximum dose calculator' });
+  await expect(calc.getByText('1.15', { exact: true })).toBeVisible();
+  await expect(calc.getByText('= 115%', { exact: true })).toBeVisible();
+  await expect(calc.getByText('At or over 1.0', { exact: true })).toBeVisible();
+
+  // Back on the block view the case total agrees (Math.round(1.1548 x 100) = 115%); reselect a block to show it.
+  await page.getByRole('radio', { name: 'Block', exact: true }).click();
+  await chooseBlock(page, 'Upper limb', 'Interscalene');
+  await expect(page.getByText('Case local anesthetic: 115% of combined maximum')).toBeVisible();
+});
+
+test('X2 pediatric block maxima are age-derived and do not change with the Adult view', async ({ page }) => {
+  // 20 kg age 5 -> pediatric bupivacaine max = min(2 x 20 = 40, 100 mg absolute) = 40 mg (the cap does not bind).
+  await setPatient(page, { kg: '20', cm: '110', sex: 'Male', age: '5' });
+  await openBlock(page);
+  await chooseBlock(page, 'Lower limb', 'Popliteal sciatic');
+  await expect(page.getByText('Weight-band volume (Miller Table 45-11): 5 mL')).toBeVisible();
+
+  // 5 mL of 0.25% = 5 x 2.5 = 12.5 mg; 12.5/40 = 0.3125 -> 31%. Room = 40 - 12.5 = 27.5 mg = 27.5/2.5 = 11 mL.
+  await page.getByRole('button', { name: 'Use 5 mL (weight-band volume)' }).click();
+  await fillLaForm(page, 'Bupivacaine', /^0\.25%/, '5');
+  await page.getByRole('radiogroup', { name: 'Side' }).getByRole('radio', { name: 'Left', exact: true }).click();
+  await page.getByRole('checkbox', { name: 'Site and side confirmed (stop before you block)' }).check();
+  await page.getByRole('button', { name: 'Log injection' }).click();
+  await expect(page.getByText('Case local anesthetic: 31% of combined maximum')).toBeVisible();
+  await expect(page.getByText('Room left before combined maximum: 27.5 mg ≈ 11 mL at 0.25%')).toBeVisible();
+
+  // Femoral at 20 kg uses its 20 kg band row = 12 mL; 12 x 2.5 = 30 mg.
+  // Total = (12.5 + 30)/40 = 42.5/40 = 1.0625 -> 106% and >= 1 -> "At or over 1.0".
+  await chooseBlock(page, 'Lower limb', 'Femoral');
+  await page.getByRole('button', { name: 'Use 12 mL (weight-band volume)' }).click();
+  await page.getByRole('radiogroup', { name: 'Side' }).getByRole('radio', { name: 'Left', exact: true }).click();
+  await page.getByRole('checkbox', { name: 'Site and side confirmed (stop before you block)' }).check();
+  await page.getByRole('button', { name: 'Log injection' }).click();
+  await expect(page.getByText('Case local anesthetic: 106% of combined maximum')).toBeVisible();
+  await expect(page.getByText('At or over 1.0', { exact: true })).toBeVisible();
+
+  // The displayed population changes, the safety population (age 5) does not: same 106% and one banner.
+  await page.getByRole('radiogroup', { name: 'Population' }).getByRole('radio', { name: 'Adult', exact: true }).click();
+  await expect(page.getByText('Case local anesthetic: 106% of combined maximum')).toBeVisible();
+  await expect(
+    page.getByText('Showing the Adult view; local anesthetic limits use pediatric values from the entered age.'),
+  ).toHaveCount(1);
+});
+
+test('X3 New case clears LA entries, the block selection, side and confirmation', async ({ page }) => {
+  await setPatient(page, { kg: '70', cm: '175', sex: 'Male', age: '40' });
+  await openNeuraxial(page);
+  await fillLaForm(page, 'Bupivacaine', /^0\.5%/, '3');
+  await page.getByRole('button', { name: 'Log injection' }).click();
+  await expect(page.getByText('Case local anesthetic: 11% of combined maximum')).toBeVisible();
+
+  await chip(page, 'Nerve block').click();
+  await page.getByRole('radio', { name: 'Block', exact: true }).click();
+  await chooseBlock(page, 'Upper limb', 'Interscalene');
+  await page.getByRole('radiogroup', { name: 'Side' }).getByRole('radio', { name: 'Left', exact: true }).click();
+  await page.getByRole('checkbox', { name: 'Site and side confirmed (stop before you block)' }).check();
+
+  await page.getByRole('button', { name: /new case/i }).click();
+  await setPatient(page, { kg: '70', cm: '175', sex: 'Male', age: '40' });
+  await chip(page, 'Nerve block').click();
+  await page.getByRole('radio', { name: 'Block', exact: true }).click();
+
+  await expect(page.getByRole('region', { name: 'Interscalene' })).toHaveCount(0);
+  await expect(page.getByRole('radiogroup', { name: 'Side' })).toHaveCount(0);
+
+  // Select a block only to expose the case summary; the entries are still gone.
+  await chooseBlock(page, 'Upper limb', 'Interscalene');
+  await expect(page.getByText('Case local anesthetic: 0% of combined maximum')).toBeVisible();
+
+  await page.getByRole('radio', { name: 'Dosing', exact: true }).click();
+  await expect(page.getByText('No entries. The combined fraction starts at 0.00.')).toBeVisible();
+});
+
+test('X4 per-side room wording and single-value block volume ranges', async ({ page }) => {
+  // Adult bupivacaine max 140 mg; TAP both sides at 0.5%: per-side mL = 140 / (0.5 x 10) / 2 = 14 mL.
+  await setPatient(page, { kg: '70', cm: '175', sex: 'Male', age: '40' });
+  await openBlock(page);
+  await chooseBlock(page, 'Truncal', 'Transversus abdominis plane (TAP)');
+  await page.getByRole('radiogroup', { name: 'Side' }).getByRole('radio', { name: 'Both sides', exact: true }).click();
+  await page.getByRole('checkbox', { name: 'Site and side confirmed (stop before you block)' }).check();
+  await page.getByRole('radiogroup', { name: 'Log agent' }).getByRole('radio', { name: 'Bupivacaine', exact: true }).click();
+  await page.getByRole('radiogroup', { name: 'Log concentration percent' }).getByRole('radio', { name: /^0\.5%/ }).click();
+  await expect(
+    page.getByText('Room left before combined maximum: 140 mg ≈ 14 mL per side (both sides) at 0.5%'),
+  ).toBeVisible();
+
+  // Equal bounds collapse to one value: axillary [20, 20] and penile [10, 10].
+  await chooseBlock(page, 'Upper limb', 'Axillary');
+  await expect(page.getByText('Cited volume: 20 mL')).toBeVisible();
+  await chooseBlock(page, 'Truncal', 'Dorsal penile nerve');
+  await expect(page.getByText('Cited volume: 10 mL')).toBeVisible();
+});
+
 
 
 

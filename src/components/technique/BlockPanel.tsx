@@ -23,6 +23,9 @@ const REGIONS: { value: Region; label: string }[] = [
 /** Display rounding only: 22.5 -> "22.5", 20 -> "20". */
 const num = (n: number): string => `${Number(n.toFixed(2))}`;
 
+/** One value when both bounds are equal, otherwise "lo–hi". */
+const rangeText = (r: [number, number]): string => (r[0] === r[1] ? num(r[0]) : `${num(r[0])}–${num(r[1])}`);
+
 const inPopulation = (b: BlockRecord, population: Population): boolean =>
   population === 'adult' ? b.population !== 'pediatric' : b.population !== 'adult';
 
@@ -119,14 +122,14 @@ export const BlockPanel: React.FC<{ population: Population }> = ({ population })
               <p className="font-mono text-sm font-semibold text-cyan-200">
                 {banded
                   ? `Weight-band volume (Miller Table 45-11): ${num(volume[0])} mL${perSideSuffix}`
-                  : `Cited volume: ${num(volume[0])}–${num(volume[1])} mL${perSideSuffix}`}
+                  : `Cited volume: ${rangeText(volume)} mL${perSideSuffix}`}
               </p>
             ) : population === 'pediatric' ? (
               <div className="flex flex-col gap-1">
                 <p className="text-xs font-semibold text-slate-300">Enter actual weight to calculate</p>
                 {block.pedsMlPerKg && (
                   <p className="font-mono text-xs text-slate-400">
-                    {num(block.pedsMlPerKg[0])}–{num(block.pedsMlPerKg[1])} mL/kg
+                    {rangeText(block.pedsMlPerKg)} mL/kg
                   </p>
                 )}
               </div>
@@ -136,7 +139,7 @@ export const BlockPanel: React.FC<{ population: Population }> = ({ population })
 
             {volume && population === 'pediatric' && !banded && block.pedsMlPerKg && (
               <p className="font-mono text-xs text-slate-400">
-                {num(block.pedsMlPerKg[0])}–{num(block.pedsMlPerKg[1])} mL/kg
+                {rangeText(block.pedsMlPerKg)} mL/kg
               </p>
             )}
 
