@@ -1,18 +1,41 @@
 import { LOCAL_ANESTHETICS } from '../../data/medications';
 import { resolveWithOverrides } from '../../data/resolve';
 import type { Population } from '../../data/techniques/types';
+import type { LocalAnesthetic } from '../../data/types';
 import type { LaAdmin } from '../../store/useAppStore';
 import { combinedToxicityFraction, localAnestheticDoseMg, maxAllowedMg, type ToxicityStatus } from './localAnesthetic';
 
 type GuidelineSet = 'international' | 'local';
 
-export const laMaxMg = (agentId: string, withEpi: boolean, weightKg: number, population: Population, guidelineSet: GuidelineSet): number | null => {
+/** 28 days as a fraction of a year. The standard neonate definition; the app's source text gives no age cut-off. */
+const NEONATE_MAX_AGE_YEARS = 28 / 365;
+
+/** Pediatric plain per-kg ceiling, using the neonatal figure before 28 days when one is printed. */
+export const pedsPerKgLimit = (agent: LocalAnesthetic, ageYears?: number | null): number | undefined => {
+  if (agent.pedsPlainMaxMgPerKg === undefined) return undefined;
+  return ageYears !== null && ageYears !== undefined && ageYears < NEONATE_MAX_AGE_YEARS && agent.neonatePlainMaxMgPerKg !== undefined
+    ? agent.neonatePlainMaxMgPerKg
+    : agent.pedsPlainMaxMgPerKg;
+};
+
+export const laMaxMg = (
+  agentId: string,
+  withEpi: boolean,
+  weightKg: number,
+  population: Population,
+  guidelineSet: GuidelineSet,
+  ageYears?: number | null,
+): number | null => {
   const agent = LOCAL_ANESTHETICS.find((a) => a.id === agentId);
   if (!agent) return null;
   const record = withEpi ? agent.withEpinephrine : agent.plain;
   if (population === 'pediatric') {
-    if (withEpi || agent.pedsPlainMaxMgPerKg === undefined) return null;
-    return maxAllowedMg({ mgPerKg: agent.pedsPlainMaxMgPerKg, absoluteMaxMg: agent.plain?.absoluteMaxMg }, weightKg);
+    if (withEpi) return null;
+    const perKg = pedsPerKgLimit(agent, ageYears);
+    if (perKg === undefined) return null;
+    // The pediatric ceiling is the Dosing caution's single-dose cap; fall back to the adult absolute figure
+    // only for agents whose caution prints no pediatric cap, so this is never looser than before.
+    return maxAllowedMg({ mgPerKg: perKg, absoluteMaxMg: agent.pedsAbsoluteMaxMg ?? agent.plain?.absoluteMaxMg }, weightKg);
   }
   if (!record) return null;
   const which = withEpi ? 'epi' : 'plain';
@@ -21,17 +44,31 @@ export const laMaxMg = (agentId: string, withEpi: boolean, weightKg: number, pop
   return maxAllowedMg({ mgPerKg: perKg, absoluteMaxMg: abs }, weightKg);
 };
 
-export const laCaseStatus = (admins: LaAdmin[], weightKg: number, population: Population, guidelineSet: GuidelineSet): { total: number; status: ToxicityStatus; excludedCount: number } => {
+export const laCaseStatus = (
+  admins: LaAdmin[],
+  weightKg: number,
+  population: Population,
+  guidelineSet: GuidelineSet,
+  ageYears?: number | null,
+): { total: number; status: ToxicityStatus; excludedCount: number } => {
   const rows = admins
-    .map((a) => ({ doseMg: localAnestheticDoseMg(a.volumeMl, a.percent), maxMg: laMaxMg(a.anestheticId, a.withEpi, weightKg, population, guidelineSet) }))
+    .map((a) => ({ doseMg: localAnestheticDoseMg(a.volumeMl, a.percent), maxMg: laMaxMg(a.anestheticId, a.withEpi, weightKg, population, guidelineSet, ageYears) }))
     .filter((r) => r.doseMg > 0);
   const countable = rows.filter((r): r is { doseMg: number; maxMg: number } => r.maxMg !== null);
   const { total, status } = combinedToxicityFraction(countable);
   return { total, status, excludedCount: rows.length - countable.length };
 };
 
-export const laRoomMg = (agentId: string, withEpi: boolean, admins: LaAdmin[], weightKg: number, population: Population, guidelineSet: GuidelineSet): number | null => {
-  const max = laMaxMg(agentId, withEpi, weightKg, population, guidelineSet);
+export const laRoomMg = (
+  agentId: string,
+  withEpi: boolean,
+  admins: LaAdmin[],
+  weightKg: number,
+  population: Population,
+  guidelineSet: GuidelineSet,
+  ageYears?: number | null,
+): number | null => {
+  const max = laMaxMg(agentId, withEpi, weightKg, population, guidelineSet, ageYears);
   if (max === null) return null;
-  return Math.max(0, 1 - laCaseStatus(admins, weightKg, population, guidelineSet).total) * max;
+  return Math.max(0, 1 - laCaseStatus(admins, weightKg, population, guidelineSet, ageYears).total) * max;
 };

@@ -9,6 +9,8 @@ import type { Dermatome, NeuraxialPedsRegimen } from '../../data/types';
 import { useAppStore } from '../../store/useAppStore';
 import { laMaxMg, laRoomMg } from '../../lib/calc/laCase';
 import { formatMg, formatMl } from '../../lib/calc/format';
+import { bandLabel, regimenFitsWeight } from '../../lib/calc/pedsRegimen';
+import { defaultPopulation } from '../../lib/population';
 import { DERMATOMES, aboveTarget, blockTrend, isCervical } from '../../lib/calc/blockHeight';
 import { NumericStepper } from '../ui/NumericStepper';
 import { SegmentedControl } from '../ui/SegmentedControl';
@@ -43,62 +45,76 @@ const TREND = {
 
 interface PedsFigures {
   ml?: [number, number];
-  mg: [number, number];
-  rawMg: [number, number];
+  mg?: [number, number];
 }
 
 const pedsFigures = (r: NeuraxialPedsRegimen, weightKg: number): PedsFigures | null => {
   const ml = r.mlPerKg ? ([r.mlPerKg[0] * weightKg, r.mlPerKg[1] * weightKg] as [number, number]) : undefined;
-  const rawMg = r.mgPerKg
-    ? ([r.mgPerKg[0] * weightKg, r.mgPerKg[1] * weightKg] as [number, number])
-    : ml
-      ? ([ml[0] * r.concPercent * 10, ml[1] * r.concPercent * 10] as [number, number])
-      : undefined;
-  if (!rawMg) return null;
-  const mg: [number, number] =
-    r.maxMg !== undefined ? [Math.min(rawMg[0], r.maxMg), Math.min(rawMg[1], r.maxMg)] : rawMg;
-  return { ml, mg, rawMg };
+  // The diluted thoracolumbar strength is not fixed by the source, so its mg is deliberately not computed.
+  const mg = r.concentrationVaries
+    ? undefined
+    : r.mgPerKg
+      ? ([r.mgPerKg[0] * weightKg, r.mgPerKg[1] * weightKg] as [number, number])
+      : ml
+        ? ([ml[0] * r.concPercent * 10, ml[1] * r.concPercent * 10] as [number, number])
+        : undefined;
+  return ml || mg ? { ml, mg } : null;
 };
 
-const PedsRegimenCard: React.FC<{ regimen: NeuraxialPedsRegimen; weightKg: number | null; population: Population; guidelineSet: 'international' | 'local' }> = ({
-  regimen: r,
-  weightKg,
-  population,
-  guidelineSet,
-}) => {
-  const figures = weightKg !== null && weightKg > 0 ? pedsFigures(r, weightKg) : null;
-  const maxMg = weightKg !== null && weightKg > 0 ? laMaxMg(r.anestheticId, false, weightKg, population, guidelineSet) : null;
-  const above = maxMg !== null && figures !== null && Math.max(figures.mg[0], figures.mg[1]) > maxMg;
+const PedsRegimenCard: React.FC<{
+  regimen: NeuraxialPedsRegimen;
+  weightKg: number | null;
+  safetyPopulation: Population;
+  ageYears: number | null;
+  guidelineSet: 'international' | 'local';
+}> = ({ regimen: r, weightKg, safetyPopulation, ageYears, guidelineSet }) => {
+  const band = bandLabel(r);
+  const hasWeight = weightKg !== null && weightKg > 0;
+  const fits = hasWeight ? regimenFitsWeight(r, weightKg) : false;
+  const figures = hasWeight && fits ? pedsFigures(r, weightKg) : null;
+  const maxMg = hasWeight && fits ? laMaxMg(r.anestheticId, false, weightKg, safetyPopulation, guidelineSet, ageYears) : null;
+  const above = maxMg !== null && figures?.mg !== undefined && Math.max(figures.mg[0], figures.mg[1]) > maxMg;
+  const aboveVolume = r.maxMl !== undefined && figures?.ml !== undefined && figures.ml[1] > r.maxMl;
 
   return (
-    <section aria-label={r.agent} className="flex flex-col gap-1.5 rounded-2xl border border-slate-800 bg-clinical-card p-3">
+    <section aria-label={`${r.agent}${band ? ` (${band})` : ''}`} className="flex flex-col gap-1.5 rounded-2xl border border-slate-800 bg-clinical-card p-3">
       <p className="text-sm font-bold text-slate-100">{r.agent}</p>
       <p className="text-xs text-slate-300">
         {num(r.concPercent)}%
         {r.mgPerKg && ` · ${range(r.mgPerKg, 'mg/kg')}`}
         {r.mlPerKg && ` · ${range(r.mlPerKg, 'mL/kg')}`}
       </p>
+      {band && <p className="text-xs font-semibold text-slate-200">Weight band: {band}</p>}
       {r.ageNote && <p className="text-xs text-slate-400">{r.ageNote}</p>}
-      {weightKg === null || weightKg <= 0 ? (
+      {!hasWeight ? (
         <p className="text-xs font-semibold text-slate-300">Enter actual weight to calculate</p>
+      ) : !fits ? (
+        <p className="text-xs font-semibold text-amber-200">Not for this weight (band {band})</p>
       ) : figures ? (
         <p className="font-mono text-xs text-cyan-200">
           At {weightKg.toFixed(1)} kg:{' '}
-          {figures.ml ? `${formatMl(figures.ml[0])}${figures.ml[1] !== figures.ml[0] ? `–${formatMl(figures.ml[1])}` : ''} mL ` : ''}
-          ({formatMg(figures.mg[0])}
-          {figures.mg[1] !== figures.mg[0] ? `–${formatMg(figures.mg[1])}` : ''} mg)
-          {r.maxMg !== undefined && figures.rawMg[1] > r.maxMg && ` — capped at ${num(r.maxMg)} mg`}
+          {figures.ml ? `${formatMl(figures.ml[0])}${figures.ml[1] !== figures.ml[0] ? `–${formatMl(figures.ml[1])}` : ''} mL` : ''}
+          {figures.mg &&
+            `${figures.ml ? ' ' : ''}(${formatMg(figures.mg[0])}${figures.mg[1] !== figures.mg[0] ? `–${formatMg(figures.mg[1])}` : ''} mg)`}
         </p>
       ) : null}
+      {hasWeight && fits && r.concentrationVaries && (
+        <p className="text-xs font-semibold text-slate-300">Concentration varies (diluted): mg not calculated</p>
+      )}
       {above ? (
         <p className="flex items-start gap-1 text-xs font-black text-red-300" role="status">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> Above this app&apos;s pediatric maximum ({num(maxMg)} mg)
         </p>
-      ) : maxMg === null && weightKg !== null && weightKg > 0 ? (
+      ) : hasWeight && fits && !r.concentrationVaries && maxMg === null ? (
         <p className="flex items-start gap-1 text-xs font-semibold text-amber-300">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> No sourced pediatric maximum in this app
         </p>
       ) : null}
+      {aboveVolume && (
+        <p className="flex items-start gap-1 text-xs font-black text-red-300" role="status">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> Above the cited maximum volume ({num(r.maxMl!)} mL)
+        </p>
+      )}
       <SourceBadge sourceIds={r.sourceIds} />
     </section>
   );
@@ -106,6 +122,7 @@ const PedsRegimenCard: React.FC<{ regimen: NeuraxialPedsRegimen; weightKg: numbe
 
 export const NeuraxialPanel: React.FC<{ population: Population }> = ({ population }) => {
   const weightKg = useAppStore((s) => s.patient.tbwKg);
+  const ageYears = useAppStore((s) => s.patient.ageYears);
   const guidelineSet = useAppStore((s) => s.guidelineSet);
   const admins = useAppStore((s) => s.laAdmins);
   const addLaEntry = useAppStore((s) => s.addLaEntry);
@@ -142,7 +159,16 @@ export const NeuraxialPanel: React.FC<{ population: Population }> = ({ populatio
     setPercent(next.concentrationsPercent[0]);
   };
 
-  const room = weightKg !== null && weightKg > 0 ? laRoomMg(agentId, withEpi, admins, weightKg, population, guidelineSet) : null;
+  // Safety numbers always follow the entered age; the manual switch only changes what is displayed.
+  const safetyPopulation = defaultPopulation(ageYears);
+  const limitPopulationBanner =
+    ageYears === null
+      ? 'Age not entered: local anesthetic limits use adult values. Enter age.'
+      : population !== safetyPopulation
+        ? `Showing the ${population === 'adult' ? 'Adult' : 'Pediatric'} view; local anesthetic limits use ${safetyPopulation === 'adult' ? 'adult' : 'pediatric'} values from the entered age.`
+        : null;
+
+  const room = weightKg !== null && weightKg > 0 ? laRoomMg(agentId, withEpi, admins, weightKg, safetyPopulation, guidelineSet, ageYears) : null;
   const plannedMg = (volumeMl ?? 0) * percent * 10;
 
   const spinalSources =
@@ -187,12 +213,21 @@ export const NeuraxialPanel: React.FC<{ population: Population }> = ({ populatio
           </>
         ) : (
           NEURAXIAL_PEDS_REGIMENS.filter((r) => routeInMode(r.route, mode)).map((r) => (
-            <PedsRegimenCard key={r.id} regimen={r} weightKg={weightKg} population={population} guidelineSet={guidelineSet} />
+            <PedsRegimenCard
+              key={r.id}
+              regimen={r}
+              weightKg={weightKg}
+              safetyPopulation={safetyPopulation}
+              ageYears={ageYears}
+              guidelineSet={guidelineSet}
+            />
           ))
         )}
       </section>
 
       <section aria-label="Log injection" className="flex flex-col gap-2 rounded-2xl border border-slate-800 bg-slate-950 p-3">
+        {limitPopulationBanner && <WarningBanner level="amber">{limitPopulationBanner}</WarningBanner>}
+
         <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Log agent">
           {LOCAL_ANESTHETICS.map((a) => (
             <button

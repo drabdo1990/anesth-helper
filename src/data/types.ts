@@ -138,6 +138,10 @@ export interface LocalAnesthetic {
   sourceIds: string[];
   /** Pediatric safe plain maximum dose limit in mg/kg. */
   pedsPlainMaxMgPerKg?: number;
+  /** Pediatric single-dose ceiling in mg, as printed in the pediatric caution text. */
+  pedsAbsoluteMaxMg?: number;
+  /** Neonatal plain per-kg ceiling, as printed in the pediatric caution text. */
+  neonatePlainMaxMgPerKg?: number;
 }
 
 export interface AirwayDeviceRule {
@@ -216,7 +220,13 @@ export interface NeuraxialPedsRegimen {
   concPercent: number;
   mgPerKg?: [number, number];
   mlPerKg?: [number, number];
-  maxMg?: number;
+  /** Weight band from the source: weight > minKg (default 0) and <= maxKg when set. */
+  minKg?: number;
+  maxKg?: number;
+  /** Cited maximum volume in mL; above it the card warns. */
+  maxMl?: number;
+  /** Diluted strength not fixed by the source, so mg must not be shown. */
+  concentrationVaries?: true;
   ageNote?: string;
   sourceIds: string[];
 }

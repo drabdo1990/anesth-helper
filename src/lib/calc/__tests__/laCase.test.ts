@@ -17,6 +17,39 @@ describe('laMaxMg', () => {
   it('pediatric lidocaine plain, 20 kg uses the pediatric 5 mg/kg: 100 mg', () => {
     expect(laMaxMg('lidocaine', false, 20, 'pediatric', 'international')).toBeCloseTo(100, 6);
   });
+
+  // Pediatric absolute caps come from the Dosing cautions: bupivacaine "max single 100 mg",
+  // lidocaine "max single 200 mg".
+  it('pediatric bupivacaine 20 kg: min(2 x 20 = 40, 100) = 40', () => {
+    expect(laMaxMg('bupivacaine', false, 20, 'pediatric', 'international', 5)).toBeCloseTo(40, 6);
+  });
+  it('pediatric bupivacaine 60 kg: min(2 x 60 = 120, 100) = 100', () => {
+    expect(laMaxMg('bupivacaine', false, 60, 'pediatric', 'international', 15)).toBeCloseTo(100, 6);
+  });
+  it('pediatric lidocaine 20 kg: min(5 x 20 = 100, 200) = 100', () => {
+    expect(laMaxMg('lidocaine', false, 20, 'pediatric', 'international', 5)).toBeCloseTo(100, 6);
+  });
+  it('pediatric lidocaine 50 kg: min(5 x 50 = 250, 200) = 200', () => {
+    expect(laMaxMg('lidocaine', false, 50, 'pediatric', 'international', 15)).toBeCloseTo(200, 6);
+  });
+  // Neonate 3 kg: < 28 days (< 0.0767 y) uses 1 mg/kg -> min(3, 100) = 3 mg; older 3 kg uses 2 mg/kg -> 6 mg.
+  it('neonate bupivacaine 3 kg at age 0.05 y: 1 x 3 = 3', () => {
+    expect(laMaxMg('bupivacaine', false, 3, 'pediatric', 'international', 0.05)).toBeCloseTo(3, 6);
+  });
+  it('neonate bupivacaine 3 kg at age 0.5 y: 2 x 3 = 6', () => {
+    expect(laMaxMg('bupivacaine', false, 3, 'pediatric', 'international', 0.5)).toBeCloseTo(6, 6);
+  });
+  it('adults are unchanged: bupivacaine 70 kg 140, lidocaine 70 kg 300', () => {
+    expect(laMaxMg('bupivacaine', false, 70, 'adult', 'international')).toBeCloseTo(140, 6);
+    expect(laMaxMg('lidocaine', false, 70, 'adult', 'international')).toBe(300);
+  });
+  it('pediatric with epinephrine has no sourced maximum', () => {
+    expect(laMaxMg('bupivacaine', true, 20, 'pediatric', 'international', 5)).toBeNull();
+    expect(laMaxMg('lidocaine', true, 20, 'pediatric', 'international', 5)).toBeNull();
+  });
+  it('pediatric ropivacaine has no sourced maximum', () => {
+    expect(laMaxMg('ropivacaine', false, 20, 'pediatric', 'international', 5)).toBeNull();
+  });
 });
 
 describe('laCaseStatus', () => {
@@ -28,6 +61,16 @@ describe('laCaseStatus', () => {
   });
   it('empty case is zero and safe', () => {
     expect(laCaseStatus([], 70, 'adult', 'international')).toEqual({ total: 0, status: 'safe', excludedCount: 0 });
+  });
+  it('pediatric case total: 20 kg child, 1% lidocaine 10 mL = 100 mg vs 100 mg max -> fraction 1.0, toxic', () => {
+    const r = laCaseStatus([entry('lidocaine', 1, 10)], 20, 'pediatric', 'international', 5);
+    expect(r.total).toBeCloseTo(100 / 100, 6);
+    expect(r.status).toBe('toxic');
+  });
+  it('an epinephrine entry with no pediatric maximum is excluded from the total', () => {
+    const r = laCaseStatus([entry('lidocaine', 1, 10, true)], 20, 'pediatric', 'international', 5);
+    expect(r.excludedCount).toBe(1);
+    expect(r.total).toBe(0);
   });
 });
 

@@ -5,7 +5,7 @@ import { resolveWithOverrides } from '../data/resolve';
 import type { LocalAnesthetic, LocalAnestheticLimitRecord } from '../data/types';
 import { useAppStore, type LaAdmin } from '../store/useAppStore';
 import { localAnestheticDoseMg, maxAllowedMg } from '../lib/calc/localAnesthetic';
-import { laCaseStatus, laMaxMg } from '../lib/calc/laCase';
+import { laCaseStatus, laMaxMg, pedsPerKgLimit } from '../lib/calc/laCase';
 import { defaultPopulation } from '../lib/population';
 import { formatMg } from '../lib/calc/format';
 import { NumericStepper } from './ui/NumericStepper';
@@ -89,13 +89,16 @@ export const LocalAnestheticPanel: React.FC<Props> = ({ weightKg }) => {
     const doseMg = localAnestheticDoseMg(admin.volumeMl, admin.percent);
     if (population !== 'pediatric') return { admin, agent, doseMg, pedsLimit: false, ...resolved };
     // Show the same maximum the case total uses (pediatric plain figure; none with epinephrine).
-    const maxMg = laMaxMg(admin.anestheticId, admin.withEpi, weightKg, population, guidelineSet);
+    const maxMg = laMaxMg(admin.anestheticId, admin.withEpi, weightKg, population, guidelineSet, ageYears);
     const pedsLimit = maxMg !== null;
-    const maxNote = pedsLimit ? `${agent.pedsPlainMaxMgPerKg} mg/kg pediatric${agent.plain?.absoluteMaxMg !== undefined ? `, ${agent.plain.absoluteMaxMg} mg absolute` : ''}` : '';
+    // The per-kg note follows the same neonate override the limit uses.
+    const perKgLabel = pedsPerKgLimit(agent, ageYears);
+    const absoluteLabel = agent.pedsAbsoluteMaxMg ?? agent.plain?.absoluteMaxMg;
+    const maxNote = pedsLimit ? `${perKgLabel} mg/kg pediatric${absoluteLabel !== undefined ? `, ${absoluteLabel} mg absolute` : ''}` : '';
     return { admin, agent, doseMg, ...resolved, maxMg, maxNote, pedsLimit };
   });
 
-  const total = laCaseStatus(admins, weightKg, population, guidelineSet);
+  const total = laCaseStatus(admins, weightKg, population, guidelineSet, ageYears);
   const excludedCount = total.excludedCount;
 
   return (

@@ -76,6 +76,12 @@ const openNeuraxial = async (page: Page) => {
   await page.getByRole('radio', { name: 'Neuraxial', exact: true }).click();
 };
 
+/** The patient header collapses once weight, height and sex are set; expand it before re-entering a weight. */
+const expandPatient = async (page: Page) => {
+  const toggle = page.getByRole('button', { name: /Patient parameters/ });
+  if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+};
+
 test('N1 adult neuraxial: regimens shown unscaled, logging a spinal updates the case LA total', async ({ page }) => {
   await setPatient(page, { kg: '70', cm: '175', sex: 'Male', age: '40' });
   await openNeuraxial(page);
@@ -183,3 +189,96 @@ test('N7 New case clears readings and logged entries', async ({ page }) => {
   await expect(page.getByText('No readings yet')).toBeVisible();
   await expect(page.getByText('Case local anesthetic: 0% of combined maximum')).toBeVisible();
 });
+
+// ---- Fix A: pediatric weight bands, safety population, cited volume ceilings ----
+
+test('A1 pediatric spinal bupivacaine cards only compute inside their Miller weight band', async ({ page }) => {
+  // 20 kg: >15 kg band only. mg = 0.3 mg/kg x 20 = 6.0; mL = 0.06 mL/kg x 20 = 1.2.
+  await setPatient(page, { kg: '20', cm: '110', sex: 'Male', age: '5' });
+  await openNeuraxial(page);
+  const band = (b: string) => page.getByRole('region', { name: new RegExp(`\\(${b}\\)`) });
+  await expect(band('>15 kg').getByText('At 20.0 kg: 1.2 mL (6.0 mg)')).toBeVisible();
+  await expect(band('0–5 kg').getByText('Not for this weight (band 0–5 kg)')).toBeVisible();
+  await expect(band('5–15 kg').getByText('Not for this weight (band 5–15 kg)')).toBeVisible();
+});
+
+test('A1 12 kg uses the 5-15 kg band: 0.4 x 12 = 4.8 mg, 0.08 x 12 = 0.96 mL -> 1.0 mL', async ({ page }) => {
+  await setPatient(page, { kg: '12', cm: '90', sex: 'Male', age: '3' });
+  await openNeuraxial(page);
+  const band = (b: string) => page.getByRole('region', { name: new RegExp(`\\(${b}\\)`) });
+  await expect(band('5–15 kg').getByText('At 12.0 kg: 1.0 mL (4.8 mg)')).toBeVisible();
+  await expect(band('0–5 kg').getByText('Not for this weight (band 0–5 kg)')).toBeVisible();
+  await expect(band('>15 kg').getByText('Not for this weight (band >15 kg)')).toBeVisible();
+});
+
+test('A1 boundaries: exactly 5 kg stays in 0-5 (2.5 mg, 0.5 mL); exactly 15 kg in 5-15 (6.0 mg, 1.2 mL)', async ({ page }) => {
+  // 5 kg: 0.5 mg/kg x 5 = 2.5 mg; 0.1 mL/kg x 5 = 0.5 mL.
+  await setPatient(page, { kg: '5', cm: '60', sex: 'Male', age: '1' });
+  await openNeuraxial(page);
+  const band = (b: string) => page.getByRole('region', { name: new RegExp(`\\(${b}\\)`) });
+  await expect(band('0–5 kg').getByText('At 5.0 kg: 0.5 mL (2.5 mg)')).toBeVisible();
+  await expect(band('5–15 kg').getByText('Not for this weight (band 5–15 kg)')).toBeVisible();
+
+  // 15 kg: 0.4 mg/kg x 15 = 6.0 mg; 0.08 mL/kg x 15 = 1.2 mL.
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Intra-op' }).click();
+  await page.getByRole('radio', { name: 'Dosing' }).click();
+  await expandPatient(page);
+  await keypad(page, /^Enter Actual weight/, '15');
+  await page.getByRole('radio', { name: 'Neuraxial', exact: true }).click();
+  await expect(band('5–15 kg').getByText('At 15.0 kg: 1.2 mL (6.0 mg)')).toBeVisible();
+  await expect(band('0–5 kg').getByText('Not for this weight (band 0–5 kg)')).toBeVisible();
+});
+
+test('A3 safety limits follow the entered age: adult view, 20 kg child, room stays 40 mg', async ({ page }) => {
+  // 20 kg age 5 -> pediatric limits: bupivacaine min(2 x 20 = 40, 100) = 40 mg.
+  // 0.5% x 10 mL = 50 mg > 40 mg, even though the Adult view is displayed.
+  await setPatient(page, { kg: '20', cm: '110', sex: 'Male', age: '5' });
+  await openNeuraxial(page);
+  await page.getByRole('radiogroup', { name: 'Population' }).getByRole('radio', { name: 'Adult', exact: true }).click();
+  await expect(page.getByText('Showing the Adult view; local anesthetic limits use pediatric values from the entered age.').first()).toBeVisible();
+  await page.getByRole('radiogroup', { name: 'Log agent' }).getByRole('radio', { name: 'Bupivacaine', exact: true }).click();
+  await page.getByRole('radiogroup', { name: 'Log concentration percent' }).getByRole('radio', { name: /^0\.5%/ }).click();
+  await keypad(page, /^Enter Volume/, '10');
+  await expect(page.getByText('Planned dose exceeds the remaining combined maximum (room 40 mg)')).toBeVisible();
+});
+
+test('A3a no age entered: pediatric view still uses adult limits and warns', async ({ page }) => {
+  await setPatient(page, { kg: '20', cm: '110', sex: 'Male' });
+  await openNeuraxial(page);
+  await page.getByRole('radiogroup', { name: 'Population' }).getByRole('radio', { name: 'Pediatric', exact: true }).click();
+  await expect(page.getByText('Age not entered: local anesthetic limits use adult values. Enter age.').first()).toBeVisible();
+  // Adult lidocaine 20 kg: min(4.5 x 20 = 90, 300) = 90 mg; 90 / 5 mg/mL (0.5%) = 18 mL.
+  await expect(page.getByText('Room left before combined maximum: 90 mg ≈ 18 mL at 0.5%')).toBeVisible();
+});
+
+test('A5 cited volume ceiling: ropivacaine caudal 40 kg = 20.0-50.0 mL, tagged', async ({ page }) => {
+  // 0.5 mL/kg x 40 = 20.0; 1.25 mL/kg x 40 = 50.0; 50 > 20 -> tag.
+  await setPatient(page, { kg: '40', cm: '140', sex: 'Male', age: '10' });
+  await openNeuraxial(page);
+  await page.getByRole('radiogroup', { name: 'Neuraxial technique' }).getByRole('radio', { name: 'Caudal', exact: true }).click();
+  const card = page.getByRole('region', { name: /Ropivacaine 0.2% .* caudal single-shot/ });
+  await expect(card.getByText('At 40.0 kg: 20.0–50.0 mL')).toBeVisible();
+  await expect(card.getByText('Above the cited maximum volume (20 mL)')).toBeVisible();
+
+  // 20 kg: 0.5 x 20 = 10.0; 1.25 x 20 = 25.0 > 20 -> tag.
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Intra-op' }).click();
+  await page.getByRole('radio', { name: 'Dosing' }).click();
+  await expandPatient(page);
+  await keypad(page, /^Enter Actual weight/, '20');
+  await page.getByRole('radio', { name: 'Neuraxial', exact: true }).click();
+  await page.getByRole('radiogroup', { name: 'Neuraxial technique' }).getByRole('radio', { name: 'Caudal', exact: true }).click();
+  await expect(card.getByText('At 20.0 kg: 10.0–25.0 mL')).toBeVisible();
+  await expect(card.getByText('Above the cited maximum volume (20 mL)')).toBeVisible();
+});
+
+test('A6 diluted thoracolumbar caudal shows mL only and no mg tag', async ({ page }) => {
+  // 1.25 mL/kg x 20 = 25.0 mL; the diluted strength is not fixed, so mg is not shown.
+  await setPatient(page, { kg: '20', cm: '110', sex: 'Male', age: '5' });
+  await openNeuraxial(page);
+  await page.getByRole('radiogroup', { name: 'Neuraxial technique' }).getByRole('radio', { name: 'Caudal', exact: true }).click();
+  const card = page.getByRole('region', { name: /thoracolumbar/ });
+  await expect(card.getByText('At 20.0 kg: 25.0 mL')).toBeVisible();
+  await expect(card.getByText('Concentration varies (diluted): mg not calculated')).toBeVisible();
+  await expect(card.getByText(/Above this app's pediatric maximum/)).toHaveCount(0);
+});
+
