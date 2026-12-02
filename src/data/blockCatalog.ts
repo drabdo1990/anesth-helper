@@ -274,6 +274,8 @@ export const BLOCK_CATALOG: BlockRecord[] = [
     pedsMlPerKg: [0.1, 0.1],
     pedsPerSide: true,
     pedsMaxMl: 5,
+    // Restates the cited caution below; no new clinical claim.
+    noEpinephrine: true,
     typicalAgents: ['bupivacaine', 'lidocaine'],
     cautions: [
       'NEVER add epinephrine or vasoconstrictors (terminal end-artery ischemia/gangrene); avoid ropivacaine due to intrinsic vasoconstriction.',

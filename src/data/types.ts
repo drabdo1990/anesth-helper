@@ -248,6 +248,8 @@ export interface BlockRecord {
    * The ">70 kg" row from Miller 6e Table 45-11 is stored with weightKg: 70 and applies at weights >= 70 kg.
    */
   pedsVolumeBands?: { weightKg: number; ml: number }[];
+  /** Epinephrine must not be offered for this block (see the cited caution). */
+  noEpinephrine?: true;
   typicalAgents: string[];
   cautions: string[];
   population: 'adult' | 'pediatric' | 'both';

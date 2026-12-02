@@ -351,4 +351,112 @@ test('B5 small pediatric volumes use two decimals on the regimen cards', async (
   await expect(band('5–15 kg').getByText('At 12.0 kg: 0.96 mL (4.80 mg)')).toBeVisible();
 });
 
+// ---- Task 9: block panel ----
+
+const openBlock = async (page: Page) => {
+  await chip(page, 'Nerve block').click();
+  await page.getByRole('radio', { name: 'Block', exact: true }).click();
+};
+
+const chooseBlock = async (page: Page, region: string, block: string) => {
+  await page.getByRole('radiogroup', { name: 'Block region' }).getByRole('radio', { name: region, exact: true }).click();
+  await page.getByRole('radiogroup', { name: 'Block' }).getByRole('radio', { name: block, exact: true }).click();
+};
+
+test('K1 adult interscalene: cited volume, side + confirmation gate, suggested volume and LA log', async ({ page }) => {
+  await setPatient(page, { kg: '70', cm: '175', sex: 'Male', age: '40' });
+  await openBlock(page);
+  await chooseBlock(page, 'Upper limb', 'Interscalene');
+  await expect(page.getByText('Cited volume: 20–30 mL')).toBeVisible();
+  // The block form has no route chooser (routes prop omitted).
+  await expect(page.getByRole('radiogroup', { name: 'Injection route' })).toHaveCount(0);
+
+  const logButton = page.getByRole('button', { name: 'Log injection' });
+  // Low end of 20-30 mL.
+  await page.getByRole('button', { name: 'Use 20 mL (low end of the cited volume)' }).click();
+  await expect(page.getByRole('button', { name: 'Enter Volume' })).toContainText('20.0');
+
+  await expect(logButton).toBeDisabled();
+  await expect(page.getByText('Choose a side and confirm the site and side before logging.')).toBeVisible();
+
+  await page.getByRole('radiogroup', { name: 'Side' }).getByRole('radio', { name: 'Left', exact: true }).click();
+  await expect(logButton).toBeDisabled();
+  await page.getByRole('checkbox', { name: 'Site and side confirmed (stop before you block)' }).check();
+  await expect(logButton).toBeEnabled();
+
+  await page.getByRole('radiogroup', { name: 'Log agent' }).getByRole('radio', { name: 'Bupivacaine', exact: true }).click();
+  await page.getByRole('radiogroup', { name: 'Log concentration percent' }).getByRole('radio', { name: /^0\.5%/ }).click();
+  await logButton.click();
+
+  // 0.5% x 20 mL = 100 mg; logging clears the confirmation so a second injection needs a fresh tick.
+  await expect(page.getByRole('checkbox', { name: 'Site and side confirmed (stop before you block)' })).not.toBeChecked();
+  await expect(logButton).toBeDisabled();
+
+  await page.getByRole('radio', { name: 'Dosing', exact: true }).click();
+  await expect(page.getByText('Block: Interscalene (L)', { exact: true })).toBeVisible();
+});
+
+test('K2 child 40 kg interscalene uses the 40 kg weight-band row: 22.5 mL', async ({ page }) => {
+  await setPatient(page, { kg: '40', cm: '140', sex: 'Male', age: '10' });
+  await openBlock(page);
+  await chooseBlock(page, 'Upper limb', 'Interscalene');
+  await expect(page.getByText('Weight-band volume (Miller Table 45-11): 22.5 mL')).toBeVisible();
+});
+
+test('K3 adult TAP is per side; Both sides doubles the planned dose past the 140 mg room', async ({ page }) => {
+  // Adult bupivacaine plain max = min(2 mg/kg x 70 = 140, 175 mg) = 140 mg.
+  await setPatient(page, { kg: '70', cm: '175', sex: 'Male', age: '40' });
+  await openBlock(page);
+  await chooseBlock(page, 'Truncal', 'Transversus abdominis plane (TAP)');
+  await expect(page.getByText('Cited volume: 20–30 mL per side')).toBeVisible();
+
+  await page.getByRole('radiogroup', { name: 'Side' }).getByRole('radio', { name: 'Both sides', exact: true }).click();
+  await page.getByRole('checkbox', { name: 'Site and side confirmed (stop before you block)' }).check();
+  await expect(page.getByText('x2 (both sides)')).toBeVisible();
+  await page.getByRole('button', { name: 'Use 20 mL (low end of the cited volume)' }).click();
+  await page.getByRole('radiogroup', { name: 'Log agent' }).getByRole('radio', { name: 'Bupivacaine', exact: true }).click();
+  await page.getByRole('radiogroup', { name: 'Log concentration percent' }).getByRole('radio', { name: /^0\.5%/ }).click();
+  // 20 mL x 2 = 40 mL; 0.5% = 5 mg/mL -> 200 mg > 140 mg room.
+  await expect(page.getByText('Planned dose exceeds the remaining combined maximum (room 140 mg).')).toBeVisible();
+
+  // Left only: 20 mL = 100 mg <= 140 mg -> no warning.
+  await page.getByRole('radiogroup', { name: 'Side' }).getByRole('radio', { name: 'Left', exact: true }).click();
+  await expect(page.getByText('Planned dose exceeds the remaining combined maximum (room 140 mg).')).toHaveCount(0);
+});
+
+test('K4 penile block forbids epinephrine; lidocaine logging still works', async ({ page }) => {
+  await setPatient(page, { kg: '70', cm: '175', sex: 'Male', age: '40' });
+  await openBlock(page);
+  await chooseBlock(page, 'Truncal', 'Dorsal penile nerve');
+
+  await expect(page.getByRole('checkbox', { name: 'Contains epinephrine' })).toBeDisabled();
+  await expect(page.getByText(/NEVER add epinephrine or vasoconstrictors/).first()).toBeVisible();
+
+  await page.getByRole('radiogroup', { name: 'Side' }).getByRole('radio', { name: 'Left', exact: true }).click();
+  await page.getByRole('checkbox', { name: 'Site and side confirmed (stop before you block)' }).check();
+  await page.getByRole('button', { name: 'Use 10 mL (low end of the cited volume)' }).click();
+  await page.getByRole('radiogroup', { name: 'Log agent' }).getByRole('radio', { name: 'Lidocaine', exact: true }).click();
+  await page.getByRole('radiogroup', { name: 'Log concentration percent' }).getByRole('radio', { name: /^0\.5%/ }).click();
+  await page.getByRole('button', { name: 'Log injection' }).click();
+
+  await page.getByRole('radio', { name: 'Dosing', exact: true }).click();
+  await expect(page.getByText('Block: Dorsal penile nerve (L)', { exact: true })).toBeVisible();
+});
+
+test('K5 selecting another block clears the side and the confirmation', async ({ page }) => {
+  await setPatient(page, { kg: '70', cm: '175', sex: 'Male', age: '40' });
+  await openBlock(page);
+  await chooseBlock(page, 'Upper limb', 'Interscalene');
+  await page.getByRole('button', { name: 'Use 20 mL (low end of the cited volume)' }).click();
+  await page.getByRole('radiogroup', { name: 'Side' }).getByRole('radio', { name: 'Left', exact: true }).click();
+  await page.getByRole('checkbox', { name: 'Site and side confirmed (stop before you block)' }).check();
+  await expect(page.getByRole('button', { name: 'Log injection' })).toBeEnabled();
+
+  await page.getByRole('radiogroup', { name: 'Block' }).getByRole('radio', { name: 'Supraclavicular', exact: true }).click();
+  await expect(page.getByRole('radiogroup', { name: 'Side' }).getByRole('radio', { name: 'Left', exact: true })).toHaveAttribute('aria-checked', 'false');
+  await expect(page.getByRole('checkbox', { name: 'Site and side confirmed (stop before you block)' })).not.toBeChecked();
+  await expect(page.getByRole('button', { name: 'Log injection' })).toBeDisabled();
+});
+
+
 
