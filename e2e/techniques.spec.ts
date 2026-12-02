@@ -41,3 +41,12 @@ test('T5 320 px: chips and views do not cause horizontal page scroll', async ({ 
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+test('T6 technique view shows population switch, four phase tabs and steps without weight', async ({ page }) => {
+  await chip(page, 'Neuraxial').click();
+  await page.getByRole('radio', { name: 'Neuraxial', exact: true }).click();
+  await expect(page.getByRole('radiogroup', { name: 'Population' })).toBeVisible();
+  await expect(page.getByRole('tab')).toHaveText([/^Prepare/, /^Perform/, /^Monitor/, /^Complications/]);
+  await page.getByRole('tab', { name: /^Complications/ }).click();
+  await expect(page.getByRole('button', { name: 'Open LAST crisis steps' })).toBeVisible();
+});
