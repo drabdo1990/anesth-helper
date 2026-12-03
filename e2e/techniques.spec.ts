@@ -562,6 +562,9 @@ test('X2 pediatric block maxima are age-derived and do not change with the Adult
   // Femoral at 20 kg uses its 20 kg band row = 12 mL; 12 x 2.5 = 30 mg.
   // Total = (12.5 + 30)/40 = 42.5/40 = 1.0625 -> 106% and >= 1 -> "At or over 1.0".
   await chooseBlock(page, 'Lower limb', 'Femoral');
+  // Fix E remounts LaLogForm (key={block.id}), so agent and concentration reset to their defaults.
+  await page.getByRole('radiogroup', { name: 'Log agent' }).getByRole('radio', { name: 'Bupivacaine', exact: true }).click();
+  await page.getByRole('radiogroup', { name: 'Log concentration percent' }).getByRole('radio', { name: /^0\.25%/ }).click();
   await page.getByRole('button', { name: 'Use 12 mL (weight-band volume)' }).click();
   await page.getByRole('radiogroup', { name: 'Side' }).getByRole('radio', { name: 'Left', exact: true }).click();
   await page.getByRole('checkbox', { name: 'Site and side confirmed (stop before you block)' }).check();
@@ -697,7 +700,7 @@ test('E2 bilateral block logs doubled volume, exact mg, and combined case total'
   const calc = page.getByRole('region', { name: 'Local anesthetic maximum dose calculator' });
   await expect(calc.getByText('Block: Transversus abdominis plane (TAP) (bilateral)', { exact: true })).toBeVisible();
   await expect(calc.getByRole('button', { name: 'Enter Volume given' })).toContainText('40.0');
-  await expect(calc.getByText('200', { exact: true })).toBeVisible();
+  await expect(calc.getByText('200.0', { exact: true })).toBeVisible();
   await expect(calc.getByText('= 143%', { exact: true })).toBeVisible();
 });
 
