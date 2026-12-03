@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { TECHNIQUES } from '../techniques';
 import { SOURCE_BY_ID } from '../sources';
 import { BLOCK_CATALOG } from '../blockCatalog';
+import { INFUSION_REGIMENS, SEDATION_DEPTHS } from '../infusionRegimens';
 import { LOCAL_ANESTHETICS } from '../medications';
 
 const all = Object.values(TECHNIQUES);
@@ -88,5 +89,28 @@ describe('technique records', () => {
       if (b.adultPerSide) expect(b.adultVolumeMl, `${b.id} adultPerSide has adultVolumeMl`).toBeDefined();
       if (b.pedsPerSide) expect(b.pedsMlPerKg, `${b.id} pedsPerSide has pedsMlPerKg`).toBeDefined();
     }
+  });
+
+  it('infusion regimens have valid ranges, positive concentrations, and registered sources', () => {
+    expect(INFUSION_REGIMENS.length).toBeGreaterThan(0);
+    for (const r of INFUSION_REGIMENS) {
+      expect(r.range[0], r.id).toBeLessThanOrEqual(r.defaultRate);
+      expect(r.defaultRate, r.id).toBeLessThanOrEqual(r.range[1]);
+      expect(r.concentrations.length, r.id).toBeGreaterThan(0);
+      for (const c of r.concentrations) expect(c.mgPerMl, `${r.id}/${c.label}`).toBeGreaterThan(0);
+      expect(r.sourceIds.length, r.id).toBeGreaterThan(0);
+      for (const sid of r.sourceIds) expect(sid in SOURCE_BY_ID, `${r.id}/${sid}`).toBe(true);
+    }
+  });
+
+  it('sedation depths are minimal, moderate, deep in order and cited; sedation has reassess timer', () => {
+    expect(SEDATION_DEPTHS.map((d) => d.id)).toEqual(['minimal', 'moderate', 'deep']);
+    for (const d of SEDATION_DEPTHS) {
+      expect(d.monitoring.length, d.id).toBeGreaterThan(0);
+      expect(d.sourceIds.length, d.id).toBeGreaterThan(0);
+      for (const sid of d.sourceIds) expect(sid in SOURCE_BY_ID, `${d.id}/${sid}`).toBe(true);
+    }
+    const timer = TECHNIQUES.sedation.timers.find((t) => t.id === 'sedation-reassess');
+    expect(timer?.alertOptions).toEqual([300, 600, 900]);
   });
 });

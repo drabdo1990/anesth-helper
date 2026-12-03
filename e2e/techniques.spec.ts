@@ -751,6 +751,68 @@ test('E4b entering a volume above the age-derived block volume ceiling shows a v
   await expect(page.getByText('Above the cited volume for this block (10 mL).')).toBeVisible();
 });
 
+// ---- Task 12: sedation/MAC panel ----
+
+const openSedation = async (page: Page) => {
+  await chip(page, 'Sedation/MAC').click();
+  await page.getByRole('radio', { name: 'Sedation', exact: true }).click();
+};
+
+test('S1 adult 70 kg propofol sedation shows exact hand-computed mL/h and updates with concentration', async ({ page }) => {
+  // Default adult propofol sedation rate: 25 mcg/kg/min at 10 mg/mL (1%).
+  // mg/h = (25 x 70 x 60) / 1000 = 105.0 mg/h; mL/h = 105 / 10 = 10.5 mL/h.
+  // Switching to 5 mg/mL (0.5%): mL/h = 105 / 5 = 21.0 mL/h.
+  await setPatient(page, { kg: '70', cm: '175', sex: 'Male', age: '40' });
+  await openSedation(page);
+
+  const card = page.getByRole('region', { name: 'Propofol sedation infusion' });
+  await expect(card.getByText('10.5', { exact: true })).toBeVisible();
+  await expect(card.getByText('105.0 mg/h · TBW 70.0 kg', { exact: true })).toBeVisible();
+
+  await card.getByRole('radiogroup', { name: 'Propofol concentration' }).getByRole('radio', { name: '5 mg/mL (0.5%)' }).click();
+  await expect(card.getByText('21.0', { exact: true })).toBeVisible();
+});
+
+test('S2 pediatric 20 kg sedation shows sourced ketamine infusion with hand-computed mL/h', async ({ page }) => {
+  // Pediatric ketamine sedation/analgesia infusion: 0.05 mg/kg/h default at 10 mg/mL.
+  // mg/h = 0.05 x 20 = 1.0 mg/h; mL/h = 1.0 / 10 = 0.10 mL/h.
+  await setPatient(page, { kg: '20', cm: '110', sex: 'Male', age: '5' });
+  await openSedation(page);
+
+  const card = page.getByRole('region', { name: 'Ketamine sedation infusion' });
+  await expect(card.getByText('0.10', { exact: true })).toBeVisible();
+  await expect(card.getByText('1.0 mg/h · TBW 20.0 kg', { exact: true })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Propofol sedation infusion' })).toHaveCount(0);
+});
+
+test('S3 selecting Deep sedation depth shows ASA depth description and capnography monitoring', async ({ page }) => {
+  await openSedation(page);
+  const depthSection = page.getByRole('region', { name: 'Target sedation depth' });
+  await depthSection.getByRole('radiogroup', { name: 'Target depth' }).getByRole('radio', { name: 'Deep', exact: true }).click();
+  await expect(depthSection.getByText(/Purposeful response only to repeated or painful stimulation/)).toBeVisible();
+  await expect(depthSection.getByText(/capnography/i)).toBeVisible();
+});
+
+test('S4 missing weight shows Enter actual weight instead of 0 or NaN', async ({ page }) => {
+  await openSedation(page);
+  const card = page.getByRole('region', { name: 'Propofol sedation infusion' });
+  await expect(card.getByText('Enter actual weight', { exact: true })).toBeVisible();
+  await expect(card.getByText('mL/h', { exact: true })).toHaveCount(0);
+});
+
+test('S5 changing propofol rate stepper updates pump mL/h proportionally', async ({ page }) => {
+  // 70 kg adult: 25 mcg/kg/min at 10 mg/mL = 10.5 mL/h.
+  // Doubling rate to 50 mcg/kg/min: mg/h = (50 x 70 x 60) / 1000 = 210.0 mg/h; mL/h = 210 / 10 = 21.0 mL/h.
+  await setPatient(page, { kg: '70', cm: '175', sex: 'Male', age: '40' });
+  await openSedation(page);
+
+  const card = page.getByRole('region', { name: 'Propofol sedation infusion' });
+  await expect(card.getByText('10.5', { exact: true })).toBeVisible();
+  await keypadOn(page, card.getByRole('button', { name: 'Enter Propofol rate' }), '50');
+  await expect(card.getByText('21.0', { exact: true })).toBeVisible();
+  await expect(card.getByText('210.0 mg/h · TBW 70.0 kg', { exact: true })).toBeVisible();
+});
+
 
 
 

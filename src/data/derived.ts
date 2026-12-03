@@ -10,6 +10,7 @@ import { CHECKLISTS } from './checklists';
 import { CHOICE_SCORES } from './choiceScores';
 import { CONDITIONS } from './conditions';
 import { GLP1_PROTOCOLS } from './glp1Protocols';
+import { INFUSION_REGIMENS, SEDATION_DEPTHS } from './infusionRegimens';
 import { NEURAXIAL_REGIMENS } from './neuraxial';
 import { NEURAXIAL_PEDS_REGIMENS, NEURAXIAL_TARGET_LEVELS } from './neuraxialPeds';
 import { PERIOP_RULES } from './periopMeds';
@@ -88,6 +89,15 @@ export const derivedValuesBySource = (): Record<string, string[]> => {
       b.pedsMlPerKg ? `peds ${b.pedsMlPerKg[0]}-${b.pedsMlPerKg[1]} mL/kg${b.pedsPerSide ? ' per side' : ''}${b.pedsMaxMl ? ` (max ${b.pedsMaxMl} mL)` : ''}${bands}` : null,
     ].filter(Boolean).join('; ');
     add(b.sourceIds, `Nerve block (${b.region}): ${b.name} — ${vols}`);
+  }
+  for (const r of INFUSION_REGIMENS) {
+    add(
+      r.sourceIds,
+      `Infusion (${r.use}, ${r.population}): ${r.drug} ${r.range[0]}-${r.range[1]} ${r.unit} (concentrations: ${r.concentrations.map((c) => c.label).join(', ')})`,
+    );
+  }
+  for (const d of SEDATION_DEPTHS) {
+    add(d.sourceIds, `Sedation depth (${d.label}): ${d.description}`);
   }
   for (const t of Object.values(TECHNIQUES)) {
     for (const p of t.phases) {

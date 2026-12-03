@@ -4,11 +4,12 @@ import { TECHNIQUES } from '../../data/techniques';
 import { TechniqueWorkflow } from './TechniqueWorkflow';
 import { NeuraxialPanel } from './NeuraxialPanel';
 import { BlockPanel } from './BlockPanel';
+import { SedationPanel } from './SedationPanel';
 
 const PANELS: Record<TechniqueId, (p: Population) => React.ReactNode> = {
   neuraxial: (population) => <NeuraxialPanel population={population} />,
   block: (population) => <BlockPanel population={population} />,
-  sedation: () => null,
+  sedation: (population) => <SedationPanel population={population} />,
   tiva: () => null,
 };
 
