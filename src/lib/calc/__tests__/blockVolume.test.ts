@@ -22,6 +22,13 @@ describe('blockVolumeMl', () => {
   it('pediatric scales by weight', () => expect(blockVolumeMl(b, 'pediatric', 10)).toEqual([2, 5]));
   it('pediatric caps at the maximum volume', () => expect(blockVolumeMl(b, 'pediatric', 30)).toEqual([6, 8]));
   it('pediatric without weight is null', () => expect(blockVolumeMl(b, 'pediatric', null)).toBeNull());
+  it('pediatric returns null for non-positive, NaN, or non-finite weight', () => {
+    expect(blockVolumeMl(b, 'pediatric', 0)).toBeNull();
+    expect(blockVolumeMl(b, 'pediatric', -5)).toBeNull();
+    expect(blockVolumeMl(b, 'pediatric', Number.NaN)).toBeNull();
+    expect(blockVolumeMl(b, 'pediatric', Number.POSITIVE_INFINITY)).toBeNull();
+    expect(blockVolumeMl(b, 'pediatric', Number.NEGATIVE_INFINITY)).toBeNull();
+  });
 });
 
 // Weight-banded cases from the real catalog (Miller Table 45-11 lookup, src/lib/calc/blockBands.ts).

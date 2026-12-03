@@ -3,7 +3,7 @@ import type { Population } from '../../data/techniques/types';
 import { LOCAL_ANESTHETICS } from '../../data/medications';
 import { useAppStore } from '../../store/useAppStore';
 import { laRoomMg, laVolumeCeilingMl } from '../../lib/calc/laCase';
-import { defaultPopulation } from '../../lib/population';
+import { defaultPopulation, limitPopulationBanner as getLimitPopulationBanner } from '../../lib/population';
 import { NumericStepper } from '../ui/NumericStepper';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { WarningBanner } from '../ui/WarningBanner';
@@ -11,6 +11,9 @@ import { LaCaseSummary } from './LaCaseSummary';
 
 /** Display rounding only: 140 -> "140", 12.5 -> "12.5". Never fed back into a calculation. */
 const num = (n: number): string => `${Number(n.toFixed(1))}`;
+
+/** Up to two decimals for small suggested volumes so the button label matches what it fills (e.g. 0.35 mL). */
+const num2 = (n: number): string => `${Number(n.toFixed(2))}`;
 
 /** Percent label without losing a printed concentration (0.25 -> "0.25", 0.5 -> "0.5"). */
 const pct = (p: number): string => `${Number(p.toFixed(3))}`;
@@ -71,12 +74,7 @@ export const LaLogForm: React.FC<LaLogFormProps> = ({
 
   // Safety numbers always follow the entered age; the manual switch only changes what is displayed.
   const safetyPopulation = defaultPopulation(ageYears);
-  const limitPopulationBanner =
-    ageYears === null
-      ? 'Age not entered: local anesthetic limits use adult values. Enter age.'
-      : population !== safetyPopulation
-        ? `Showing the ${population === 'adult' ? 'Adult' : 'Pediatric'} view; local anesthetic limits use ${safetyPopulation === 'adult' ? 'adult' : 'pediatric'} values from the entered age.`
-        : null;
+  const limitPopulationBanner = getLimitPopulationBanner(population, ageYears);
 
   const room = weightKg !== null && weightKg > 0 ? laRoomMg(agentId, effectiveEpi, admins, weightKg, safetyPopulation, guidelineSet, ageYears) : null;
   const roomMl = laVolumeCeilingMl(room, percent, volumeMultiplier);
@@ -136,7 +134,7 @@ export const LaLogForm: React.FC<LaLogFormProps> = ({
           onClick={() => setVolumeMl(suggestedVolumeMl.ml)}
           className="min-h-[48px] rounded-xl border border-cyan-500/60 bg-cyan-950 px-3 text-xs font-bold text-cyan-100 touch-manipulation"
         >
-          Use {num(suggestedVolumeMl.ml)} mL ({suggestedVolumeMl.label})
+          Use {num2(suggestedVolumeMl.ml)} mL ({suggestedVolumeMl.label})
         </button>
       )}
 

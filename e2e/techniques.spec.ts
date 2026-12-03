@@ -212,7 +212,7 @@ test('A1 pediatric spinal bupivacaine cards only compute inside their Miller wei
   await expect(band('5–15 kg').getByText('Not for this weight (band 5–15 kg)')).toBeVisible();
 });
 
-test('A1 12 kg uses the 5-15 kg band: 0.4 x 12 = 4.8 mg, 0.08 x 12 = 0.96 mL -> 1.0 mL', async ({ page }) => {
+test('A1 12 kg uses the 5-15 kg band: 0.4 x 12 = 4.8 mg, 0.08 x 12 = 0.96 mL', async ({ page }) => {
   await setPatient(page, { kg: '12', cm: '90', sex: 'Male', age: '3' });
   await openNeuraxial(page);
   const band = (b: string) => page.getByRole('region', { name: new RegExp(`\\(${b}\\)`) });

@@ -9,7 +9,7 @@ export const blockVolumeMl = (
   weightKg: number | null,
 ): [number, number] | null => {
   if (population === 'adult') return b.adultVolumeMl ?? null;
-  if (weightKg === null || weightKg <= 0) return null;
+  if (weightKg === null || !Number.isFinite(weightKg) || weightKg <= 0) return null;
   if (b.pedsVolumeBands && b.pedsVolumeBands.length > 0) {
     const banded = pedsBandedVolumeMl(b, weightKg);
     return banded === null ? null : [banded, banded];

@@ -104,11 +104,11 @@ const PedsRegimenCard: React.FC<{
       )}
       {above ? (
         <p className="flex items-start gap-1 text-xs font-black text-red-300" role="status">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> Above this app&apos;s pediatric maximum ({num(maxMg)} mg)
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> Above this app&apos;s {safetyPopulation} maximum ({num(maxMg)} mg)
         </p>
       ) : hasWeight && fits && !r.concentrationVaries && maxMg === null ? (
         <p className="flex items-start gap-1 text-xs font-semibold text-amber-300">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> No sourced pediatric maximum in this app
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> No sourced {safetyPopulation} maximum in this app
         </p>
       ) : null}
       {aboveVolume && (

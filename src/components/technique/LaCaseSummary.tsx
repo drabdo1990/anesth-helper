@@ -3,7 +3,7 @@ import type { Population } from '../../data/techniques/types';
 import { useAppStore } from '../../store/useAppStore';
 import { WarningBanner } from '../ui/WarningBanner';
 import { laCaseStatus } from '../../lib/calc/laCase';
-import { defaultPopulation } from '../../lib/population';
+import { defaultPopulation, limitPopulationBanner as getLimitPopulationBanner } from '../../lib/population';
 
 const STATUS_STYLE = {
   safe: { badge: 'bg-emerald-500/20 text-emerald-300', word: 'Below limit' },
@@ -19,12 +19,7 @@ export const LaCaseSummary: React.FC<{ population: Population; hideLimitBanner?:
 
   // Safety numbers always follow the entered age; the view's manual switch only changes what is displayed.
   const safetyPopulation = defaultPopulation(ageYears);
-  const limitPopulationBanner =
-    ageYears === null
-      ? 'Age not entered: local anesthetic limits use adult values. Enter age.'
-      : population !== safetyPopulation
-        ? `Showing the ${population === 'adult' ? 'Adult' : 'Pediatric'} view; local anesthetic limits use ${safetyPopulation === 'adult' ? 'adult' : 'pediatric'} values from the entered age.`
-        : null;
+  const limitPopulationBanner = getLimitPopulationBanner(population, ageYears);
 
   if (weightKg === null || weightKg <= 0) {
     return (
