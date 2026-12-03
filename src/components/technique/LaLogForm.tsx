@@ -126,7 +126,7 @@ export const LaLogForm: React.FC<LaLogFormProps> = ({
 
       {routes.length > 0 && <SegmentedControl<string> ariaLabel="Injection route" value={route} options={routes} onChange={setRoute} />}
 
-      <NumericStepper label="Volume" value={volumeMl} unit="mL" step={1} coarseStep={5} min={0} max={500} decimals={1} onChange={setVolumeMl} />
+      <NumericStepper label="Volume" value={volumeMl} unit="mL" step={1} coarseStep={5} min={0} max={500} decimals={2} onChange={setVolumeMl} />
       {volumeMultiplier > 1 && <p className="text-xs font-semibold text-amber-200">x{volumeMultiplier} (both sides)</p>}
       {suggestedVolumeMl && (
         <button

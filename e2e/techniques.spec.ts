@@ -887,6 +887,34 @@ test('V7 age not entered in the Pediatric view shows the amber under-3 note', as
   await expect(page.getByText('Propofol maintenance not recommended under 3 years', { exact: true })).toHaveCount(0);
 });
 
+// ---- Fix G: whole-branch review follow-ups ----
+
+test('G2 two-decimal volume precision is preserved in LaLogForm display, keypad, and LA total', async ({ page }) => {
+  // 3.5 kg, age 1 (>= 28/365 -> NOT neonate; lidocaine has no neonate override in medications.ts):
+  // Pediatric lidocaine plain max = min(5 mg/kg x 3.5 kg = 17.5 mg, 200 mg abs) = 17.5 mg.
+  // Dorsal penile nerve block pediatric volume = 0.1 mL/kg per side -> 0.1 x 3.5 = 0.35 mL.
+  // Lidocaine 0.5% (5 mg/mL) x 0.35 mL = 1.75 mg -> 1.75 / 17.5 = 0.10 -> 10% (1 decimal rounded 0.35 -> 0.4 = 11%).
+  await setPatient(page, { kg: '3.5', cm: '55', sex: 'Male', age: '1' });
+  await openBlock(page);
+  await chooseBlock(page, 'Truncal', 'Dorsal penile nerve');
+
+  const volumeBtn = page.getByRole('button', { name: 'Enter Volume' });
+  await page.getByRole('button', { name: 'Use 0.35 mL (low end of the cited volume)' }).click();
+  await expect(volumeBtn).toContainText('0.35');
+
+  // Typing 0.35 directly on the keypad must also retain 0.35 instead of rounding to 0.4.
+  await keypad(page, /^Enter Volume$/, '0.35');
+  await expect(volumeBtn).toContainText('0.35');
+
+  await page.getByRole('radiogroup', { name: 'Side' }).getByRole('radio', { name: 'Left', exact: true }).click();
+  await page.getByRole('checkbox', { name: 'Site and side confirmed (stop before you block)' }).check();
+  await page.getByRole('radiogroup', { name: 'Log agent' }).getByRole('radio', { name: 'Lidocaine', exact: true }).click();
+  await page.getByRole('radiogroup', { name: 'Log concentration percent' }).getByRole('radio', { name: /^0\.5%/ }).click();
+  await page.getByRole('button', { name: 'Log injection' }).click();
+
+  await expect(page.getByText('Case local anesthetic: 10% of combined maximum')).toBeVisible();
+});
+
 
 
 
