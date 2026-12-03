@@ -89,6 +89,68 @@ export const INFUSION_REGIMENS: InfusionRegimen[] = [
     note: 'Second-line analgesia/sedation infusion in older children (Hadzic 2e Ch. 45 p. 855).',
     sourceIds: ['hadzic-2e', 'fundamentals-4e'],
   },
+
+  // ---- TIVA — Adult ----
+  {
+    id: 'tiva-propofol-adult',
+    drug: 'Propofol',
+    use: 'tiva-maintenance',
+    population: 'adult',
+    unit: 'mg/kg/h',
+    range: [6, 10],
+    defaultRate: 6,
+    concentrations: [
+      { label: '10 mg/mL (1%)', mgPerMl: 10 },
+      { label: '5 mg/mL (0.5%)', mgPerMl: 5 },
+      { label: '20 mg/mL (2%)', mgPerMl: 20 },
+    ],
+    note: 'Oxford 5e Ch. 16 Table 16.3 p. 414: manual Bristol scheme runs 10 mg/kg/h for 10 min, 8 mg/kg/h for 10 min, then 6 mg/kg/h for maintenance; Ch. 42 Table 42.2 p. 1214 cites 6–10 mg/kg/h.',
+    discrepancy:
+      'Miller 6e Ch. 12 Table 12-6 p. 460 and Ch. 10 Table 10-3 p. 321 cite 50–150 mcg/kg/min (equivalent to 3–9 mg/kg/h); Fundamentals 4e Ch. 30 p. 620 cites 4–12 mg/kg/h; Clinical Cases 4e Table 77.2 p. 466 prints 0.5–2.0 mg/kg/min (recorded as printed, not used), while its p. 467 prose prints 0.1–0.2 mg/kg/min, equivalent to 6–12 mg/kg/h.',
+    sourceIds: ['oxford-handbook', 'miller-6e', 'fundamentals-4e', 'clinical-cases-anesth'],
+  },
+  {
+    id: 'tiva-remifentanil-adult',
+    drug: 'Remifentanil',
+    use: 'tiva-maintenance',
+    population: 'adult',
+    unit: 'mcg/kg/min',
+    range: [0.1, 0.4],
+    defaultRate: 0.25,
+    concentrations: [{ label: '50 mcg/mL (2 mg / 40 mL)', mgPerMl: 0.05 }],
+    note: 'Miller 6e Ch. 12 Table 12-6 p. 460 cites 0.1–0.4 mcg/kg/min; Oxford 5e Ch. 16 Table 16.3 p. 414 gives 0.5 mcg/kg/min for 3 min then 0.25 mcg/kg/min for maintenance.',
+    discrepancy:
+      'Miller Ch. 11 Table 11-9 p. 412 and Oxford Ch. 42 Table 42.2 p. 1214 cite 0.1–1.0 mcg/kg/min; Miller Ch. 12 p. 461 cites 0.05–0.4 mcg/kg/min; Fundamentals 4e Ch. 30 p. 645 cites 0.05–2 mcg/kg/min.',
+    sourceIds: ['miller-6e', 'oxford-handbook', 'fundamentals-4e'],
+  },
+
+  // ---- TIVA — Pediatric ----
+  {
+    id: 'tiva-propofol-peds',
+    drug: 'Propofol',
+    use: 'tiva-maintenance',
+    population: 'pediatric',
+    unit: 'mg/kg/h',
+    range: [4, 15],
+    defaultRate: 15,
+    concentrations: [{ label: '10 mg/mL (1%)', mgPerMl: 10 }],
+    note: 'Oxford 5e Ch. 42 Table 42.1 p. 1204 cites 4–15 mg/kg/h and marks maintenance not recommended under 3 years; Pediatric pocket guide p. 3 gives a 15–12–9–6 mg/kg/h step-down (lower every 10 min); OR pediatric text Ch. 3.1 p. 38 cites about 5–15 mg/kg/h.',
+    discrepancy:
+      'Oxford cites 4–15 mg/kg/h, the OR pediatric text cites 5–15 mg/kg/h, and the pediatric pocket guide starts at 15 and steps down to 6; Oxford also states maintenance is not recommended under 3 years. Ranges are recorded, not reconciled.',
+    sourceIds: ['oxford-handbook', 'peds-pocket-guide', 'or-peds-anesthesia'],
+  },
+  {
+    id: 'tiva-remifentanil-peds',
+    drug: 'Remifentanil',
+    use: 'tiva-maintenance',
+    population: 'pediatric',
+    unit: 'mcg/kg/min',
+    range: [0.25, 1],
+    defaultRate: 0.5,
+    concentrations: [{ label: '50 mcg/mL (2 mg / 40 mL)', mgPerMl: 0.05 }],
+    note: 'Pediatric pocket guide p. 3 cites maintenance TIVA 0.25–1 mcg/kg/min; Miller 6e Ch. 60 p. 2378 gives 0.5 mcg/kg/min after a 0.5–1.0 mcg/kg start and notes children need about twice the adult infusion rate.',
+    sourceIds: ['peds-pocket-guide', 'miller-6e'],
+  },
 ];
 
 export const SEDATION_DEPTHS: SedationDepth[] = [
@@ -130,5 +192,57 @@ export const SEDATION_DEPTHS: SedationDepth[] = [
       'Dedicated observer with emergency airway equipment and pharmacologic antagonists immediately available',
     ],
     sourceIds: ['oxford-handbook', 'miller-6e', 'fundamentals-4e'],
+  },
+];
+
+/** Induction for TIVA is a bolus; it is deliberately not modelled as an infusion rate. */
+export interface TivaInductionDose {
+  id: string;
+  drug: string;
+  population: 'adult' | 'pediatric';
+  doseText: string;
+  note?: string;
+  discrepancy?: string;
+  sourceIds: string[];
+}
+
+export const TIVA_INDUCTION_DOSES: TivaInductionDose[] = [
+  {
+    id: 'tiva-propofol-induction-adult',
+    drug: 'Propofol',
+    population: 'adult',
+    doseText: '1–2 mg/kg IV bolus',
+    note: 'Miller 6e Ch. 12 Table 12-6 p. 460 (loading dose 1000–2000 mcg/kg); Oxford 5e Ch. 16 Table 16.3 p. 414 uses a 1 mg/kg induction bolus for the manual scheme.',
+    discrepancy:
+      'Clinical Cases 4e Table 77.2 p. 466 and Fundamentals 4e Ch. 30 p. 620 cite 2–2.5 mg/kg; Oxford Ch. 42 Table 42.1 p. 1204 cites 2–3 mg/kg.',
+    sourceIds: ['miller-6e', 'oxford-handbook', 'clinical-cases-anesth', 'fundamentals-4e'],
+  },
+  {
+    id: 'tiva-remifentanil-induction-adult',
+    drug: 'Remifentanil',
+    population: 'adult',
+    doseText: '0.5–1.0 mcg/kg IV bolus',
+    note: 'Miller 6e Ch. 12 Table 12-6 p. 460 loading dose.',
+    discrepancy:
+      'Miller Ch. 11 Table 11-9 p. 412 cites 1–2 mcg/kg; Fundamentals 4e Ch. 30 p. 645 cites 1 mcg/kg over at least 30 s.',
+    sourceIds: ['miller-6e', 'fundamentals-4e'],
+  },
+  {
+    id: 'tiva-propofol-induction-peds',
+    drug: 'Propofol',
+    population: 'pediatric',
+    doseText: '2–4 mg/kg IV bolus',
+    note: 'Oxford 5e Ch. 42 Table 42.1 p. 1204.',
+    discrepancy:
+      'Pediatric pocket guide p. 3 cites 3–6 mg/kg; Oxford Ch. 36 p. 920 cites 3–5 mg/kg; OR pediatric text Ch. 3.1 p. 37 cites about 3–5 mg/kg infused for induction.',
+    sourceIds: ['oxford-handbook', 'peds-pocket-guide', 'or-peds-anesthesia'],
+  },
+  {
+    id: 'tiva-remifentanil-induction-peds',
+    drug: 'Remifentanil',
+    population: 'pediatric',
+    doseText: '1–3 mcg/kg with a muscle relaxant; 4 mcg/kg without relaxation (over 6 months)',
+    note: 'Pediatric pocket guide p. 3.',
+    sourceIds: ['peds-pocket-guide'],
   },
 ];

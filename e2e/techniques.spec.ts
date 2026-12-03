@@ -813,6 +813,57 @@ test('S5 changing propofol rate stepper updates pump mL/h proportionally', async
   await expect(card.getByText('210.0 mg/h · TBW 70.0 kg', { exact: true })).toBeVisible();
 });
 
+// ---- Task 13: TIVA panel ----
+
+const openTiva = async (page: Page) => {
+  await chip(page, 'TIVA').click();
+  await page.getByRole('radio', { name: 'TIVA', exact: true }).click();
+};
+
+test('V1 adult 70 kg propofol maintenance default 6 mg/kg/h at 10 mg/mL = 42 mL/h', async ({ page }) => {
+  // 6 mg/kg/h x 70 kg = 420 mg/h; 420 mg/h / 10 mg/mL = 42 mL/h.
+  await setPatient(page, { kg: '70', cm: '175', sex: 'Male', age: '40' });
+  await openTiva(page);
+
+  const card = page.getByRole('region', { name: 'Propofol TIVA infusion' });
+  await expect(card.getByText('42.0', { exact: true })).toBeVisible();
+  await expect(card.getByText('420.0 mg/h · TBW 70.0 kg', { exact: true })).toBeVisible();
+});
+
+test('V2 pediatric 20 kg age 5 propofol maintenance default 15 mg/kg/h at 10 mg/mL = 30 mL/h', async ({ page }) => {
+  // 15 mg/kg/h x 20 kg = 300 mg/h; 300 mg/h / 10 mg/mL = 30 mL/h.
+  await setPatient(page, { kg: '20', cm: '110', sex: 'Male', age: '5' });
+  await openTiva(page);
+
+  const card = page.getByRole('region', { name: 'Propofol TIVA infusion' });
+  await expect(card.getByText('30.0', { exact: true })).toBeVisible();
+  await expect(page.getByText(/propofol infusion syndrome/i)).toBeVisible();
+});
+
+test('V3 the manual-infusion notice replaces TCI models', async ({ page }) => {
+  await openTiva(page);
+  await expect(page.getByText('Manual infusion only. No target-controlled infusion model in this version.')).toBeVisible();
+});
+
+test('V4 missing weight shows Enter actual weight instead of 0 or NaN', async ({ page }) => {
+  await openTiva(page);
+  const card = page.getByRole('region', { name: 'Propofol TIVA infusion' });
+  await expect(card.getByText('Enter actual weight', { exact: true })).toBeVisible();
+  await expect(card.getByText('mL/h', { exact: true })).toHaveCount(0);
+});
+
+test('V5 changing propofol rate stepper updates pump mL/h proportionally', async ({ page }) => {
+  // 70 kg adult: 6 mg/kg/h at 10 mg/mL = 420 mg/h / 10 = 42.0 mL/h.
+  // One +1 step to 7 mg/kg/h: 7 x 70 = 490 mg/h; 490 / 10 = 49.0 mL/h.
+  await setPatient(page, { kg: '70', cm: '175', sex: 'Male', age: '40' });
+  await openTiva(page);
+
+  const card = page.getByRole('region', { name: 'Propofol TIVA infusion' });
+  await expect(card.getByText('42.0', { exact: true })).toBeVisible();
+  await card.getByRole('button', { name: 'Increase Propofol rate', exact: true }).click();
+  await expect(card.getByText('49.0', { exact: true })).toBeVisible();
+});
+
 
 
 

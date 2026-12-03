@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { TECHNIQUES } from '../techniques';
 import { SOURCE_BY_ID } from '../sources';
 import { BLOCK_CATALOG } from '../blockCatalog';
-import { INFUSION_REGIMENS, SEDATION_DEPTHS } from '../infusionRegimens';
+import { INFUSION_REGIMENS, SEDATION_DEPTHS, TIVA_INDUCTION_DOSES } from '../infusionRegimens';
 import { LOCAL_ANESTHETICS } from '../medications';
 
 const all = Object.values(TECHNIQUES);
@@ -112,5 +112,55 @@ describe('technique records', () => {
     }
     const timer = TECHNIQUES.sedation.timers.find((t) => t.id === 'sedation-reassess');
     expect(timer?.alertOptions).toEqual([300, 600, 900]);
+  });
+});
+
+describe('TIVA', () => {
+  it('monitor phase covers IV line/cannula patency and EEG/BIS/depth monitoring, both cited', () => {
+    const monitor = TECHNIQUES.tiva.phases.find((p) => p.id === 'monitor');
+    expect(monitor).toBeDefined();
+    const text = monitor!.steps.map((s) => s.text).join('\n');
+    expect(text).toMatch(/line|cannula/i);
+    expect(text).toMatch(/EEG|BIS|depth/i);
+    for (const s of monitor!.steps) expect(s.sourceIds.length, s.id).toBeGreaterThan(0);
+  });
+
+  it('has a TIVA line-check timer with 10 and 15 minute alerts', () => {
+    const timer = TECHNIQUES.tiva.timers.find((t) => t.id === 'tiva-line-check');
+    expect(timer?.alertOptions).toEqual([600, 900]);
+  });
+
+  it('every TIVA regimen satisfies the infusion invariants and both populations have a maintenance regimen', () => {
+    const tiva = INFUSION_REGIMENS.filter((r) => r.use === 'tiva-induction' || r.use === 'tiva-maintenance');
+    expect(tiva.length).toBeGreaterThan(0);
+    for (const r of tiva) {
+      expect(r.range[0], r.id).toBeLessThanOrEqual(r.defaultRate);
+      expect(r.defaultRate, r.id).toBeLessThanOrEqual(r.range[1]);
+      expect(r.concentrations.length, r.id).toBeGreaterThan(0);
+      for (const c of r.concentrations) expect(c.mgPerMl, `${r.id}/${c.label}`).toBeGreaterThan(0);
+      expect(r.sourceIds.length, r.id).toBeGreaterThan(0);
+      for (const sid of r.sourceIds) expect(sid in SOURCE_BY_ID, `${r.id}/${sid}`).toBe(true);
+    }
+    expect(tiva.some((r) => r.population === 'adult' && r.use === 'tiva-maintenance')).toBe(true);
+    expect(tiva.some((r) => r.population === 'pediatric' && r.use === 'tiva-maintenance')).toBe(true);
+  });
+
+  it('every TIVA step cites at least one registered source', () => {
+    for (const p of TECHNIQUES.tiva.phases) {
+      for (const s of p.steps) {
+        expect(s.sourceIds.length, s.id).toBeGreaterThan(0);
+        for (const sid of s.sourceIds) expect(sid in SOURCE_BY_ID, `${s.id}/${sid}`).toBe(true);
+      }
+    }
+  });
+
+  it('TIVA induction doses are cited, registered, and cover both populations', () => {
+    expect(TIVA_INDUCTION_DOSES.length).toBeGreaterThan(0);
+    for (const d of TIVA_INDUCTION_DOSES) {
+      expect(d.sourceIds.length, d.id).toBeGreaterThan(0);
+      for (const sid of d.sourceIds) expect(sid in SOURCE_BY_ID, `${d.id}/${sid}`).toBe(true);
+    }
+    expect(TIVA_INDUCTION_DOSES.some((d) => d.population === 'adult')).toBe(true);
+    expect(TIVA_INDUCTION_DOSES.some((d) => d.population === 'pediatric')).toBe(true);
   });
 });
