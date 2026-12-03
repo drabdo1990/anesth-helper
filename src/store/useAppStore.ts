@@ -10,6 +10,7 @@ import type { GuidelineSet } from '../data/resolve';
 import type { AppTab, IntraopView } from '../lib/phases';
 import { viewsFor } from '../lib/phases';
 import type { AnesthesiaType } from '../data/techniques/types';
+import { TECHNIQUES } from '../data/techniques';
 import type { Dermatome } from '../data/types';
 import type { CreatinineUnit } from '../lib/calc/units';
 import type { AsaClass, FastingStatus } from '../lib/preopNote';
@@ -290,14 +291,23 @@ export const useAppStore = create<AppState>()(
           requestedChecklistId: null,
         }),
 
-      toggleAnesthesiaType: (t) =>
+      toggleAnesthesiaType: (t) => {
+        const wasOn = get().anesthesiaTypes.includes(t);
         set((s) => {
           const anesthesiaTypes = s.anesthesiaTypes.includes(t)
             ? s.anesthesiaTypes.filter((x) => x !== t)
             : [...s.anesthesiaTypes, t];
           const views = viewsFor(anesthesiaTypes);
           return { anesthesiaTypes, intraopView: views.includes(s.intraopView) ? s.intraopView : views[0] };
-        }),
+        });
+        // Unticking leaves the technique's hidden Timer mounted in App; stop and clear it so it cannot alert unseen.
+        if (wasOn && t !== 'ga') {
+          for (const timer of TECHNIQUES[t].timers) {
+            get().timerPause(timer.id);
+            get().timerReset(timer.id);
+          }
+        }
+      },
 
       setActiveTab: (activeTab) => set({ activeTab }),
       setIntraopView: (intraopView) => set({ intraopView }),

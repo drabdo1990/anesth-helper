@@ -360,6 +360,27 @@ test('B2 a running technique timer keeps alerting while another view is open, wi
   await expect(page.getByRole('button', { name: 'Pause', exact: true })).toHaveCount(1);
 });
 
+test('B7 unticking a type stops its hidden timers so re-ticking starts at 00:00', async ({ page }) => {
+  await page.clock.install();
+  await page.goto('/');
+  await openNeuraxial(page);
+
+  const bpTimer = page.locator('div.rounded-2xl').filter({ hasText: 'BP check reminder' });
+  await bpTimer.getByRole('button', { name: '2 min', exact: true }).click();
+  await bpTimer.getByRole('button', { name: 'Start', exact: true }).click();
+
+  // Untick Neuraxial: the view falls back to Dosing and the timer must stop, not keep counting unseen.
+  await chip(page, 'Neuraxial').click();
+  await page.clock.fastForward(65_000);
+  await chip(page, 'Neuraxial').click();
+  await page.getByRole('radio', { name: 'Neuraxial', exact: true }).click();
+
+  const freshTimer = page.locator('div.rounded-2xl').filter({ hasText: 'BP check reminder' });
+  await expect(freshTimer.getByText('00:00', { exact: true })).toBeVisible();
+  await expect(freshTimer.getByRole('button', { name: 'Start', exact: true })).toBeVisible();
+  await expect(freshTimer.getByRole('button', { name: 'Pause', exact: true })).toHaveCount(0);
+});
+
 test('B4 the age/limit banner is shown once on the neuraxial view', async ({ page }) => {
   await setPatient(page, { kg: '20', cm: '110', sex: 'Male', age: '5' });
   await openNeuraxial(page);

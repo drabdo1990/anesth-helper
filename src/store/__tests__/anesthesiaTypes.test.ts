@@ -40,6 +40,26 @@ describe('anesthesia types state', () => {
     expect(useAppStore.getState().intraopView).toBe('dosing');
   });
 
+  it('unticking a technique pauses and resets only that technique timers', () => {
+    const s = useAppStore.getState();
+    s.toggleAnesthesiaType('neuraxial');
+    s.toggleAnesthesiaType('block');
+    s.timerStart('neuraxial-onset');
+    s.timerStart('neuraxial-bp');
+    s.timerStart('block-onset');
+
+    s.toggleAnesthesiaType('neuraxial');
+    const n = useAppStore.getState();
+    expect(n.timers['neuraxial-onset']).toMatchObject({ running: false, accumulatedMs: 0 });
+    expect(n.timers['neuraxial-bp']).toMatchObject({ running: false, accumulatedMs: 0 });
+    // A still-ticked technique keeps alerting (B2).
+    expect(n.timers['block-onset'].running).toBe(true);
+
+    // Re-ticking does not resurrect the old elapsed time.
+    n.toggleAnesthesiaType('neuraxial');
+    expect(useAppStore.getState().timers['neuraxial-bp']).toMatchObject({ running: false, accumulatedMs: 0 });
+  });
+
   it('addLaEntry appends a labelled LA entry', () => {
     useAppStore.getState().addLaEntry({ anestheticId: 'bupivacaine', percent: 0.5, volumeMl: 3, withEpi: false, label: 'Spinal' });
     const [a] = useAppStore.getState().laAdmins;
