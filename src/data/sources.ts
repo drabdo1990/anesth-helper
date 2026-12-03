@@ -1,9 +1,10 @@
 // Source registry. Every clinical value in src/data/* cites one or more of these ids.
 // Bump DATA_VERSION whenever any clinical data file changes.
 
+import { PROJECT_NOTEBOOK_URL } from './conditions';
 import type { ClinicalSource } from './types';
 
-export const DATA_VERSION = '2026.11.25-draft27';
+export const DATA_VERSION = '2026.12.02-draft36';
 export const DATA_STATUS =
   'DRAFT: pending clinician sign-off. Values were transcribed from the sources below; several primary texts could not be accessed (see each source note).';
 
@@ -1331,6 +1332,68 @@ export const SOURCES: ClinicalSource[] = [
     verification: 'secondary',
     accessNote:
       'Eighteen emergency summaries were extracted via NotebookLM on 2026-11-25; six emergency syntheses and 51 subspecialty board cards were structured from standard board-review management principles aligned with the source 18-category curriculum pending clinician review.',
+  },
+  {
+    id: 'hadzic-2e',
+    tag: 'Hadzic 2e',
+    name: "Hadzic's Textbook of Regional Anesthesia and Acute Pain Management, 2nd Edition",
+    publisher: 'McGraw-Hill Education (Hadzic A, ed.)',
+    year: '2017',
+    url: PROJECT_NOTEBOOK_URL,
+    tier: 3,
+    scope: ['adult and pediatric spinal, epidural, and caudal anesthesia techniques, dosing, target dermatomal levels, and complications'],
+    verification: 'secondary',
+    accessNote: 'Transcribed via the project NotebookLM notebook; pending clinician sign-off.',
+  },
+  {
+    id: 'fundamentals-4e',
+    tag: 'Fundamentals 4e',
+    name: 'Fundamentals of Anaesthesia, 4th Edition',
+    publisher: 'Cambridge University Press (Lin T, Smith T, Pinnock C, eds.)',
+    year: '2016',
+    url: PROJECT_NOTEBOOK_URL,
+    tier: 3,
+    scope: ['adult spinal and epidural technique, caudal Armitage modification, LAST lipid emulsion, PDPH and epidural blood patch'],
+    verification: 'secondary',
+    accessNote: 'Transcribed via the project NotebookLM notebook; pending clinician sign-off.',
+  },
+  {
+    id: 'regional-us-notebook',
+    tag: 'Regional US Notebook',
+    name: 'Guided Regional Anesthesia and Interventions (Ultrasound-Guided Nerve & Truncal Block Series)',
+    publisher: 'Project NotebookLM (Regional Anesthesia Notebook)',
+    year: 'current at build',
+    url: PROJECT_NOTEBOOK_URL,
+    tier: 3,
+    scope: ['ultrasound-guided needling ergonomics, hydrolocation, TAP, ESP, anterior QL, and peripheral nerve sonoanatomy cautions'],
+    verification: 'secondary',
+    accessNote: 'Transcribed via the project NotebookLM notebook; pending clinician sign-off.',
+  },
+  {
+    id: 'peds-pocket-guide',
+    tag: 'Peds pocket guide',
+    name: 'Pediatric Anaesthesia – Pocket Guide',
+    publisher: 'Not stated in the extracted text (project notebook source)',
+    year: '2020',
+    url: PROJECT_NOTEBOOK_URL,
+    tier: 3,
+    scope: ['pediatric propofol and remifentanil induction and maintenance doses, with syringe concentrations'],
+    verification: 'secondary',
+    accessNote:
+      'Transcribed from the project NotebookLM notebook (file Pediatric-Anaestesia-Pocket-guide-20201123.pdf) on 2026-12-03. Publisher, edition and page numbers are as printed in the extracted text; verify against the printed guide.',
+  },
+  {
+    id: 'or-peds-anesthesia',
+    tag: 'OR pediatric text',
+    name: 'OR pediatric anesthesia book (or-pediatric-anesthesia-book-en.pdf)',
+    publisher: 'Not stated in the extracted text (project notebook source)',
+    year: 'edition not stated',
+    url: PROJECT_NOTEBOOK_URL,
+    tier: 3,
+    scope: ['pediatric propofol induction and maintenance infusion ranges, and licensing age'],
+    verification: 'secondary',
+    accessNote:
+      'Transcribed from the project NotebookLM notebook on 2026-12-03. Title, publisher and edition are taken from the PDF file name and extracted text only; verify against the printed text.',
   },
 ];
 

@@ -8,6 +8,10 @@ import type { Sex } from '../lib/calc/biometrics';
 import type { WeightScalar } from '../data/types';
 import type { GuidelineSet } from '../data/resolve';
 import type { AppTab, IntraopView } from '../lib/phases';
+import { viewsFor } from '../lib/phases';
+import type { AnesthesiaType } from '../data/techniques/types';
+import { TECHNIQUES } from '../data/techniques';
+import type { Dermatome } from '../data/types';
 import type { CreatinineUnit } from '../lib/calc/units';
 import type { AsaClass, FastingStatus } from '../lib/preopNote';
 
@@ -31,6 +35,8 @@ export interface LaAdmin {
   percent: number;
   volumeMl: number;
   withEpi: boolean;
+  /** Shown next to the entry, e.g. "Spinal" or "Block: TAP (L)". */
+  label?: string;
 }
 
 export interface VentState {
@@ -40,6 +46,11 @@ export interface VentState {
   peepCmH2O: number | null;
   plateauCmH2O: number | null;
   fio2Percent: number | null;
+}
+
+export interface BlockReading {
+  level: Dermatome;
+  atMs: number;
 }
 
 export interface TimerState {
@@ -75,6 +86,7 @@ export interface PersistedPrefs {
 interface AppState extends PersistedPrefs {
   // ---- in-memory only ----
   patient: PatientInput;
+  anesthesiaTypes: AnesthesiaType[];
   activeTab: AppTab;
   intraopView: IntraopView;
   scoreAnswers: Record<string, boolean>;
@@ -96,6 +108,8 @@ interface AppState extends PersistedPrefs {
   /** medicationId -> individual bolus masses logged for cumulative ceilings. */
   doseAdminLogs: Record<string, number[]>;
   laAdmins: LaAdmin[];
+  /** Block-height readings for this case, oldest first. In memory only. */
+  blockReadings: BlockReading[];
 
   lipidGivenMl: number;
   dantroleneGivenMg: number;
@@ -104,12 +118,15 @@ interface AppState extends PersistedPrefs {
   cicoHelpCalled: boolean;
   cicoAlertEvery: number;
   timers: Record<string, TimerState>;
+  /** Chosen alert interval (seconds) per timer id; survives leaving the view. In memory only. */
+  timerAlertEvery: Record<string, number>;
 
   vent: VentState;
 
   // ---- actions ----
   setPatient: (updates: Partial<PatientInput>) => void;
   newCase: () => void;
+  toggleAnesthesiaType: (t: AnesthesiaType) => void;
 
   setActiveTab: (tab: AppTab) => void;
   setIntraopView: (view: IntraopView) => void;
@@ -144,6 +161,9 @@ interface AppState extends PersistedPrefs {
   resetDoseLog: (medicationId: string) => void;
 
   addLaAdmin: (anestheticId: string, percent: number) => void;
+  addLaEntry: (e: Omit<LaAdmin, 'id'> & { label: string }) => void;
+  addBlockReading: (level: Dermatome) => void;
+  undoBlockReading: () => void;
   updateLaAdmin: (id: string, updates: Partial<LaAdmin>) => void;
   removeLaAdmin: (id: string) => void;
   clearLaAdmins: () => void;
@@ -159,6 +179,7 @@ interface AppState extends PersistedPrefs {
   timerStart: (id: string) => void;
   timerPause: (id: string) => void;
   timerReset: (id: string) => void;
+  setTimerAlertEvery: (id: string, seconds: number) => void;
 
   toggleCheck: (id: string) => void;
   resetChecks: (idsOrAll?: string[]) => void;
@@ -204,6 +225,7 @@ export const useAppStore = create<AppState>()(
 
       // session
       patient: EMPTY_PATIENT,
+      anesthesiaTypes: ['ga'],
       activeTab: 'intraop',
       intraopView: 'dosing',
       scoreAnswers: {},
@@ -224,6 +246,7 @@ export const useAppStore = create<AppState>()(
       scalarOverrides: {},
       doseAdminLogs: {},
       laAdmins: [],
+      blockReadings: [],
 
       lipidGivenMl: 0,
       dantroleneGivenMg: 0,
@@ -232,6 +255,7 @@ export const useAppStore = create<AppState>()(
       cicoHelpCalled: false,
       cicoAlertEvery: 0,
       timers: {},
+      timerAlertEvery: {},
 
       vent: DEFAULT_VENT,
 
@@ -240,11 +264,14 @@ export const useAppStore = create<AppState>()(
       newCase: () =>
         set({
           patient: EMPTY_PATIENT,
+          anesthesiaTypes: ['ga'],
+          intraopView: 'dosing',
           doseValues: {},
           selectedDose: {},
           scalarOverrides: {},
           doseAdminLogs: {},
           laAdmins: [],
+          blockReadings: [],
           lipidGivenMl: 0,
           dantroleneGivenMg: 0,
           emergencyChecks: {},
@@ -252,6 +279,7 @@ export const useAppStore = create<AppState>()(
           cicoHelpCalled: false,
           cicoAlertEvery: 0,
           timers: {},
+          timerAlertEvery: {},
           vent: { ...DEFAULT_VENT, scenarioId: get().ventScenarioId },
           scoreAnswers: {},
           medsTaken: {},
@@ -262,6 +290,24 @@ export const useAppStore = create<AppState>()(
           checks: {},
           requestedChecklistId: null,
         }),
+
+      toggleAnesthesiaType: (t) => {
+        const wasOn = get().anesthesiaTypes.includes(t);
+        set((s) => {
+          const anesthesiaTypes = s.anesthesiaTypes.includes(t)
+            ? s.anesthesiaTypes.filter((x) => x !== t)
+            : [...s.anesthesiaTypes, t];
+          const views = viewsFor(anesthesiaTypes);
+          return { anesthesiaTypes, intraopView: views.includes(s.intraopView) ? s.intraopView : views[0] };
+        });
+        // Unticking leaves the technique's hidden Timer mounted in App; stop and clear it so it cannot alert unseen.
+        if (wasOn && t !== 'ga') {
+          for (const timer of TECHNIQUES[t].timers) {
+            get().timerPause(timer.id);
+            get().timerReset(timer.id);
+          }
+        }
+      },
 
       setActiveTab: (activeTab) => set({ activeTab }),
       setIntraopView: (intraopView) => set({ intraopView }),
@@ -337,6 +383,13 @@ export const useAppStore = create<AppState>()(
             },
           ],
         })),
+      addLaEntry: (e) =>
+        set((s) => ({
+          laAdmins: [...s.laAdmins, { id: `la-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`, ...e }],
+        })),
+      addBlockReading: (level) =>
+        set((s) => ({ blockReadings: [...s.blockReadings, { level, atMs: Date.now() }] })),
+      undoBlockReading: () => set((s) => ({ blockReadings: s.blockReadings.slice(0, -1) })),
       updateLaAdmin: (id, updates) =>
         set((s) => ({ laAdmins: s.laAdmins.map((a) => (a.id === id ? { ...a, ...updates } : a)) })),
       removeLaAdmin: (id) => set((s) => ({ laAdmins: s.laAdmins.filter((a) => a.id !== id) })),
@@ -376,6 +429,8 @@ export const useAppStore = create<AppState>()(
         }),
       timerReset: (id) =>
         set((s) => ({ timers: { ...s.timers, [id]: { running: false, startedAtMs: 0, accumulatedMs: 0 } } })),
+      setTimerAlertEvery: (id, seconds) =>
+        set((s) => ({ timerAlertEvery: { ...s.timerAlertEvery, [id]: seconds } })),
 
       toggleCheck: (id) => set((s) => ({ checks: { ...s.checks, [id]: !s.checks[id] } })),
       resetChecks: (ids) =>

@@ -1590,6 +1590,8 @@ export const LOCAL_ANESTHETICS: LocalAnesthetic[] = [
     withEpinephrine: { mgPerKg: 7, absoluteMaxMg: 500, sourceIds: ['label-lidocaine', 'rosenberg-2004'] },
     concentrationsPercent: [0.5, 1, 1.5, 2],
     pedsPlainMaxMgPerKg: 5,
+    // From the caution below: "Pediatric maximum: 5 mg/kg plain (max single 200 mg)".
+    pedsAbsoluteMaxMg: 200,
     cautions: [
       'Label: for continuous epidural/caudal use do not repeat the maximum dose at intervals under 90 minutes. IV regional: up to 4 mg/kg.',
       'Pediatric maximum: 5 mg/kg plain (max single 200 mg); 7 mg/kg with epinephrine (max 300–500 mg).',
@@ -1616,6 +1618,9 @@ export const LOCAL_ANESTHETICS: LocalAnesthetic[] = [
     alternates: [{ label: 'Label: total daily dose not to exceed 24 h', absoluteMaxMg: 400, sourceId: 'label-bupivacaine' }],
     concentrationsPercent: [0.25, 0.5, 0.75],
     pedsPlainMaxMgPerKg: 2,
+    // From the caution below: "Pediatric maximum: 2 mg/kg plain (neonates: 1 mg/kg; max single 100 mg)".
+    pedsAbsoluteMaxMg: 100,
+    neonatePlainMaxMgPerKg: 1,
     cautions: [
       'Label boxed warning: the 0.75% concentration is not recommended for obstetrical anesthesia (cardiac arrest with difficult resuscitation).',
       'Label: Bier block and obstetric paracervical block are contraindicated.',

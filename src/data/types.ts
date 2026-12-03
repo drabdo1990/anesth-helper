@@ -138,6 +138,10 @@ export interface LocalAnesthetic {
   sourceIds: string[];
   /** Pediatric safe plain maximum dose limit in mg/kg. */
   pedsPlainMaxMgPerKg?: number;
+  /** Pediatric single-dose ceiling in mg, as printed in the pediatric caution text. */
+  pedsAbsoluteMaxMg?: number;
+  /** Neonatal plain per-kg ceiling, as printed in the pediatric caution text. */
+  neonatePlainMaxMgPerKg?: number;
 }
 
 export interface AirwayDeviceRule {
@@ -199,6 +203,56 @@ export interface NeuraxialRegimen {
   durationMin?: [number, number];
   /** Set when the transcribed total dose cannot be reached with the stated concentration and volume. */
   discrepancy?: string;
+  sourceIds: string[];
+}
+
+export type Dermatome =
+  | 'S5' | 'S4' | 'S3' | 'S2' | 'S1' | 'L5' | 'L4' | 'L3' | 'L2' | 'L1'
+  | 'T12' | 'T11' | 'T10' | 'T9' | 'T8' | 'T7' | 'T6' | 'T5' | 'T4' | 'T3' | 'T2' | 'T1'
+  | 'C8' | 'C7' | 'C6' | 'C5' | 'C4';
+
+/** Pediatric neuraxial regimen, scaled per kg. Reference only; never applied to a patient automatically. */
+export interface NeuraxialPedsRegimen {
+  id: string;
+  agent: string;
+  anestheticId: string;
+  route: 'spinal' | 'caudal' | 'epidural';
+  concPercent: number;
+  mgPerKg?: [number, number];
+  mlPerKg?: [number, number];
+  /** Weight band from the source: weight > minKg (default 0) and <= maxKg when set. */
+  minKg?: number;
+  maxKg?: number;
+  /** Cited maximum volume in mL; above it the card warns. */
+  maxMl?: number;
+  /** Diluted strength not fixed by the source, so mg must not be shown. */
+  concentrationVaries?: true;
+  ageNote?: string;
+  sourceIds: string[];
+}
+
+export interface BlockRecord {
+  id: string;
+  name: string;
+  region: 'upper-limb' | 'lower-limb' | 'truncal' | 'head-neck';
+  indications: string[];
+  adultVolumeMl?: [number, number];
+  /** True only when a cited source explicitly states the adult volume is per side. */
+  adultPerSide?: boolean;
+  pedsMlPerKg?: [number, number];
+  /** True only when a cited source explicitly states the pediatric volume is per side. */
+  pedsPerSide?: boolean;
+  pedsMaxMl?: number;
+  /**
+   * Pediatric weight-banded single-shot volumes as printed (ascending weightKg).
+   * The ">70 kg" row from Miller 6e Table 45-11 is stored with weightKg: 70 and applies at weights >= 70 kg.
+   */
+  pedsVolumeBands?: { weightKg: number; ml: number }[];
+  /** Epinephrine must not be offered for this block (see the cited caution). */
+  noEpinephrine?: true;
+  typicalAgents: string[];
+  cautions: string[];
+  population: 'adult' | 'pediatric' | 'both';
   sourceIds: string[];
 }
 
