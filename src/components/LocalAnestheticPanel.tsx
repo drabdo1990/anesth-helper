@@ -27,7 +27,7 @@ interface Row {
   conflict?: { guidelineValue: number; localValue?: number };
 }
 
-const resolveMaxMg = (
+export const resolveMaxMg = (
   agent: LocalAnesthetic,
   withEpi: boolean,
   weightKg: number,
