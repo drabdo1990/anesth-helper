@@ -16,9 +16,13 @@ export const TivaPanel: React.FC<{ population: Population }> = ({ population }) 
   const maintenance = INFUSION_REGIMENS.filter((r) => r.use === 'tiva-maintenance' && r.population === population);
   const induction = TIVA_INDUCTION_DOSES.filter((d) => d.population === population);
 
+  const pedsPropofol = INFUSION_REGIMENS.find((r) => r.id === 'tiva-propofol-peds');
+  const minAgeYears = pedsPropofol?.minAgeYears;
+  const pedsCaution = pedsPropofol?.pedsCaution;
+
   // Safety population is age-derived: the warning follows the entered age, not the displayed Adult/Pediatric switch.
-  const propofolUnderThree = ageYears !== null && ageYears < 3;
-  const ageUnknownInPediatricView = population === 'pediatric' && ageYears === null;
+  const propofolUnderMinAge = minAgeYears !== undefined && ageYears !== null && ageYears < minAgeYears;
+  const ageUnknownInPediatricView = minAgeYears !== undefined && population === 'pediatric' && ageYears === null;
 
   return (
     <div className="flex flex-col gap-3">
@@ -26,32 +30,26 @@ export const TivaPanel: React.FC<{ population: Population }> = ({ population }) 
 
       {banner && <WarningBanner level="amber">{banner}</WarningBanner>}
 
-      {population === 'pediatric' && (
+      {population === 'pediatric' && pedsCaution && (
         <>
-          <WarningBanner level="amber" title="Pediatric propofol caution">
-            Prolonged or high-dose propofol infusion can cause propofol infusion syndrome (metabolic acidosis, rhabdomyolysis,
-            hepatomegaly, lipaemia, and cardiac failure). Fundamentals 4e Ch. 30 p. 620: propofol is not suitable for
-            critical-care sedation in children under 16. Oxford 5e Table 42.1 p. 1204: maintenance infusion not recommended
-            under 3 years. During anesthesia the risk is described as exceptionally low (Oxford 5e Ch. 16 p. 418).
+          <WarningBanner level="amber" title={pedsCaution.title}>
+            {pedsCaution.body}
           </WarningBanner>
-          <SourceBadge sourceIds={['fundamentals-4e', 'oxford-handbook', 'miller-6e']} />
+          <SourceBadge sourceIds={pedsCaution.sourceIds} />
         </>
       )}
 
-      {propofolUnderThree && (
+      {propofolUnderMinAge && (
         <>
-          <WarningBanner level="red" title="Propofol maintenance not recommended under 3 years">
-            Oxford 5e Table 42.1 p. 1204: "NR maintenance &lt;3y" (not recommended). The calculator stays available for the
-            clinician's judgment; use the cited range and titrate to effect.
+          <WarningBanner level="red" title={`Propofol maintenance not recommended under ${minAgeYears} years`}>
+            {pedsPropofol?.minAgeNote}
           </WarningBanner>
-          <SourceBadge sourceIds={['oxford-handbook']} />
+          {pedsPropofol?.minAgeSourceIds && <SourceBadge sourceIds={pedsPropofol.minAgeSourceIds} />}
         </>
       )}
 
-      {ageUnknownInPediatricView && (
-        <WarningBanner level="amber">
-          Age not entered: propofol maintenance is not recommended under 3 years (Oxford 5e)
-        </WarningBanner>
+      {ageUnknownInPediatricView && pedsPropofol?.minAgeMissingNote && (
+        <WarningBanner level="amber">{pedsPropofol.minAgeMissingNote}</WarningBanner>
       )}
 
       <section aria-label="TIVA induction" className="flex flex-col gap-2">
@@ -80,7 +78,7 @@ export const TivaPanel: React.FC<{ population: Population }> = ({ population }) 
           <NoSourceValue topic={`TIVA induction (${population})`} />
         )}
         <NoSourceValue
-          topic="Dexmedetomidine TIVA adjunct (adult rate cited as 0.4–0.7 mcg/kg/h; standard syringe concentration and pediatric maintenance rate not stated)"
+          topic="Dexmedetomidine TIVA adjunct: standard syringe concentration and pediatric maintenance rate not stated in the sources"
           compact
         />
       </section>

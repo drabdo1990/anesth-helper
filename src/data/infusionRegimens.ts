@@ -16,6 +16,12 @@ export interface InfusionRegimen {
   note?: string;
   /** Recorded when uploaded sources cite differing ranges; never silently reconciled. */
   discrepancy?: string;
+  /** Minimum recommended patient age (years) for maintenance infusion, when restricted by sources. */
+  minAgeYears?: number;
+  minAgeNote?: string;
+  minAgeMissingNote?: string;
+  minAgeSourceIds?: string[];
+  pedsCaution?: { title: string; body: string; sourceIds: string[] };
   sourceIds: string[];
 }
 
@@ -137,6 +143,16 @@ export const INFUSION_REGIMENS: InfusionRegimen[] = [
     note: 'Oxford 5e Ch. 42 Table 42.1 p. 1204 cites 4–15 mg/kg/h and marks maintenance not recommended under 3 years; Pediatric pocket guide p. 3 gives a 15–12–9–6 mg/kg/h step-down (lower every 10 min); OR pediatric text Ch. 3.1 p. 38 cites about 5–15 mg/kg/h. The default is the cited low end; the step-down starts at 15, so the user must move the stepper deliberately to choose that rate.',
     discrepancy:
       'Oxford cites 4–15 mg/kg/h, the OR pediatric text cites 5–15 mg/kg/h, and the pediatric pocket guide starts at 15 and steps down to 6; Oxford also states maintenance is not recommended under 3 years. Ranges are recorded, not reconciled.',
+    minAgeYears: 3,
+    minAgeNote:
+      'Oxford 5e Table 42.1 p. 1204: "NR maintenance <3y" (not recommended). The calculator stays available for the clinician\'s judgment; use the cited range and titrate to effect.',
+    minAgeMissingNote: 'Age not entered: propofol maintenance is not recommended under 3 years (Oxford 5e)',
+    minAgeSourceIds: ['oxford-handbook'],
+    pedsCaution: {
+      title: 'Pediatric propofol caution',
+      body: 'Prolonged or high-dose propofol infusion can cause propofol infusion syndrome (metabolic acidosis, rhabdomyolysis, hepatomegaly, lipaemia, and cardiac failure). Fundamentals 4e Ch. 30 p. 620: propofol is not suitable for critical-care sedation in children under 16. Oxford 5e Table 42.1 p. 1204: maintenance infusion not recommended under 3 years. During anesthesia the risk is described as exceptionally low (Oxford 5e Ch. 16 p. 418).',
+      sourceIds: ['fundamentals-4e', 'oxford-handbook', 'miller-6e'],
+    },
     sourceIds: ['oxford-handbook', 'peds-pocket-guide', 'or-peds-anesthesia'],
   },
   {
