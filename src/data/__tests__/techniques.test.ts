@@ -113,6 +113,12 @@ describe('technique records', () => {
     const timer = TECHNIQUES.sedation.timers.find((t) => t.id === 'sedation-reassess');
     expect(timer?.alertOptions).toEqual([300, 600, 900]);
   });
+
+  it('never opens an infusion regimen at the top of its cited range', () => {
+    for (const r of INFUSION_REGIMENS) {
+      if (r.range[0] < r.range[1]) expect(r.defaultRate, r.id).toBeLessThan(r.range[1]);
+    }
+  });
 });
 
 describe('TIVA', () => {

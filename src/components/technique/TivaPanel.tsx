@@ -16,6 +16,10 @@ export const TivaPanel: React.FC<{ population: Population }> = ({ population }) 
   const maintenance = INFUSION_REGIMENS.filter((r) => r.use === 'tiva-maintenance' && r.population === population);
   const induction = TIVA_INDUCTION_DOSES.filter((d) => d.population === population);
 
+  // Safety population is age-derived: the warning follows the entered age, not the displayed Adult/Pediatric switch.
+  const propofolUnderThree = ageYears !== null && ageYears < 3;
+  const ageUnknownInPediatricView = population === 'pediatric' && ageYears === null;
+
   return (
     <div className="flex flex-col gap-3">
       <WarningBanner level="info">Manual infusion only. No target-controlled infusion model in this version.</WarningBanner>
@@ -32,6 +36,22 @@ export const TivaPanel: React.FC<{ population: Population }> = ({ population }) 
           </WarningBanner>
           <SourceBadge sourceIds={['fundamentals-4e', 'oxford-handbook', 'miller-6e']} />
         </>
+      )}
+
+      {propofolUnderThree && (
+        <>
+          <WarningBanner level="red" title="Propofol maintenance not recommended under 3 years">
+            Oxford 5e Table 42.1 p. 1204: "NR maintenance &lt;3y" (not recommended). The calculator stays available for the
+            clinician's judgment; use the cited range and titrate to effect.
+          </WarningBanner>
+          <SourceBadge sourceIds={['oxford-handbook']} />
+        </>
+      )}
+
+      {ageUnknownInPediatricView && (
+        <WarningBanner level="amber">
+          Age not entered: propofol maintenance is not recommended under 3 years (Oxford 5e)
+        </WarningBanner>
       )}
 
       <section aria-label="TIVA induction" className="flex flex-col gap-2">

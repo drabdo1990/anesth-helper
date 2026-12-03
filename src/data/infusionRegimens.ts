@@ -132,9 +132,9 @@ export const INFUSION_REGIMENS: InfusionRegimen[] = [
     population: 'pediatric',
     unit: 'mg/kg/h',
     range: [4, 15],
-    defaultRate: 15,
+    defaultRate: 4,
     concentrations: [{ label: '10 mg/mL (1%)', mgPerMl: 10 }],
-    note: 'Oxford 5e Ch. 42 Table 42.1 p. 1204 cites 4–15 mg/kg/h and marks maintenance not recommended under 3 years; Pediatric pocket guide p. 3 gives a 15–12–9–6 mg/kg/h step-down (lower every 10 min); OR pediatric text Ch. 3.1 p. 38 cites about 5–15 mg/kg/h.',
+    note: 'Oxford 5e Ch. 42 Table 42.1 p. 1204 cites 4–15 mg/kg/h and marks maintenance not recommended under 3 years; Pediatric pocket guide p. 3 gives a 15–12–9–6 mg/kg/h step-down (lower every 10 min); OR pediatric text Ch. 3.1 p. 38 cites about 5–15 mg/kg/h. The default is the cited low end; the step-down starts at 15, so the user must move the stepper deliberately to choose that rate.',
     discrepancy:
       'Oxford cites 4–15 mg/kg/h, the OR pediatric text cites 5–15 mg/kg/h, and the pediatric pocket guide starts at 15 and steps down to 6; Oxford also states maintenance is not recommended under 3 years. Ranges are recorded, not reconciled.',
     sourceIds: ['oxford-handbook', 'peds-pocket-guide', 'or-peds-anesthesia'],

@@ -830,14 +830,16 @@ test('V1 adult 70 kg propofol maintenance default 6 mg/kg/h at 10 mg/mL = 42 mL/
   await expect(card.getByText('420.0 mg/h · TBW 70.0 kg', { exact: true })).toBeVisible();
 });
 
-test('V2 pediatric 20 kg age 5 propofol maintenance default 15 mg/kg/h at 10 mg/mL = 30 mL/h', async ({ page }) => {
-  // 15 mg/kg/h x 20 kg = 300 mg/h; 300 mg/h / 10 mg/mL = 30 mL/h.
+test('V2 pediatric 20 kg age 5 propofol maintenance default 4 mg/kg/h at 10 mg/mL = 8 mL/h', async ({ page }) => {
+  // 4 mg/kg/h x 20 kg = 80 mg/h; 80 mg/h / 10 mg/mL = 8.0 mL/h. Default is now the cited low end.
   await setPatient(page, { kg: '20', cm: '110', sex: 'Male', age: '5' });
   await openTiva(page);
 
   const card = page.getByRole('region', { name: 'Propofol TIVA infusion' });
-  await expect(card.getByText('30.0', { exact: true })).toBeVisible();
+  await expect(card.getByText('8.0', { exact: true })).toBeVisible();
+  await expect(card.getByText('80.0 mg/h · TBW 20.0 kg', { exact: true })).toBeVisible();
   await expect(page.getByText(/propofol infusion syndrome/i)).toBeVisible();
+  await expect(page.getByText('Propofol maintenance not recommended under 3 years', { exact: true })).toHaveCount(0);
 });
 
 test('V3 the manual-infusion notice replaces TCI models', async ({ page }) => {
@@ -862,6 +864,27 @@ test('V5 changing propofol rate stepper updates pump mL/h proportionally', async
   await expect(card.getByText('42.0', { exact: true })).toBeVisible();
   await card.getByRole('button', { name: 'Increase Propofol rate', exact: true }).click();
   await expect(card.getByText('49.0', { exact: true })).toBeVisible();
+});
+
+test('V6 age 2 propofol maintenance shows the red under-3-years warning but still calculates', async ({ page }) => {
+  // 10 kg age 2: 4 mg/kg/h x 10 kg = 40 mg/h; 40 / 10 mg/mL = 4.0 mL/h.
+  await setPatient(page, { kg: '10', cm: '85', sex: 'Male', age: '2' });
+  await openTiva(page);
+
+  await expect(page.getByText('Propofol maintenance not recommended under 3 years', { exact: true })).toBeVisible();
+  const card = page.getByRole('region', { name: 'Propofol TIVA infusion' });
+  await expect(card.getByText('4.0', { exact: true })).toBeVisible();
+  await expect(card.getByText('40.0 mg/h · TBW 10.0 kg', { exact: true })).toBeVisible();
+});
+
+test('V7 age not entered in the Pediatric view shows the amber under-3 note', async ({ page }) => {
+  await openTiva(page);
+  await page.getByRole('radiogroup', { name: 'Population' }).getByRole('radio', { name: 'Pediatric', exact: true }).click();
+
+  await expect(
+    page.getByText('Age not entered: propofol maintenance is not recommended under 3 years (Oxford 5e)'),
+  ).toBeVisible();
+  await expect(page.getByText('Propofol maintenance not recommended under 3 years', { exact: true })).toHaveCount(0);
 });
 
 
