@@ -3,6 +3,8 @@ import { TECHNIQUES } from '../techniques';
 import { SOURCE_BY_ID } from '../sources';
 import { BLOCK_CATALOG } from '../blockCatalog';
 import { INFUSION_REGIMENS, SEDATION_DEPTHS, TIVA_INDUCTION_DOSES } from '../infusionRegimens';
+import { NEURAXIAL_PEDS_REGIMENS } from '../neuraxialPeds';
+import { NEURAXIAL_REGIMENS } from '../neuraxial';
 import { LOCAL_ANESTHETICS } from '../medications';
 
 const all = Object.values(TECHNIQUES);
@@ -116,6 +118,27 @@ describe('technique records', () => {
 
   it('opens every infusion regimen at the low end of its cited range', () => {
     for (const r of INFUSION_REGIMENS) expect(r.defaultRate, r.id).toBe(r.range[0]);
+  });
+
+  it('has unique ids inside every catalogue and across all technique steps', () => {
+    const duplicates = (label: string, ids: string[]): string[] => {
+      const seen = new Set<string>();
+      const dupes = new Set<string>();
+      for (const id of ids) {
+        if (seen.has(id)) dupes.add(id);
+        else seen.add(id);
+      }
+      return [...dupes].map((id) => `${label}: ${id}`);
+    };
+    expect([
+      ...duplicates('BLOCK_CATALOG', BLOCK_CATALOG.map((b) => b.id)),
+      ...duplicates('INFUSION_REGIMENS', INFUSION_REGIMENS.map((r) => r.id)),
+      ...duplicates('TIVA_INDUCTION_DOSES', TIVA_INDUCTION_DOSES.map((d) => d.id)),
+      ...duplicates('NEURAXIAL_PEDS_REGIMENS', NEURAXIAL_PEDS_REGIMENS.map((r) => r.id)),
+      ...duplicates('NEURAXIAL_REGIMENS', NEURAXIAL_REGIMENS.map((r) => r.id)),
+      ...duplicates('SEDATION_DEPTHS', SEDATION_DEPTHS.map((d) => d.id)),
+      ...duplicates('technique steps', all.flatMap((t) => t.phases.flatMap((p) => p.steps.map((s) => s.id)))),
+    ]).toEqual([]);
   });
 });
 

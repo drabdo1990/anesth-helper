@@ -172,7 +172,9 @@ test('N5 no weight entered: regimens still show and nothing crashes', async ({ p
 
   await page.getByRole('radiogroup', { name: 'Population' }).getByRole('radio', { name: 'Pediatric', exact: true }).click();
   await expect(page.getByText('Enter actual weight to calculate').first()).toBeVisible();
-  await expect(page.getByText('0.1 mL/kg').first()).toBeVisible();
+  const pedsSpinal = page.getByRole('region', { name: 'Bupivacaine 0.5% (spinal) (0–5 kg)' });
+  await expect(pedsSpinal.getByText('0.5% · 0.5 mg/kg · 0.1 mL/kg', { exact: true })).toBeVisible();
+  await expect(pedsSpinal.getByText('Enter actual weight to calculate', { exact: true })).toBeVisible();
 });
 
 test('N6 Caudal appears only in pediatric mode', async ({ page }) => {
