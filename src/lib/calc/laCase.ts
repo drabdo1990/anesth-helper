@@ -70,7 +70,9 @@ export const laRoomMg = (
 ): number | null => {
   const max = laMaxMg(agentId, withEpi, weightKg, population, guidelineSet, ageYears);
   if (max === null) return null;
-  return Math.max(0, 1 - laCaseStatus(admins, weightKg, population, guidelineSet, ageYears).total) * max;
+  const status = laCaseStatus(admins, weightKg, population, guidelineSet, ageYears);
+  if (status.excludedCount > 0) return null;
+  return Math.max(0, 1 - status.total) * max;
 };
 
 /**

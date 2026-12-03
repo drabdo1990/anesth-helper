@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import type { Population } from '../../data/techniques/types';
 import { LOCAL_ANESTHETICS } from '../../data/medications';
 import { useAppStore } from '../../store/useAppStore';
-import { laRoomMg, laVolumeCeilingMl } from '../../lib/calc/laCase';
+import { laCaseStatus, laMaxMg, laRoomMg, laVolumeCeilingMl } from '../../lib/calc/laCase';
 import { defaultPopulation, limitPopulationBanner as getLimitPopulationBanner } from '../../lib/population';
 import { NumericStepper } from '../ui/NumericStepper';
 import { SegmentedControl } from '../ui/SegmentedControl';
@@ -76,7 +76,10 @@ export const LaLogForm: React.FC<LaLogFormProps> = ({
   const safetyPopulation = defaultPopulation(ageYears);
   const limitPopulationBanner = getLimitPopulationBanner(population, ageYears);
 
-  const room = weightKg !== null && weightKg > 0 ? laRoomMg(agentId, effectiveEpi, admins, weightKg, safetyPopulation, guidelineSet, ageYears) : null;
+  const validWeight = weightKg !== null && weightKg > 0;
+  const agentMax = validWeight ? laMaxMg(agentId, effectiveEpi, weightKg, safetyPopulation, guidelineSet, ageYears) : null;
+  const excludedCount = validWeight ? laCaseStatus(admins, weightKg, safetyPopulation, guidelineSet, ageYears).excludedCount : 0;
+  const room = validWeight ? laRoomMg(agentId, effectiveEpi, admins, weightKg, safetyPopulation, guidelineSet, ageYears) : null;
   const roomMl = laVolumeCeilingMl(room, percent, volumeMultiplier);
   const plannedMg = (volumeMl ?? 0) * percent * 10 * volumeMultiplier;
 
@@ -150,12 +153,16 @@ export const LaLogForm: React.FC<LaLogFormProps> = ({
       </label>
       {epinephrineForbidden && <p className="text-xs font-semibold text-amber-200">{epinephrineForbidden}</p>}
 
-      {weightKg === null || weightKg <= 0 ? (
+      {!validWeight ? (
         <p className="text-xs text-slate-300">Enter actual weight to calculate the remaining maximum.</p>
-      ) : room === null ? (
+      ) : agentMax === null ? (
         <WarningBanner level="amber" title="No sourced maximum">
           No sourced maximum for this agent in this population: this entry will NOT be counted in the case total.
         </WarningBanner>
+      ) : room === null ? (
+        <p className="font-mono text-xs text-amber-200">
+          Room cannot be calculated: {excludedCount} logged {excludedCount === 1 ? 'entry has' : 'entries have'} no sourced maximum
+        </p>
       ) : (
         <p className="font-mono text-xs text-slate-300">
           Room left before combined maximum: {num(room)} mg ≈{' '}

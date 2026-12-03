@@ -81,6 +81,11 @@ describe('laRoomMg', () => {
   it('never negative', () => {
     expect(laRoomMg('lidocaine', false, [entry('lidocaine', 2, 40)], 70, 'adult', 'international')).toBe(0);
   });
+  it('returns null when any logged entry has no sourced maximum (excludedCount > 0)', () => {
+    // 20 kg age 5: lidocaine 1% 10 mL with epinephrine has no pediatric max -> excludedCount = 1.
+    const admins = [entry('lidocaine', 1, 10, true)];
+    expect(laRoomMg('bupivacaine', false, admins, 20, 'pediatric', 'international', 5)).toBeNull();
+  });
 });
 
 describe('laVolumeCeilingMl', () => {

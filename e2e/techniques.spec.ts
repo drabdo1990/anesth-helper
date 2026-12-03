@@ -915,6 +915,30 @@ test('G2 two-decimal volume precision is preserved in LaLogForm display, keypad,
   await expect(page.getByText('Case local anesthetic: 10% of combined maximum')).toBeVisible();
 });
 
+test('G3 logging an entry with no sourced maximum hides room calculation and over-room banner instead of overstating room', async ({ page }) => {
+  // 20 kg child age 5: lidocaine with epinephrine has no pediatric max -> excluded from case total.
+  await setPatient(page, { kg: '20', cm: '110', sex: 'Male', age: '5' });
+  await openBlock(page);
+  await chooseBlock(page, 'Upper limb', 'Interscalene');
+  await page.getByRole('radiogroup', { name: 'Side' }).getByRole('radio', { name: 'Left', exact: true }).click();
+  await page.getByRole('checkbox', { name: 'Site and side confirmed (stop before you block)' }).check();
+  await page.getByRole('radiogroup', { name: 'Log agent' }).getByRole('radio', { name: 'Lidocaine', exact: true }).click();
+  await page.getByRole('radiogroup', { name: 'Log concentration percent' }).getByRole('radio', { name: /^1%/ }).click();
+  await page.getByRole('checkbox', { name: 'Contains epinephrine' }).check();
+  await keypad(page, /^Enter Volume$/, '10');
+  await page.getByRole('button', { name: 'Log injection' }).click();
+
+  // Switch to plain bupivacaine 0.25% (which has a sourced max = 40 mg, so without G3 room would overstate 40 mg).
+  await page.getByRole('checkbox', { name: 'Contains epinephrine' }).uncheck();
+  await page.getByRole('radiogroup', { name: 'Log agent' }).getByRole('radio', { name: 'Bupivacaine', exact: true }).click();
+  await page.getByRole('radiogroup', { name: 'Log concentration percent' }).getByRole('radio', { name: /^0\.25%/ }).click();
+
+  await expect(page.getByText('Room cannot be calculated: 1 logged entry has no sourced maximum')).toBeVisible();
+  await expect(page.getByText(/Room left before combined maximum:/)).toHaveCount(0);
+  await expect(page.getByText(/Planned dose exceeds the remaining combined maximum/)).toHaveCount(0);
+  await expect(page.getByText('Total is underestimated', { exact: true })).toBeVisible();
+});
+
 
 
 
