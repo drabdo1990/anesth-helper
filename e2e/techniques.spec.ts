@@ -676,6 +676,31 @@ test('E1 changing the side clears the confirmation so the user must re-confirm',
   await expect(logButton).toBeEnabled();
 });
 
+test('E2 bilateral block logs doubled volume, exact mg, and combined case total', async ({ page }) => {
+  // 70 kg adult (age 40): bupivacaine plain max = min(2 mg/kg x 70 = 140, 175 abs) = 140 mg.
+  // TAP Both sides: 20 mL per side x 2 = 40 mL; 0.5% (5 mg/mL) -> 40 x 5 = 200 mg.
+  // Combined fraction = 200 / 140 = 1.4286 -> 143%, status "At or over 1.0".
+  await setPatient(page, { kg: '70', cm: '175', sex: 'Male', age: '40' });
+  await openBlock(page);
+  await chooseBlock(page, 'Truncal', 'Transversus abdominis plane (TAP)');
+  await page.getByRole('radiogroup', { name: 'Side' }).getByRole('radio', { name: 'Both sides', exact: true }).click();
+  await page.getByRole('checkbox', { name: 'Site and side confirmed (stop before you block)' }).check();
+  await page.getByRole('button', { name: 'Use 20 mL (low end of the cited volume)' }).click();
+  await page.getByRole('radiogroup', { name: 'Log agent' }).getByRole('radio', { name: 'Bupivacaine', exact: true }).click();
+  await page.getByRole('radiogroup', { name: 'Log concentration percent' }).getByRole('radio', { name: /^0\.5%/ }).click();
+  await page.getByRole('button', { name: 'Log injection' }).click();
+
+  await expect(page.getByText('Case local anesthetic: 143% of combined maximum')).toBeVisible();
+  await expect(page.getByText('At or over 1.0', { exact: true })).toBeVisible();
+
+  await page.getByRole('radio', { name: 'Dosing', exact: true }).click();
+  const calc = page.getByRole('region', { name: 'Local anesthetic maximum dose calculator' });
+  await expect(calc.getByText('Block: Transversus abdominis plane (TAP) (bilateral)', { exact: true })).toBeVisible();
+  await expect(calc.getByRole('button', { name: 'Enter Volume given' })).toContainText('40.0');
+  await expect(calc.getByText('200', { exact: true })).toBeVisible();
+  await expect(calc.getByText('= 143%', { exact: true })).toBeVisible();
+});
+
 
 
 
