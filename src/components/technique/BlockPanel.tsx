@@ -8,6 +8,7 @@ import { blockVolumeMl } from '../../lib/calc/blockVolume';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { SourceBadge } from '../ui/SourceBadge';
 import { WarningBanner } from '../ui/WarningBanner';
+import { LaCaseSummary } from './LaCaseSummary';
 import { LaLogForm } from './LaLogForm';
 
 type Region = BlockRecord['region'];
@@ -164,7 +165,7 @@ export const BlockPanel: React.FC<{ population: Population }> = ({ population })
         )}
       </section>
 
-      {block && (
+      {block ? (
         <LaLogForm
           population={population}
           labelFor={() => entryLabel}
@@ -179,6 +180,8 @@ export const BlockPanel: React.FC<{ population: Population }> = ({ population })
           }
           onLogged={() => setConfirmed(false)}
         />
+      ) : (
+        <LaCaseSummary population={population} />
       )}
     </div>
   );

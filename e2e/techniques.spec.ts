@@ -701,6 +701,29 @@ test('E2 bilateral block logs doubled volume, exact mg, and combined case total'
   await expect(calc.getByText('= 143%', { exact: true })).toBeVisible();
 });
 
+test('E3 case LA summary is visible on the Block view even before any block is selected', async ({ page }) => {
+  // 70 kg adult age 40: spinal 0.5% bupivacaine 3 mL = 15 mg; max 140 mg -> 15/140 = 11%.
+  await setPatient(page, { kg: '70', cm: '175', sex: 'Male', age: '40' });
+  await openNeuraxial(page);
+  await page.getByRole('radiogroup', { name: 'Injection route' }).getByRole('radio', { name: 'Spinal', exact: true }).click();
+  await fillLaForm(page, 'Bupivacaine', /^0\.5%/, '3');
+  await page.getByRole('button', { name: 'Log injection' }).click();
+  await expect(page.getByText('Case local anesthetic: 11% of combined maximum')).toBeVisible();
+
+  // Open Block view without selecting any block: the case summary must already be visible.
+  await chip(page, 'Nerve block').click();
+  await page.getByRole('radio', { name: 'Block', exact: true }).click();
+  await expect(page.getByText('Case local anesthetic: 11% of combined maximum')).toBeVisible();
+  await expect(page.getByText('Below limit', { exact: true })).toBeVisible();
+
+  // Switching displayed population with no block selected still keeps the summary and shows one banner.
+  await page.getByRole('radiogroup', { name: 'Population' }).getByRole('radio', { name: 'Pediatric', exact: true }).click();
+  await expect(page.getByText('Case local anesthetic: 11% of combined maximum')).toBeVisible();
+  await expect(
+    page.getByText('Showing the Pediatric view; local anesthetic limits use adult values from the entered age.'),
+  ).toHaveCount(1);
+});
+
 
 
 
