@@ -78,6 +78,8 @@ const setPatient = async (page: Page, p: { kg: string; cm: string; sex: 'Male' |
   await keypad(page, /^Enter Actual weight/, p.kg);
   await keypad(page, /^Enter Height/, p.cm);
   await page.getByRole('radio', { name: p.sex, exact: true }).click();
+  // BiometricHeader collapses in a post-paint useEffect once weight, height, and sex are set; wait for it so Age does not move mid-click.
+  await expect(page.getByRole('button', { name: /Patient parameters/ })).toHaveAttribute('aria-expanded', 'false');
   if (p.age) await keypad(page, /^Age/, p.age);
 };
 
