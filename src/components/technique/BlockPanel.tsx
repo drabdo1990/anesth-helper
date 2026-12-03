@@ -70,6 +70,14 @@ export const BlockPanel: React.FC<{ population: Population }> = ({ population })
     setConfirmed(false);
   };
 
+  // A block card from another region must not sit under the new region's list.
+  const selectRegion = (next: Region) => {
+    setRegion(next);
+    setBlockId(null);
+    setSide(null);
+    setConfirmed(false);
+  };
+
   const selectSide = (next: Side) => {
     setSide(next);
     setConfirmed(false);
@@ -96,7 +104,7 @@ export const BlockPanel: React.FC<{ population: Population }> = ({ population })
 
   return (
     <div className="flex flex-col gap-3">
-      <SegmentedControl<Region> ariaLabel="Block region" value={region} options={regions} onChange={setRegion} />
+      <SegmentedControl<Region> ariaLabel="Block region" value={region} options={regions} onChange={selectRegion} />
 
       <section aria-label="Block selection" className="flex flex-col gap-2">
         <div role="radiogroup" aria-label="Block" className="flex flex-wrap gap-1.5">

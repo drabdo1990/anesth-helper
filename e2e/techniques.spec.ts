@@ -513,6 +513,28 @@ test('K5 selecting another block clears the side and the confirmation', async ({
   await expect(page.getByRole('button', { name: 'Log injection' })).toBeDisabled();
 });
 
+test('K6 changing the block region clears the selected card, side and confirmation', async ({ page }) => {
+  await setPatient(page, { kg: '70', cm: '175', sex: 'Male', age: '40' });
+  await openBlock(page);
+  await chooseBlock(page, 'Upper limb', 'Interscalene');
+  await page.getByRole('button', { name: 'Use 20 mL (low end of the cited volume)' }).click();
+  await page.getByRole('radiogroup', { name: 'Side' }).getByRole('radio', { name: 'Left', exact: true }).click();
+  await page.getByRole('checkbox', { name: 'Site and side confirmed (stop before you block)' }).check();
+  await expect(page.getByRole('button', { name: 'Log injection' })).toBeEnabled();
+
+  await page.getByRole('radiogroup', { name: 'Block region' }).getByRole('radio', { name: 'Truncal', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'Interscalene' })).toHaveCount(0);
+  await expect(page.getByRole('radiogroup', { name: 'Side' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Log injection' })).toHaveCount(0);
+  await expect(page.getByText('Case local anesthetic: 0% of combined maximum')).toBeVisible();
+
+  // Switching back only restores the region list; the old block and confirmation must not come back.
+  await page.getByRole('radiogroup', { name: 'Block region' }).getByRole('radio', { name: 'Upper limb', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'Interscalene' })).toHaveCount(0);
+  await expect(page.getByRole('radiogroup', { name: 'Side' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Log injection' })).toHaveCount(0);
+});
+
 // ---- Task 10: cross-technique LA total, per-side room wording, single-value ranges ----
 
 /** Log one entry with the given agent/percent/volume in the currently open LaLogForm. */
