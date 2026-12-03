@@ -2,7 +2,7 @@ import React from 'react';
 import type { Population } from '../../data/techniques/types';
 import { useAppStore } from '../../store/useAppStore';
 import { WarningBanner } from '../ui/WarningBanner';
-import { laCaseStatus } from '../../lib/calc/laCase';
+import { formatCasePercent, laCaseStatus } from '../../lib/calc/laCase';
 import { defaultPopulation, limitPopulationBanner as getLimitPopulationBanner } from '../../lib/population';
 
 const STATUS_STYLE = {
@@ -39,7 +39,7 @@ export const LaCaseSummary: React.FC<{ population: Population; hideLimitBanner?:
       {!hideLimitBanner && limitPopulationBanner && <WarningBanner level="amber">{limitPopulationBanner}</WarningBanner>}
       <div className="flex items-center justify-between gap-2 rounded-2xl border border-slate-800 bg-clinical-card p-3">
         <span className="text-sm font-semibold text-slate-200">
-          Case local anesthetic: {Math.round(total * 100)}% of combined maximum
+          Case local anesthetic: {formatCasePercent(total)} of combined maximum
         </span>
         <span className={`rounded-lg px-2 py-1 text-xs font-black uppercase ${style.badge}`}>{style.word}</span>
       </div>

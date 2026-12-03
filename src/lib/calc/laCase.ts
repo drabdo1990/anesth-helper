@@ -98,3 +98,14 @@ export const laVolumeCeilingMl = (
   }
   return roomMg / (percent * 10) / volumeMultiplier;
 };
+
+/**
+ * Formats the cumulative local anesthetic case fraction as a percentage.
+ * Shows one decimal when total is in [0.95, 1) and never rounds up to 100% below 1.0.
+ */
+export const formatCasePercent = (total: number): string => {
+  if (total >= 0.95 && total < 1) {
+    return `${Math.min(99.9, Number((total * 100).toFixed(1))).toFixed(1)}%`;
+  }
+  return `${Math.round(total * 100)}%`;
+};

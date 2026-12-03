@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import type { InfusionRegimen } from '../../data/infusionRegimens';
-import { mgPerHour, mlPerHour } from '../../lib/calc/infusion';
+import { formatInfusionRate, mgPerHour, mlPerHour } from '../../lib/calc/infusion';
 import { NumericStepper } from '../ui/NumericStepper';
 import { SourceBadge } from '../ui/SourceBadge';
 import { UnitValue } from '../ui/UnitValue';
@@ -13,8 +13,6 @@ const stepperConfig = (r: InfusionRegimen): { step: number; coarseStep: number; 
   if (span <= 15) return { step: 1, coarseStep: 5, decimals: 0 };
   return { step: 5, coarseStep: 10, decimals: 0 };
 };
-
-const formatRate = (n: number): string => (n < 1 ? n.toFixed(2) : n.toFixed(1));
 
 /** Shared infusion card: rate stepper bounded by the cited range, concentration chooser, mL/h result. */
 export const InfusionRegimenCard: React.FC<{
@@ -78,9 +76,9 @@ export const InfusionRegimenCard: React.FC<{
 
       {mlh !== null && mgh !== null ? (
         <div className="flex items-center justify-between gap-2 rounded-xl bg-slate-950 p-3">
-          <UnitValue label="Pump rate" value={formatRate(mlh)} unit="mL/h" size="lg" tone="cyan" />
+          <UnitValue label="Pump rate" value={formatInfusionRate(mlh)} unit="mL/h" size="lg" tone="cyan" />
           <p className="font-mono text-xs text-slate-300">
-            {formatRate(mgh)} mg/h · TBW {weightKg!.toFixed(1)} kg
+            {formatInfusionRate(mgh)} mg/h · TBW {weightKg!.toFixed(1)} kg
           </p>
         </div>
       ) : (

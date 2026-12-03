@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import * as laCase from '../laCase';
 import { laCaseStatus, laMaxMg, laRoomMg, laVolumeCeilingMl } from '../laCase';
 import type { LaAdmin } from '../../../store/useAppStore';
 
@@ -108,5 +109,25 @@ describe('laVolumeCeilingMl', () => {
     expect(laVolumeCeilingMl(100, 0.5, 0)).toBeNull();
     expect(laVolumeCeilingMl(Number.NaN, 0.5)).toBeNull();
     expect(laVolumeCeilingMl(100, Number.POSITIVE_INFINITY)).toBeNull();
+  });
+});
+
+describe('formatCasePercent (G6a)', () => {
+  const fmt = (total: number): string => {
+    const fn = (laCase as Record<string, unknown>).formatCasePercent as ((t: number) => string) | undefined;
+    if (!fn) throw new Error('formatCasePercent is not exported from src/lib/calc/laCase.ts');
+    return fn(total);
+  };
+
+  it('shows one decimal for totals in [0.95, 1) and never rounds up to 100% below 1.0', () => {
+    expect(fmt(0.995)).toBe('99.5%');
+    expect(fmt(0.996)).toBe('99.6%');
+    expect(fmt(0.9999)).toBe('99.9%');
+  });
+
+  it('uses whole percentages below 0.95 and at or above 1.0', () => {
+    expect(fmt(0.8214)).toBe('82%');
+    expect(fmt(1.0)).toBe('100%');
+    expect(fmt(1.0625)).toBe('106%');
   });
 });

@@ -85,17 +85,30 @@ export const LocalAnestheticPanel: React.FC<Props> = ({ weightKg }) => {
   const population = defaultPopulation(ageYears);
   const rows: Row[] = admins.map((admin) => {
     const agent = LOCAL_ANESTHETICS.find((a) => a.id === admin.anestheticId) ?? LOCAL_ANESTHETICS[0];
-    const resolved = resolveMaxMg(agent, admin.withEpi, weightKg, guidelineSet);
     const doseMg = localAnestheticDoseMg(admin.volumeMl, admin.percent);
-    if (population !== 'pediatric') return { admin, agent, doseMg, pedsLimit: false, ...resolved };
-    // Show the same maximum the case total uses (pediatric plain figure; none with epinephrine).
+    if (population !== 'pediatric') {
+      const resolved = resolveMaxMg(agent, admin.withEpi, weightKg, guidelineSet);
+      return { admin, agent, doseMg, pedsLimit: false, ...resolved };
+    }
+    // Show the same maximum the case total uses (pediatric plain figure; none with epinephrine), without adult record metadata.
     const maxMg = laMaxMg(admin.anestheticId, admin.withEpi, weightKg, population, guidelineSet, ageYears);
     const pedsLimit = maxMg !== null;
     // The per-kg note follows the same neonate override the limit uses.
     const perKgLabel = pedsPerKgLimit(agent, ageYears);
     const absoluteLabel = agent.pedsAbsoluteMaxMg ?? agent.plain?.absoluteMaxMg;
     const maxNote = pedsLimit ? `${perKgLabel} mg/kg pediatric${absoluteLabel !== undefined ? `, ${absoluteLabel} mg absolute` : ''}` : '';
-    return { admin, agent, doseMg, ...resolved, maxMg, maxNote, pedsLimit };
+    return {
+      admin,
+      agent,
+      doseMg,
+      record: undefined,
+      maxMg,
+      maxNote,
+      absoluteMaxMg: undefined,
+      pedsLimit,
+      localProtocol: false,
+      conflict: undefined,
+    };
   });
 
   const total = laCaseStatus(admins, weightKg, population, guidelineSet, ageYears);

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import * as infusion from '../infusion';
 import type { InfusionRateUnit } from '../infusion';
 import { mgPerHour, mlPerHour } from '../infusion';
 
@@ -104,5 +105,23 @@ describe('infusion unit consistency', () => {
         expect(mgPerHour(rate, 'mcg/kg/h', weight)!).toBeCloseTo(mgPerHour(rate / 1000, 'mg/kg/h', weight)!, 9);
       }
     }
+  });
+});
+
+describe('formatInfusionRate (G6b)', () => {
+  const fmt = (n: number): string => {
+    const fn = (infusion as Record<string, unknown>).formatInfusionRate as ((x: number) => string) | undefined;
+    if (!fn) throw new Error('formatInfusionRate is not exported from src/lib/calc/infusion.ts');
+    return fn(n);
+  };
+
+  it('uses 3 significant figures below 0.1 and preserves existing formatting at >= 0.1', () => {
+    expect(fmt(0.015)).toBe('0.0150');
+    expect(fmt(0.0152)).toBe('0.0152');
+    expect(fmt(0.05)).toBe('0.0500');
+    expect(fmt(0.1)).toBe('0.10');
+    expect(fmt(0.25)).toBe('0.25');
+    expect(fmt(1)).toBe('1.0');
+    expect(fmt(10.5)).toBe('10.5');
   });
 });

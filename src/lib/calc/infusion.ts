@@ -21,3 +21,10 @@ export const mlPerHour = (
   if (mg === null || !Number.isFinite(concMgPerMl) || concMgPerMl <= 0) return null;
   return mg / concMgPerMl;
 };
+
+/** Displays infusion mL/h and mg/h with 3 significant figures below 0.1 and standard precision above. */
+export const formatInfusionRate = (n: number): string => {
+  if (n === 0) return '0.00';
+  if (Math.abs(n) < 0.1) return n.toPrecision(3);
+  return n < 1 ? n.toFixed(2) : n.toFixed(1);
+};
