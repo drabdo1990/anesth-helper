@@ -637,6 +637,46 @@ test('X4 per-side room wording and single-value block volume ranges', async ({ p
   await expect(page.getByText('Cited volume: 10 mL')).toBeVisible();
 });
 
+// ---- Fix E: Phase 2 review follow-ups ----
+
+test('E1 changing the side clears the confirmation so the user must re-confirm', async ({ page }) => {
+  await setPatient(page, { kg: '70', cm: '175', sex: 'Male', age: '40' });
+  await openBlock(page);
+  await chooseBlock(page, 'Truncal', 'Transversus abdominis plane (TAP)');
+  await page.getByRole('button', { name: 'Use 20 mL (low end of the cited volume)' }).click();
+
+  const sideGroup = page.getByRole('radiogroup', { name: 'Side' });
+  const confirmBox = page.getByRole('checkbox', { name: 'Site and side confirmed (stop before you block)' });
+  const logButton = page.getByRole('button', { name: 'Log injection' });
+
+  // Left + confirm -> enabled.
+  await sideGroup.getByRole('radio', { name: 'Left', exact: true }).click();
+  await confirmBox.check();
+  await expect(logButton).toBeEnabled();
+
+  // Left -> Right must clear confirmation and disable Log.
+  await sideGroup.getByRole('radio', { name: 'Right', exact: true }).click();
+  await expect(confirmBox).not.toBeChecked();
+  await expect(logButton).toBeDisabled();
+  await confirmBox.check();
+  await expect(logButton).toBeEnabled();
+
+  // Right -> Both sides must clear confirmation and disable Log.
+  await sideGroup.getByRole('radio', { name: 'Both sides', exact: true }).click();
+  await expect(confirmBox).not.toBeChecked();
+  await expect(logButton).toBeDisabled();
+  await confirmBox.check();
+  await expect(logButton).toBeEnabled();
+
+  // Both sides -> Left must clear confirmation and disable Log.
+  await sideGroup.getByRole('radio', { name: 'Left', exact: true }).click();
+  await expect(confirmBox).not.toBeChecked();
+  await expect(logButton).toBeDisabled();
+  await confirmBox.check();
+  await expect(logButton).toBeEnabled();
+});
+
+
 
 
 

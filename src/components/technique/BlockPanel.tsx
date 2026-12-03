@@ -65,6 +65,11 @@ export const BlockPanel: React.FC<{ population: Population }> = ({ population })
     setConfirmed(false);
   };
 
+  const selectSide = (next: Side) => {
+    setSide(next);
+    setConfirmed(false);
+  };
+
   const sideOptions: { value: Side; label: string }[] = perSide
     ? [
         { value: 'left', label: 'Left' },
@@ -150,7 +155,7 @@ export const BlockPanel: React.FC<{ population: Population }> = ({ population })
             ))}
             <SourceBadge sourceIds={block.sourceIds} />
 
-            <SegmentedControl<Side> ariaLabel="Side" value={side} options={sideOptions} onChange={setSide} />
+            <SegmentedControl<Side> ariaLabel="Side" value={side} options={sideOptions} onChange={selectSide} />
             <label className="flex min-h-[48px] items-center gap-3 rounded-xl border border-slate-700 bg-slate-900 px-3 text-sm font-semibold text-slate-200">
               <input type="checkbox" className="h-6 w-6" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
               Site and side confirmed (stop before you block)
