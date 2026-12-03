@@ -72,3 +72,27 @@ export const laRoomMg = (
   if (max === null) return null;
   return Math.max(0, 1 - laCaseStatus(admins, weightKg, population, guidelineSet, ageYears).total) * max;
 };
+
+/**
+ * Maximum single-injection volume (mL) for the chosen concentration (%) that keeps the case total
+ * within the remaining room (mg), divided by volumeMultiplier (e.g. 2 for bilateral blocks).
+ * Returns null when roomMg is null or any input is non-finite / out of range.
+ */
+export const laVolumeCeilingMl = (
+  roomMg: number | null,
+  percent: number,
+  volumeMultiplier = 1,
+): number | null => {
+  if (
+    roomMg === null ||
+    !Number.isFinite(roomMg) ||
+    roomMg < 0 ||
+    !Number.isFinite(percent) ||
+    percent <= 0 ||
+    !Number.isFinite(volumeMultiplier) ||
+    volumeMultiplier <= 0
+  ) {
+    return null;
+  }
+  return roomMg / (percent * 10) / volumeMultiplier;
+};

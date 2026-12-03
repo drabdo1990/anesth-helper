@@ -724,6 +724,30 @@ test('E3 case LA summary is visible on the Block view even before any block is s
   ).toHaveCount(1);
 });
 
+test('E4a switching blocks resets LaLogForm volume so values do not carry across blocks', async ({ page }) => {
+  await setPatient(page, { kg: '70', cm: '175', sex: 'Male', age: '40' });
+  await openBlock(page);
+  await chooseBlock(page, 'Upper limb', 'Interscalene');
+  await keypad(page, /^Enter Volume$/, '20');
+  await expect(page.getByRole('button', { name: 'Enter Volume' })).toContainText('20.0');
+
+  // Switch to another block: LaLogForm remounts (key={block.id}) and clears the volume field.
+  await chooseBlock(page, 'Truncal', 'Dorsal penile nerve');
+  await expect(page.getByRole('button', { name: 'Enter Volume' })).not.toContainText('20.0');
+  await expect(page.getByRole('button', { name: 'Log injection' })).toBeDisabled();
+});
+
+test('E4b entering a volume above the age-derived block volume ceiling shows a visible warning', async ({ page }) => {
+  // 50 kg child (age 10): popliteal sciatic Miller Table 45-11 50 kg band = 10 mL.
+  // Bupivacaine 0.25% (2.5 mg/mL) x 20 mL = 50 mg <= pediatric max min(2x50=100, 100) = 100 mg,
+  // so the mg room warning does NOT fire, but 20 mL > 10 mL cited block ceiling must warn.
+  await setPatient(page, { kg: '50', cm: '140', sex: 'Male', age: '10' });
+  await openBlock(page);
+  await chooseBlock(page, 'Lower limb', 'Popliteal sciatic');
+  await fillLaForm(page, 'Bupivacaine', /^0\.25%/, '20');
+  await expect(page.getByText('Above the cited volume for this block (10 mL).')).toBeVisible();
+});
+
 
 
 

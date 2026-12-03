@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { laCaseStatus, laMaxMg, laRoomMg } from '../laCase';
+import { laCaseStatus, laMaxMg, laRoomMg, laVolumeCeilingMl } from '../laCase';
 import type { LaAdmin } from '../../../store/useAppStore';
 
 // Data (src/data/medications.ts): lidocaine plain 4.5 mg/kg, absolute 300 mg; pedsPlainMaxMgPerKg 5; with epi 7 mg/kg, abs 500 mg.
@@ -80,5 +80,28 @@ describe('laRoomMg', () => {
   });
   it('never negative', () => {
     expect(laRoomMg('lidocaine', false, [entry('lidocaine', 2, 40)], 70, 'adult', 'international')).toBe(0);
+  });
+});
+
+describe('laVolumeCeilingMl', () => {
+  it('computes hand-checked mL ceilings from remaining mg room and concentration', () => {
+    // room 100 mg at 0.5% (= 5 mg/mL): 100 / 5 = 20 mL.
+    expect(laVolumeCeilingMl(100, 0.5)).toBeCloseTo(20, 5);
+    // room 140 mg at 0.5% (= 5 mg/mL), bilateral (multiplier 2): 140 / 5 / 2 = 14 mL per side.
+    expect(laVolumeCeilingMl(140, 0.5, 2)).toBeCloseTo(14, 5);
+    // room 27.5 mg at 0.25% (= 2.5 mg/mL): 27.5 / 2.5 = 11 mL.
+    expect(laVolumeCeilingMl(27.5, 0.25)).toBeCloseTo(11, 5);
+    // room 0 mg -> 0 mL.
+    expect(laVolumeCeilingMl(0, 0.5)).toBe(0);
+  });
+
+  it('returns null for missing or invalid inputs', () => {
+    expect(laVolumeCeilingMl(null, 0.5)).toBeNull();
+    expect(laVolumeCeilingMl(-10, 0.5)).toBeNull();
+    expect(laVolumeCeilingMl(100, 0)).toBeNull();
+    expect(laVolumeCeilingMl(100, -0.5)).toBeNull();
+    expect(laVolumeCeilingMl(100, 0.5, 0)).toBeNull();
+    expect(laVolumeCeilingMl(Number.NaN, 0.5)).toBeNull();
+    expect(laVolumeCeilingMl(100, Number.POSITIVE_INFINITY)).toBeNull();
   });
 });

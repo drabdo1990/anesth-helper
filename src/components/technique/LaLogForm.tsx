@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import type { Population } from '../../data/techniques/types';
 import { LOCAL_ANESTHETICS } from '../../data/medications';
 import { useAppStore } from '../../store/useAppStore';
-import { laRoomMg } from '../../lib/calc/laCase';
+import { laRoomMg, laVolumeCeilingMl } from '../../lib/calc/laCase';
 import { defaultPopulation } from '../../lib/population';
 import { NumericStepper } from '../ui/NumericStepper';
 import { SegmentedControl } from '../ui/SegmentedControl';
@@ -28,6 +28,8 @@ interface LaLogFormProps {
   suggestedVolumeMl?: { ml: number; label: string };
   /** Applied to the planned dose and the logged volume (e.g. 2 for both sides). */
   volumeMultiplier?: number;
+  /** Optional cited per-side volume ceiling (mL) for the selected block (age-derived); warns when exceeded. */
+  volumeCeiling?: { ml: number; level: 'red' | 'amber' };
   /** When set, the epinephrine checkbox is disabled, unchecked, and this text is shown. */
   epinephrineForbidden?: string;
   onLogged?: () => void;
@@ -41,6 +43,7 @@ export const LaLogForm: React.FC<LaLogFormProps> = ({
   gate,
   suggestedVolumeMl,
   volumeMultiplier = 1,
+  volumeCeiling,
   epinephrineForbidden,
   onLogged,
 }) => {
@@ -76,6 +79,7 @@ export const LaLogForm: React.FC<LaLogFormProps> = ({
         : null;
 
   const room = weightKg !== null && weightKg > 0 ? laRoomMg(agentId, effectiveEpi, admins, weightKg, safetyPopulation, guidelineSet, ageYears) : null;
+  const roomMl = laVolumeCeilingMl(room, percent, volumeMultiplier);
   const plannedMg = (volumeMl ?? 0) * percent * 10 * volumeMultiplier;
 
   const pickAgent = (id: string) => {
@@ -158,10 +162,16 @@ export const LaLogForm: React.FC<LaLogFormProps> = ({
         <p className="font-mono text-xs text-slate-300">
           Room left before combined maximum: {num(room)} mg ≈{' '}
           {volumeMultiplier > 1
-            ? `${num(room / (percent * 10) / volumeMultiplier)} mL per side (both sides)`
-            : `${num(room / (percent * 10))} mL`}{' '}
+            ? `${num(roomMl ?? 0)} mL per side (both sides)`
+            : `${num(roomMl ?? 0)} mL`}{' '}
           at {pct(percent)}%
         </p>
+      )}
+
+      {volumeCeiling && volumeMl !== null && volumeMl > volumeCeiling.ml && (
+        <WarningBanner level={volumeCeiling.level} title="Volume above cited block ceiling">
+          Above the cited volume for this block ({num(volumeCeiling.ml)} mL).
+        </WarningBanner>
       )}
 
       {room !== null && plannedMg > room && (

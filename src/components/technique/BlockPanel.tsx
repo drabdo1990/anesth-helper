@@ -5,6 +5,7 @@ import { BLOCK_CATALOG } from '../../data/blockCatalog';
 import { LOCAL_ANESTHETICS } from '../../data/medications';
 import { useAppStore } from '../../store/useAppStore';
 import { blockVolumeMl } from '../../lib/calc/blockVolume';
+import { defaultPopulation } from '../../lib/population';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { SourceBadge } from '../ui/SourceBadge';
 import { WarningBanner } from '../ui/WarningBanner';
@@ -35,6 +36,7 @@ const agentNames = (ids: string[]): string =>
 
 export const BlockPanel: React.FC<{ population: Population }> = ({ population }) => {
   const weightKg = useAppStore((s) => s.patient.tbwKg);
+  const ageYears = useAppStore((s) => s.patient.ageYears);
 
   const blocks = BLOCK_CATALOG.filter((b) => inPopulation(b, population));
   const regions = REGIONS.filter((r) => blocks.some((b) => b.region === r.value));
@@ -57,6 +59,8 @@ export const BlockPanel: React.FC<{ population: Population }> = ({ population })
   const block = blocks.find((b) => b.id === blockId) ?? null;
   const perSide = block ? (population === 'adult' ? !!block.adultPerSide : !!block.pedsPerSide) : false;
   const volume = block ? blockVolumeMl(block, population, weightKg) : null;
+  const safetyPopulation = defaultPopulation(ageYears);
+  const safetyVolume = block ? blockVolumeMl(block, safetyPopulation, weightKg) : null;
   const banded = !!block?.pedsVolumeBands?.length && population === 'pediatric' && weightKg !== null && weightKg > 0;
   const volumeMultiplier = side === 'both' ? 2 : 1;
 
@@ -167,6 +171,7 @@ export const BlockPanel: React.FC<{ population: Population }> = ({ population })
 
       {block ? (
         <LaLogForm
+          key={block.id}
           population={population}
           labelFor={() => entryLabel}
           gate={{
@@ -175,6 +180,7 @@ export const BlockPanel: React.FC<{ population: Population }> = ({ population })
           }}
           suggestedVolumeMl={volume ? { ml: volume[0], label: banded ? 'weight-band volume' : 'low end of the cited volume' } : undefined}
           volumeMultiplier={volumeMultiplier}
+          volumeCeiling={safetyVolume ? { ml: safetyVolume[1], level: safetyPopulation === 'pediatric' ? 'red' : 'amber' } : undefined}
           epinephrineForbidden={
             block.noEpinephrine ? block.cautions.find((c) => /NEVER add epinephrine/i.test(c)) : undefined
           }
