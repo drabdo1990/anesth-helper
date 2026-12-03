@@ -2,7 +2,7 @@ import React from 'react';
 import type { Population } from '../../data/techniques/types';
 import { INFUSION_REGIMENS, TIVA_INDUCTION_DOSES } from '../../data/infusionRegimens';
 import { useAppStore } from '../../store/useAppStore';
-import { limitPopulationBanner } from '../../lib/population';
+import { infusionPopulationBanner } from '../../lib/population';
 import { InfusionRegimenCard } from './InfusionRegimenCard';
 import { NoSourceValue } from '../ui/NoSourceValue';
 import { SourceBadge } from '../ui/SourceBadge';
@@ -12,7 +12,7 @@ export const TivaPanel: React.FC<{ population: Population }> = ({ population }) 
   const weightKg = useAppStore((s) => s.patient.tbwKg);
   const ageYears = useAppStore((s) => s.patient.ageYears);
 
-  const banner = limitPopulationBanner(population, ageYears);
+  const banner = infusionPopulationBanner(population, ageYears);
   const maintenance = INFUSION_REGIMENS.filter((r) => r.use === 'tiva-maintenance' && r.population === population);
   const induction = TIVA_INDUCTION_DOSES.filter((d) => d.population === population);
 

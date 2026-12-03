@@ -939,6 +939,28 @@ test('G3 logging an entry with no sourced maximum hides room calculation and ove
   await expect(page.getByText('Total is underestimated', { exact: true })).toBeVisible();
 });
 
+test('G4 Sedation and TIVA show infusion-specific population mismatch banner when view differs from entered age', async ({ page }) => {
+  await setPatient(page, { kg: '70', cm: '175', sex: 'Male', age: '40' });
+
+  // Sedation: matching Adult view has no mismatch banner; switching to Pediatric shows exactly one infusion banner.
+  await openSedation(page);
+  await expect(page.getByText(/infusion ranges for a patient aged/)).toHaveCount(0);
+  await page.getByRole('radiogroup', { name: 'Population' }).getByRole('radio', { name: 'Pediatric', exact: true }).click();
+  await expect(
+    page.getByText('Showing pediatric infusion ranges for a patient aged 40 (adult). Check the cited range before use.'),
+  ).toHaveCount(1);
+  await expect(page.getByText(/local anesthetic limits/)).toHaveCount(0);
+
+  // TIVA: matching Adult view has no mismatch banner; switching to Pediatric shows the same infusion banner once.
+  await openTiva(page);
+  await expect(page.getByText(/infusion ranges for a patient aged/)).toHaveCount(0);
+  await page.getByRole('radiogroup', { name: 'Population' }).getByRole('radio', { name: 'Pediatric', exact: true }).click();
+  await expect(
+    page.getByText('Showing pediatric infusion ranges for a patient aged 40 (adult). Check the cited range before use.'),
+  ).toHaveCount(1);
+  await expect(page.getByText(/local anesthetic limits/)).toHaveCount(0);
+});
+
 
 
 

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import type { Population } from '../../data/techniques/types';
 import { INFUSION_REGIMENS, SEDATION_DEPTHS } from '../../data/infusionRegimens';
 import { useAppStore } from '../../store/useAppStore';
-import { limitPopulationBanner } from '../../lib/population';
+import { infusionPopulationBanner } from '../../lib/population';
 import { InfusionRegimenCard } from './InfusionRegimenCard';
 import { NoSourceValue } from '../ui/NoSourceValue';
 import { SegmentedControl } from '../ui/SegmentedControl';
@@ -18,7 +18,7 @@ export const SedationPanel: React.FC<{ population: Population }> = ({ population
 
   const depth = SEDATION_DEPTHS.find((d) => d.id === depthId) ?? SEDATION_DEPTHS[1];
   const regimens = INFUSION_REGIMENS.filter((r) => r.use === 'sedation' && r.population === population);
-  const banner = limitPopulationBanner(population, ageYears);
+  const banner = infusionPopulationBanner(population, ageYears);
 
   return (
     <div className="flex flex-col gap-3">

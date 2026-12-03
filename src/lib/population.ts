@@ -15,3 +15,15 @@ export const limitPopulationBanner = (displayed: Population, ageYears: number | 
   }
   return null;
 };
+
+/** Warning text when infusion regimens displayed via the manual switch differ from the age-derived population or age is missing. */
+export const infusionPopulationBanner = (displayed: Population, ageYears: number | null): string | null => {
+  if (ageYears === null) {
+    return displayed === 'pediatric'
+      ? 'Age not entered: showing pediatric infusion ranges. Check the cited range before use.'
+      : null;
+  }
+  const expected = defaultPopulation(ageYears);
+  if (displayed === expected) return null;
+  return `Showing ${displayed} infusion ranges for a patient aged ${ageYears} (${expected}). Check the cited range before use.`;
+};
