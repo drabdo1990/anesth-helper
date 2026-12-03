@@ -830,6 +830,11 @@ test('V1 adult 70 kg propofol maintenance default 6 mg/kg/h at 10 mg/mL = 42 mL/
   const card = page.getByRole('region', { name: 'Propofol TIVA infusion' });
   await expect(card.getByText('42.0', { exact: true })).toBeVisible();
   await expect(card.getByText('420.0 mg/h · TBW 70.0 kg', { exact: true })).toBeVisible();
+
+  // Remifentanil low end: 0.1 mcg/kg/min x 70 kg x 60 / 1000 = 0.42 mg/h; 0.42 / 0.05 mg/mL = 8.4 mL/h.
+  const remi = page.getByRole('region', { name: 'Remifentanil TIVA infusion' });
+  await expect(remi.getByText('8.4', { exact: true })).toBeVisible();
+  await expect(remi.getByText('0.42 mg/h · TBW 70.0 kg', { exact: true })).toBeVisible();
 });
 
 test('V2 pediatric 20 kg age 5 propofol maintenance default 4 mg/kg/h at 10 mg/mL = 8 mL/h', async ({ page }) => {
@@ -842,6 +847,11 @@ test('V2 pediatric 20 kg age 5 propofol maintenance default 4 mg/kg/h at 10 mg/m
   await expect(card.getByText('80.0 mg/h · TBW 20.0 kg', { exact: true })).toBeVisible();
   await expect(page.getByText(/propofol infusion syndrome/i)).toBeVisible();
   await expect(page.getByText('Propofol maintenance not recommended under 3 years', { exact: true })).toHaveCount(0);
+
+  // Remifentanil low end: 0.25 mcg/kg/min x 20 kg x 60 / 1000 = 0.30 mg/h; 0.30 / 0.05 mg/mL = 6.0 mL/h.
+  const remi = page.getByRole('region', { name: 'Remifentanil TIVA infusion' });
+  await expect(remi.getByText('6.0', { exact: true })).toBeVisible();
+  await expect(remi.getByText('0.30 mg/h · TBW 20.0 kg', { exact: true })).toBeVisible();
 });
 
 test('V3 the manual-infusion notice replaces TCI models', async ({ page }) => {

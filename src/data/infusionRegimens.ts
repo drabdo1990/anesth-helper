@@ -122,9 +122,9 @@ export const INFUSION_REGIMENS: InfusionRegimen[] = [
     population: 'adult',
     unit: 'mcg/kg/min',
     range: [0.1, 0.4],
-    defaultRate: 0.25,
+    defaultRate: 0.1,
     concentrations: [{ label: '50 mcg/mL (2 mg / 40 mL)', mgPerMl: 0.05 }],
-    note: 'Miller 6e Ch. 12 Table 12-6 p. 460 cites 0.1–0.4 mcg/kg/min; Oxford 5e Ch. 16 Table 16.3 p. 414 gives 0.5 mcg/kg/min for 3 min then 0.25 mcg/kg/min for maintenance.',
+    note: 'Miller 6e Ch. 12 Table 12-6 p. 460 cites 0.1–0.4 mcg/kg/min; Oxford 5e Ch. 16 Table 16.3 p. 414 gives 0.5 mcg/kg/min for 3 min then 0.25 mcg/kg/min for maintenance. The default is the cited low end; the 0.25 mcg/kg/min maintenance step is reachable with the stepper.',
     discrepancy:
       'Miller Ch. 11 Table 11-9 p. 412 and Oxford Ch. 42 Table 42.2 p. 1214 cite 0.1–1.0 mcg/kg/min; Miller Ch. 12 p. 461 cites 0.05–0.4 mcg/kg/min; Fundamentals 4e Ch. 30 p. 645 cites 0.05–2 mcg/kg/min.',
     sourceIds: ['miller-6e', 'oxford-handbook', 'fundamentals-4e'],
@@ -162,9 +162,9 @@ export const INFUSION_REGIMENS: InfusionRegimen[] = [
     population: 'pediatric',
     unit: 'mcg/kg/min',
     range: [0.25, 1],
-    defaultRate: 0.5,
+    defaultRate: 0.25,
     concentrations: [{ label: '50 mcg/mL (2 mg / 40 mL)', mgPerMl: 0.05 }],
-    note: 'Pediatric pocket guide p. 3 cites maintenance TIVA 0.25–1 mcg/kg/min; Miller 6e Ch. 60 p. 2378 gives 0.5 mcg/kg/min after a 0.5–1.0 mcg/kg start and notes children need about twice the adult infusion rate.',
+    note: 'Pediatric pocket guide p. 3 cites maintenance TIVA 0.25–1 mcg/kg/min; Miller 6e Ch. 60 p. 2378 gives 0.5 mcg/kg/min after a 0.5–1.0 mcg/kg start and notes children need about twice the adult infusion rate. The default is the cited low end; the 0.5 mcg/kg/min starting step is reachable with the stepper.',
     sourceIds: ['peds-pocket-guide', 'miller-6e'],
   },
 ];
