@@ -85,7 +85,7 @@ Steps: **Assess** (creatinine, Cockcroft-Gault CrCl, RCRI, STOP-Bang, ASA), **Me
 - Steps follow `CATEGORY_ORDER`: Pre-induction, Induction / Sedation, Opioids / Analgesia, Neuromuscular blockers, Reversal, Pressors / Inotropes / Antihypertensives, PONV / Postoperative, Local anesthetics; then a final **Other references** step holding `ReferenceDrugsPanel`.
 - The Local anesthetics step holds the category's drug cards plus `LocalAnestheticPanel` and `NeuraxialReference`, as today.
 - Recently used drugs show as a row above the frame when no search and no situation is active.
-- **Search:** a non-empty query replaces the frame with a flat results list across all categories (as today's filtered list); tapping a result clears the query, opens that drug's category step and scrolls to the drug card.
+- **Search:** a non-empty query replaces the frame with the flat list of matching full drug cards across all categories (as today). Clearing the search returns to the step the user was on.
 - **Situation chips:** choosing a situation replaces the frame with that situation's filtered list and a "Back to all steps" button; "All drugs" returns to the frame.
 - `DrugCard` content is unchanged; it only gets the new look (icon tile with the category's Lucide icon, value in Geist Mono, status chips).
 
@@ -129,3 +129,4 @@ New features; any clinical content change; restructuring screens other than Pre-
 ## Change log
 
 - 2026-12-04: initial spec.
+- 2026-12-04 (while writing the plan): Dosing search keeps showing full drug cards across all categories (as today) instead of a compact result list that opens a category step; clearing the search returns to the previous step. Reason: existing tests and usage read the cards directly, and a compact list would change what they check.
