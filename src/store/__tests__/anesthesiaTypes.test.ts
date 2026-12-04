@@ -131,6 +131,14 @@ describe('anesthesia types state', () => {
     expect(Object.keys(persisted)).not.toContain('timerAlertEvery');
   });
 
+  it('newCase bumps caseEpoch so step screens return to step one; caseEpoch is not persisted', () => {
+    const before = useAppStore.getState().caseEpoch;
+    useAppStore.getState().newCase();
+    expect(useAppStore.getState().caseEpoch).toBe(before + 1);
+    const partial = useAppStore.persist.getOptions().partialize?.(useAppStore.getState()) ?? {};
+    expect(Object.keys(partial)).not.toContain('caseEpoch');
+  });
+
   it('defaultPopulation: under 18 is pediatric, otherwise adult (unknown age = adult)', () => {
     expect(defaultPopulation(5)).toBe('pediatric');
     expect(defaultPopulation(17.9)).toBe('pediatric');
