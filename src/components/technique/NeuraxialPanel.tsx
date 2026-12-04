@@ -13,6 +13,7 @@ import { defaultPopulation } from '../../lib/population';
 import { DERMATOMES, aboveTarget, blockTrend, isCervical } from '../../lib/calc/blockHeight';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { SourceBadge } from '../ui/SourceBadge';
+import { StepSection } from '../ui/StepFrame';
 import { WarningBanner } from '../ui/WarningBanner';
 import { LaLogForm } from './LaLogForm';
 
@@ -164,10 +165,11 @@ export const NeuraxialPanel: React.FC<{ population: Population }> = ({ populatio
   ];
 
   return (
-    <div className="flex flex-col gap-3">
-      <SegmentedControl<Mode> ariaLabel="Neuraxial technique" value={mode} options={modeOptions} onChange={setMode} />
+    <>
+      <StepSection id="prepare">
+        <SegmentedControl<Mode> ariaLabel="Neuraxial technique" value={mode} options={modeOptions} onChange={setMode} />
 
-      <section aria-label="Regimens" className="flex flex-col gap-2">
+        <section aria-label="Regimens" className="flex flex-col gap-2">
         {population === 'adult' ? (
           <>
             <p className="text-xs font-semibold text-amber-200">{ADULT_CAPTION}</p>
@@ -199,13 +201,17 @@ export const NeuraxialPanel: React.FC<{ population: Population }> = ({ populatio
           ))
         )}
       </section>
+      </StepSection>
 
-      <LaLogForm
-        population={population}
-        routes={logRouteOptions}
-        defaultRoute="spinal"
-        labelFor={(r) => r[0].toUpperCase() + r.slice(1)}
-      />
+      <StepSection id="dose">
+        <LaLogForm
+          population={population}
+          routes={logRouteOptions}
+          defaultRoute="spinal"
+          labelFor={(r) => r[0].toUpperCase() + r.slice(1)}
+        />
+      </StepSection>
+      <StepSection id="monitor">
       <section aria-label="Block height" className="flex flex-col gap-2 rounded-2xl border border-slate-800 bg-slate-950 p-3">
         <label className="flex min-h-[48px] items-center justify-between gap-2 rounded-xl border border-slate-700 bg-slate-900 px-3">
           <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">Target level</span>
@@ -291,8 +297,9 @@ export const NeuraxialPanel: React.FC<{ population: Population }> = ({ populatio
           </WarningBanner>
         )}
 
-        <p className="text-xs text-slate-400">See the Complications tab below for hypotension and high/total spinal steps.</p>
+        <p className="text-xs text-slate-400">See the Complications step for hypotension and high/total spinal steps.</p>
       </section>
-    </div>
+      </StepSection>
+    </>
   );
 };

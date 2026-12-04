@@ -8,6 +8,7 @@ import { blockVolumeMl } from '../../lib/calc/blockVolume';
 import { defaultPopulation } from '../../lib/population';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { SourceBadge } from '../ui/SourceBadge';
+import { StepSection, useStepNav } from '../ui/StepFrame';
 import { WarningBanner } from '../ui/WarningBanner';
 import { LaLogForm } from './LaLogForm';
 
@@ -44,6 +45,7 @@ export const BlockPanel: React.FC<{ population: Population }> = ({ population })
   const [blockId, setBlockId] = useState<string | null>(null);
   const [side, setSide] = useState<Side | null>(null);
   const [confirmed, setConfirmed] = useState(false);
+  const { goTo } = useStepNav();
 
   // The displayed population filters the list; a block that no longer exists must not stay selected.
   useEffect(() => {
@@ -102,7 +104,8 @@ export const BlockPanel: React.FC<{ population: Population }> = ({ population })
   const perSideSuffix = perSide ? ' per side' : '';
 
   return (
-    <div className="flex flex-col gap-3">
+    <>
+      <StepSection id="prepare">
       <SegmentedControl<Region> ariaLabel="Block region" value={region} options={regions} onChange={selectRegion} />
 
       <section aria-label="Block selection" className="flex flex-col gap-2">
@@ -175,25 +178,39 @@ export const BlockPanel: React.FC<{ population: Population }> = ({ population })
           </section>
         )}
       </section>
+      </StepSection>
 
-      {block && (
-        <LaLogForm
-          key={block.id}
-          population={population}
-          labelFor={() => entryLabel}
-          gate={{
-            ok: side !== null && confirmed,
-            message: 'Choose a side and confirm the site and side before logging.',
-          }}
-          suggestedVolumeMl={volume ? { ml: volume[0], label: banded ? 'weight-band volume' : 'low end of the cited volume' } : undefined}
-          volumeMultiplier={volumeMultiplier}
-          volumeCeiling={safetyVolume ? { ml: safetyVolume[1], level: safetyPopulation === 'pediatric' ? 'red' : 'amber' } : undefined}
-          epinephrineForbidden={
-            block.noEpinephrine ? block.cautions.find((c) => /NEVER add epinephrine/i.test(c)) : undefined
-          }
-          onLogged={() => setConfirmed(false)}
-        />
-      )}
-    </div>
+      <StepSection id="dose">
+        {block ? (
+          <>
+            {/* Do not reuse entryLabel here: with no side chosen it reads "(bilateral)", which is misleading next to a side prompt. */}
+            <p className="text-sm font-semibold text-slate-200">
+              {block.name}{side === 'left' ? ' · Left' : side === 'right' ? ' · Right' : side === 'both' ? ' · Both sides' : ' · side not chosen'}{side !== null ? (confirmed ? ' · confirmed' : ' · not confirmed') : ''}
+            </p>
+            <LaLogForm
+              key={block.id}
+              population={population}
+              labelFor={() => entryLabel}
+              gate={{
+                ok: side !== null && confirmed,
+                message: 'Choose a side and confirm the site and side before logging.',
+              }}
+              suggestedVolumeMl={volume ? { ml: volume[0], label: banded ? 'weight-band volume' : 'low end of the cited volume' } : undefined}
+              volumeMultiplier={volumeMultiplier}
+              volumeCeiling={safetyVolume ? { ml: safetyVolume[1], level: safetyPopulation === 'pediatric' ? 'red' : 'amber' } : undefined}
+              epinephrineForbidden={
+                block.noEpinephrine ? block.cautions.find((c) => /NEVER add epinephrine/i.test(c)) : undefined
+              }
+              onLogged={() => setConfirmed(false)}
+            />
+          </>
+        ) : (
+          <div className="flex flex-col gap-2 rounded-2xl border border-clinical-border bg-clinical-card p-3">
+            <p className="text-sm text-slate-200">Choose a block and confirm the site and side on Prepare before dosing.</p>
+            <button type="button" onClick={() => goTo('prepare')} className="min-h-[48px] rounded-xl bg-cyan-700 px-3 font-bold text-white touch-manipulation">Go to Prepare</button>
+          </div>
+        )}
+      </StepSection>
+    </>
   );
 };

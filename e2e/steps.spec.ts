@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { goToStep } from './_steps';
+import { chooseBlock, openBlock, openNeuraxial, setPatient } from './_helpers';
 
 const openPreop = async (page: import('@playwright/test').Page) => {
   await page.goto('/');
@@ -110,3 +111,52 @@ test('D5 New case returns Dosing to Pre-induction', async ({ page }) => {
   await dlg.getByRole('button', { name: 'Set', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Pre-induction', level: 2 })).toBeVisible();
 });
+
+// ---- Task 6: Neuraxial and Block as guided steps ----
+
+test('B1 Block: Dose without a block shows a prompt that jumps back to Prepare and logging is unavailable', async ({ page }) => {
+  await page.goto('/');
+  await setPatient(page, { kg: '70', cm: '175', sex: 'Male', age: '40' });
+  await openBlock(page);
+  await goToStep(page, 'Dose');
+  await expect(page.getByText('Choose a block and confirm the site and side on Prepare before dosing.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Log injection' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Go to Prepare' }).click();
+  await expect(page.getByRole('heading', { name: 'Prepare', level: 2 })).toBeVisible();
+});
+
+test('B2 Block: side, confirmation and block survive Prepare to Dose and back', async ({ page }) => {
+  await page.goto('/');
+  await setPatient(page, { kg: '70', cm: '175', sex: 'Male', age: '40' });
+  await openBlock(page);
+  await chooseBlock(page, 'Upper limb', 'Interscalene');
+  await page.getByRole('radiogroup', { name: 'Side' }).getByRole('radio', { name: 'Left', exact: true }).click();
+  await page.getByRole('checkbox', { name: 'Site and side confirmed (stop before you block)' }).check();
+  await goToStep(page, 'Dose');
+  await expect(page.getByText('Interscalene · Left · confirmed', { exact: false }).first()).toBeVisible();
+  await goToStep(page, 'Prepare');
+  await expect(page.getByRole('checkbox', { name: 'Site and side confirmed (stop before you block)' })).toBeChecked();
+});
+
+test('B3 the case local anesthetic total is visible on all four Block steps', async ({ page }) => {
+  await page.goto('/');
+  await setPatient(page, { kg: '70', cm: '175', sex: 'Male', age: '40' });
+  await openBlock(page);
+  for (const t of ['Prepare', 'Dose', 'Monitor', 'Complications']) {
+    await goToStep(page, t);
+    await expect(page.getByText(/^Case local anesthetic: /)).toBeVisible();
+  }
+});
+
+test('B4 Neuraxial: regimens on Prepare, log form on Dose, block-height tracker on Monitor', async ({ page }) => {
+  await page.goto('/');
+  await setPatient(page, { kg: '70', cm: '175', sex: 'Male', age: '40' });
+  await openNeuraxial(page);
+  await expect(page.getByRole('region', { name: 'Regimens' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Block height' })).toHaveCount(0);
+  await goToStep(page, 'Dose');
+  await expect(page.getByRole('radiogroup', { name: 'Log agent' })).toBeVisible();
+  await goToStep(page, 'Monitor');
+  await expect(page.getByRole('region', { name: 'Block height' })).toBeVisible();
+});
+
