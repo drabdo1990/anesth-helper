@@ -142,7 +142,7 @@ export const DosingView: React.FC = () => {
             if (e.target.value !== '') setSituation(null);
           }}
           placeholder="Search drug or class"
-          className="min-h-[48px] w-full rounded-xl border border-slate-800 bg-slate-900 pl-10 pr-3 text-sm text-slate-100 placeholder-slate-500 focus:border-cyan-500 focus:outline-none"
+          className="min-h-[48px] w-full rounded-xl border border-clinical-border bg-clinical-card pl-10 pr-3 text-sm text-slate-100 placeholder-slate-500 focus:border-cyan-500 focus:outline-none"
           aria-label="Search drugs"
         />
       </div>
@@ -159,7 +159,7 @@ export const DosingView: React.FC = () => {
                 setQuery('');
               }
             }}
-            className={`min-h-[48px] shrink-0 rounded-xl border px-3 text-xs font-bold ${situation === s.id ? 'border-cyan-400 bg-cyan-500 text-black' : 'border-slate-800 bg-slate-900 text-slate-300'}`}
+            className={`min-h-[48px] shrink-0 rounded-xl border px-3 text-xs font-bold ${situation === s.id ? 'border-cyan-400 bg-cyan-500 text-black' : 'border-clinical-border bg-clinical-card text-slate-300'}`}
           >
             {s.label}
           </button>

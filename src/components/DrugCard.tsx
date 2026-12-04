@@ -17,6 +17,7 @@ import {
 } from '../lib/calc/medication';
 import { BigValue } from './hud/BigValue';
 import { Panel } from './hud/Panel';
+import { Chip } from './ui/Chip';
 import { ConcentrationSelector } from './ui/ConcentrationSelector';
 import { NumericStepper } from './ui/NumericStepper';
 import { SegmentedControl } from './ui/SegmentedControl';
@@ -300,9 +301,7 @@ export const DrugCard: React.FC<DrugCardProps> = ({ medication, biometrics, popu
                     )}
                   </span>
                   {population === 'pediatric' && isMatch && (
-                    <span className="shrink-0 rounded border border-cyan-500/40 bg-cyan-500/20 px-1.5 py-0.5 text-[10px] font-bold text-cyan-300">
-                      Age match
-                    </span>
+                    <Chip variant="info">Age match</Chip>
                   )}
                 </div>
               </button>
@@ -321,9 +320,7 @@ export const DrugCard: React.FC<DrugCardProps> = ({ medication, biometrics, popu
             )}
           </p>
           {population === 'pediatric' && isAgeMatch(dose) && (
-            <span className="shrink-0 rounded border border-cyan-500/40 bg-cyan-500/20 px-1.5 py-0.5 text-[10px] font-bold text-cyan-300">
-              Age match
-            </span>
+            <Chip variant="info">Age match</Chip>
           )}
         </div>
       )}
@@ -379,14 +376,10 @@ export const DrugCard: React.FC<DrugCardProps> = ({ medication, biometrics, popu
             />
           )}
           {calcResult?.isCapped && (
-            <span className="inline-flex items-center rounded-md border border-amber-500/40 bg-amber-500/20 px-2 py-0.5 text-xs font-semibold text-amber-200">
-              {calcResult.cappedMessage ?? 'Capped at adult max'}
-            </span>
+            <Chip variant="caution">{calcResult.cappedMessage ?? 'Capped at adult max'}</Chip>
           )}
           {calcResult?.isFloorEnforced && (
-            <span className="inline-flex items-center rounded-md border border-sky-500/40 bg-sky-500/20 px-2 py-0.5 text-xs font-semibold text-sky-200">
-              {calcResult.floorMessage ?? 'Minimum floor applied'}
-            </span>
+            <Chip variant="info">{calcResult.floorMessage ?? 'Minimum floor applied'}</Chip>
           )}
         </div>
 

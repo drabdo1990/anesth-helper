@@ -27,7 +27,7 @@ const SourceRow: React.FC<{ source: ClinicalSource; values: string[] }> = ({ sou
   const [open, setOpen] = useState(false);
   const v = VERIFICATION[source.verification];
   return (
-    <li className="rounded-xl border border-slate-800 bg-slate-900">
+    <li className="rounded-xl border border-clinical-border bg-clinical-card">
       <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex min-h-[48px] w-full items-start justify-between gap-2 p-3 text-left">
         <span className="min-w-0">
           <span className="block text-sm font-bold text-slate-100">

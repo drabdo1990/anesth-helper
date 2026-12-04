@@ -33,7 +33,7 @@ const Row: React.FC<{ r: NeuraxialRegimen }> = ({ r }) => (
 
 /** Reference only. Not scaled by weight and not part of the combined toxicity fraction. */
 export const NeuraxialReference: React.FC = () => (
-  <details className="rounded-2xl border border-slate-800 bg-slate-900 p-3">
+  <details className="rounded-2xl border border-clinical-border bg-clinical-card p-3">
     <summary className="min-h-[48px] cursor-pointer text-sm font-bold text-slate-200">
       Neuraxial regimens for a 70 kg adult (reference only)
     </summary>

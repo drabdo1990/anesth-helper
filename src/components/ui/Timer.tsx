@@ -64,7 +64,7 @@ export const Timer: React.FC<TimerProps> = ({ id, label, alertEverySeconds = 0, 
   }, [bucket, running, alertEverySeconds, audioEnabled]);
 
   return (
-    <div className="flex flex-col gap-2 rounded-2xl border border-slate-800 bg-slate-900 p-3">
+    <div className="flex flex-col gap-2 rounded-2xl border border-clinical-border bg-clinical-card p-3">
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-bold uppercase tracking-wider text-slate-300">{label}</span>
         <button

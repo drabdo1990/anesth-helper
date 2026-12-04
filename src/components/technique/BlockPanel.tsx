@@ -6,6 +6,7 @@ import { LOCAL_ANESTHETICS } from '../../data/medications';
 import { useAppStore } from '../../store/useAppStore';
 import { blockVolumeMl } from '../../lib/calc/blockVolume';
 import { defaultPopulation } from '../../lib/population';
+import { Chip } from '../ui/Chip';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { SourceBadge } from '../ui/SourceBadge';
 import { StepSection, useStepNav } from '../ui/StepFrame';
@@ -184,8 +185,17 @@ export const BlockPanel: React.FC<{ population: Population }> = ({ population })
         {block ? (
           <>
             {/* Do not reuse entryLabel here: with no side chosen it reads "(bilateral)", which is misleading next to a side prompt. */}
-            <p className="text-sm font-semibold text-slate-200">
-              {block.name}{side === 'left' ? ' · Left' : side === 'right' ? ' · Right' : side === 'both' ? ' · Both sides' : ' · side not chosen'}{side !== null ? (confirmed ? ' · confirmed' : ' · not confirmed') : ''}
+            <p className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-slate-200">
+              <span>{block.name}{' · '}</span>
+              <Chip variant={side !== null && confirmed ? 'ok' : 'caution'}>
+                {side === 'left'
+                  ? confirmed ? 'Left · confirmed' : 'Left · not confirmed'
+                  : side === 'right'
+                    ? confirmed ? 'Right · confirmed' : 'Right · not confirmed'
+                    : side === 'both'
+                      ? confirmed ? 'Both sides · confirmed' : 'Both sides · not confirmed'
+                      : 'side not chosen'}
+              </Chip>
             </p>
             <LaLogForm
               key={block.id}
