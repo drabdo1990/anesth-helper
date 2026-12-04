@@ -202,7 +202,7 @@ export const KeypadModal: React.FC<KeypadModalProps> = ({
           <button
             onClick={handleConfirm}
             disabled={!canConfirm}
-            className="h-12 bg-cyan-500 hover:bg-cyan-400 active:bg-cyan-600 disabled:opacity-40 disabled:cursor-not-allowed text-black font-bold rounded-xl shadow-glow-cyan flex items-center justify-center gap-2"
+            className="h-12 bg-cyan-500 hover:bg-cyan-400 active:bg-cyan-600 disabled:opacity-40 disabled:cursor-not-allowed text-black font-bold rounded-xl shadow-card flex items-center justify-center gap-2"
           >
             <Check className="w-5 h-5 stroke-[2.5]" />
             Set

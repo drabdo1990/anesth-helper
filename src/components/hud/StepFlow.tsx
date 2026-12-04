@@ -18,7 +18,7 @@ export const StepFlow: React.FC<StepFlowProps> = ({ steps }) => {
         let state = 'Next';
 
         if (step.tone === 'red') {
-          tone = 'border-clinical-red bg-clinical-red/10 text-clinical-red shadow-glow-red';
+          tone = 'border-clinical-red bg-clinical-red/10 text-clinical-red shadow-card';
           state = 'Alert';
         } else if (step.done) {
           tone = 'border-clinical-emerald/60 bg-clinical-emerald/10 text-clinical-emerald';
@@ -27,7 +27,7 @@ export const StepFlow: React.FC<StepFlowProps> = ({ steps }) => {
           tone = 'border-clinical-amber/60 bg-clinical-amber/10 text-clinical-amber';
           state = 'Manual';
         } else if (isCurrent) {
-          tone = 'border-clinical-cyan bg-clinical-cyan/10 text-clinical-cyan shadow-glow-cyan';
+          tone = 'border-clinical-cyan bg-clinical-cyan/10 text-clinical-cyan shadow-card';
           state = 'Now';
         }
 

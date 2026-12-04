@@ -130,3 +130,4 @@ New features; any clinical content change; restructuring screens other than Pre-
 
 - 2026-12-04: initial spec.
 - 2026-12-04 (while writing the plan): Dosing search keeps showing full drug cards across all categories (as today) instead of a compact result list that opens a category step; clearing the search returns to the previous step. Reason: existing tests and usage read the cards directly, and a compact list would change what they check.
+- 2026-12-04 (Task 1 contrast fix): stepped light-mode `clinical-amber` and light `amber-300` from `amber-700` (`#b45309`, `4.498:1` on `#EEF3F8`) to `amber-800` (`#92400e`) to meet WCAG AA `4.5:1` contrast.

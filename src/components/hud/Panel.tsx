@@ -13,10 +13,10 @@ interface PanelProps {
 
 // Literal class strings only: Tailwind purges anything built by interpolation.
 const TONE: Record<PanelTone, string> = {
-  cyan: 'border-clinical-cyan shadow-glow-cyan',
-  ok: 'border-clinical-emerald shadow-glow-emerald',
-  amber: 'border-clinical-amber shadow-glow-amber',
-  red: 'border-clinical-red shadow-glow-red',
+  cyan: 'border-clinical-cyan shadow-card',
+  ok: 'border-clinical-emerald shadow-card',
+  amber: 'border-clinical-amber shadow-card',
+  red: 'border-clinical-red shadow-card',
 };
 
 const TICK = 'pointer-events-none absolute h-2.5 w-2.5 border-clinical-cyan/70';
