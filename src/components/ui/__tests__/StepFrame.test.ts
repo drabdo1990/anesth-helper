@@ -32,4 +32,9 @@ describe('StepFrame', () => {
     expect(render('a')).toMatch(/<button[^>]*disabled[^>]*>‹ Back/);
     expect(render('c')).toMatch(/<button[^>]*disabled[^>]*>Next ›/);
   });
+  it('gives every progress segment wrapper min-w-[48px]', () => {
+    const wrappers = render('a').match(/<div[^>]*role="listitem"[^>]*>/g) ?? [];
+    expect(wrappers).toHaveLength(steps.length);
+    for (const w of wrappers) expect(w).toContain('min-w-[48px]');
+  });
 });

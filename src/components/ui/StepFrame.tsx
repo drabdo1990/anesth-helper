@@ -39,6 +39,7 @@ export const StepFrame: React.FC<StepFrameProps> = ({ eyebrow, steps, current, o
   const index = stepIndexOf(steps, current);
   const step = steps[index];
   const title = useRef<HTMLHeadingElement>(null);
+  const activeSegment = useRef<HTMLButtonElement>(null);
   const first = useRef(true);
 
   useEffect(() => {
@@ -50,6 +51,10 @@ export const StepFrame: React.FC<StepFrameProps> = ({ eyebrow, steps, current, o
     title.current?.scrollIntoView({ block: 'start' });
   }, [step.id]);
 
+  useEffect(() => {
+    activeSegment.current?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+  }, [step.id]);
+
   const prev = steps[clampIndex(index - 1, steps.length)];
   const next = steps[clampIndex(index + 1, steps.length)];
   const navBtn =
@@ -57,7 +62,7 @@ export const StepFrame: React.FC<StepFrameProps> = ({ eyebrow, steps, current, o
 
   return (
     <StepContext.Provider value={{ current: step.id, goTo: onChange }}>
-      <div className="flex flex-col gap-3">
+      <div className="flex min-w-0 flex-col gap-3">
         <div>
           <p className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-red-300">{eyebrow}</p>
           <h2 ref={title} tabIndex={-1} className="text-xl font-extrabold leading-tight outline-none">{step.title}</h2>
@@ -68,10 +73,11 @@ export const StepFrame: React.FC<StepFrameProps> = ({ eyebrow, steps, current, o
           </div>
         </div>
 
-        <div role="list" className="flex gap-1.5" aria-label={`${eyebrow} steps`}>
+        <div role="list" className="flex gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label={`${eyebrow} steps`}>
           {steps.map((s, i) => (
-            <div key={s.id} role="listitem" className="flex-1">
+            <div key={s.id} role="listitem" className="min-w-[48px] flex-1">
               <button
+                ref={s.id === step.id ? activeSegment : undefined}
                 type="button"
                 aria-label={`Step ${i + 1}: ${s.title}`}
                 aria-current={s.id === step.id ? 'step' : undefined}

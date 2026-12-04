@@ -74,3 +74,38 @@ test('D3 a situation list has a Back to all steps button that keeps the step', a
   await page.getByRole('button', { name: 'Back to all steps' }).click();
   await expect(page.getByRole('heading', { name: 'Reversal', level: 2 })).toBeVisible();
 });
+
+test('D4 320 px: every Dosing progress segment is at least 48x48, no page horizontal scroll, and active segment scrolls into view', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await dosing(page);
+  const segments = page.getByRole('button', { name: /^Step \d+: / });
+  const count = await segments.count();
+  expect(count).toBeGreaterThanOrEqual(9);
+  for (let i = 0; i < count; i++) {
+    const box = await segments.nth(i).boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.width).toBeGreaterThanOrEqual(48);
+    expect(box!.height).toBeGreaterThanOrEqual(48);
+  }
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+  const last = segments.last();
+  await last.click();
+  await expect(last).toHaveAttribute('aria-current', 'step');
+  const lastBox = await last.boundingBox();
+  expect(lastBox).not.toBeNull();
+  expect(lastBox!.x).toBeGreaterThanOrEqual(0);
+  expect(lastBox!.x + lastBox!.width).toBeLessThanOrEqual(320);
+});
+
+test('D5 New case returns Dosing to Pre-induction', async ({ page }) => {
+  await dosing(page);
+  await goToStep(page, 'Reversal');
+  await expect(page.getByRole('heading', { name: 'Reversal', level: 2 })).toBeVisible();
+  await page.getByRole('button', { name: /new case/i }).click();
+  await page.getByRole('button', { name: /^Age/ }).click();
+  const dlg = page.getByRole('dialog');
+  for (const d of ['4', '0']) await dlg.getByRole('button', { name: d, exact: true }).click();
+  await dlg.getByRole('button', { name: 'Set', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Pre-induction', level: 2 })).toBeVisible();
+});
