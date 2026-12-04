@@ -160,3 +160,32 @@ test('B4 Neuraxial: regimens on Prepare, log form on Dose, block-height tracker 
   await expect(page.getByRole('region', { name: 'Block height' })).toBeVisible();
 });
 
+test('T1 a running technique timer keeps alerting after switching to another step of the same technique', async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { __oscStarts?: number; AudioContext?: typeof AudioContext; webkitAudioContext?: typeof AudioContext };
+    w.__oscStarts = 0;
+    const Ctx = w.AudioContext || w.webkitAudioContext;
+    if (!Ctx) return;
+    const createOscillator = Ctx.prototype.createOscillator;
+    Ctx.prototype.createOscillator = function (this: AudioContext) {
+      const osc = createOscillator.call(this);
+      const start = osc.start.bind(osc);
+      osc.start = (...args: Parameters<OscillatorNode['start']>) => {
+        w.__oscStarts = (w.__oscStarts ?? 0) + 1;
+        return start(...args);
+      };
+      return osc;
+    };
+  });
+  await page.clock.install();
+  await page.goto('/');
+  await openNeuraxial(page);
+  await goToStep(page, 'Monitor');
+  const bpTimer = page.locator('div.rounded-2xl').filter({ hasText: 'BP check reminder' });
+  await bpTimer.getByRole('button', { name: '2 min', exact: true }).click();
+  await bpTimer.getByRole('button', { name: 'Start', exact: true }).click();
+  await goToStep(page, 'Dose');
+  await page.clock.fastForward(120_000);
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __oscStarts?: number }).__oscStarts)).toBe(2);
+});
+
