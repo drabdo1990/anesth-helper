@@ -9,14 +9,11 @@ export default {
     extend: {
       colors: colorTokens(),
       fontFamily: {
-        mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
-        sans: ['system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+        mono: ['"Geist Mono Variable"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Consolas', 'monospace'],
+        sans: ['"Geist Variable"', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
       },
       boxShadow: {
-        'glow-cyan': '0 0 15px -3px rgba(6, 182, 212, 0.25)',
-        'glow-red': '0 0 20px -3px rgba(239, 68, 68, 0.35)',
-        'glow-emerald': '0 0 15px -3px rgba(16, 185, 129, 0.25)',
-        'glow-amber': '0 0 15px -3px rgba(245, 158, 11, 0.25)',
+        card: 'var(--card-shadow)',
       },
     },
   },

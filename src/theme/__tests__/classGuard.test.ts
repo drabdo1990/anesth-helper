@@ -19,7 +19,7 @@ describe('classes that would break in light mode', () => {
   });
 
   it('no hard-coded page or card hex: use bg-clinical-bg and bg-clinical-card so they follow the theme', () => {
-    expect(offenders(/\[#(090d16|131b2e)\]/)).toEqual([]);
+    expect(offenders(/\[#(090d16|131b2e|0A131B|121E29)\]/i)).toEqual([]);
   });
 
   it('no accent text at shade 400: it is unreadable on light; use shade 300, which mirrors', () => {

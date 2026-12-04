@@ -3,11 +3,10 @@ import type { Population } from '../../data/techniques/types';
 import { LOCAL_ANESTHETICS } from '../../data/medications';
 import { useAppStore } from '../../store/useAppStore';
 import { laCaseStatus, laMaxMg, laRoomMg, laVolumeCeilingMl } from '../../lib/calc/laCase';
-import { defaultPopulation, limitPopulationBanner as getLimitPopulationBanner } from '../../lib/population';
+import { defaultPopulation } from '../../lib/population';
 import { NumericStepper } from '../ui/NumericStepper';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { WarningBanner } from '../ui/WarningBanner';
-import { LaCaseSummary } from './LaCaseSummary';
 
 /** Display rounding only: 140 -> "140", 12.5 -> "12.5". Never fed back into a calculation. */
 const num = (n: number): string => `${Number(n.toFixed(1))}`;
@@ -74,7 +73,6 @@ export const LaLogForm: React.FC<LaLogFormProps> = ({
 
   // Safety numbers always follow the entered age; the manual switch only changes what is displayed.
   const safetyPopulation = defaultPopulation(ageYears);
-  const limitPopulationBanner = getLimitPopulationBanner(population, ageYears);
 
   const validWeight = weightKg !== null && weightKg > 0;
   const agentMax = validWeight ? laMaxMg(agentId, effectiveEpi, weightKg, safetyPopulation, guidelineSet, ageYears) : null;
@@ -91,8 +89,6 @@ export const LaLogForm: React.FC<LaLogFormProps> = ({
 
   return (
     <section aria-label="Log injection" className="flex flex-col gap-2 rounded-2xl border border-slate-800 bg-slate-950 p-3">
-      {limitPopulationBanner && <WarningBanner level="amber">{limitPopulationBanner}</WarningBanner>}
-
       <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Log agent">
         {LOCAL_ANESTHETICS.map((a) => (
           <button
@@ -204,8 +200,6 @@ export const LaLogForm: React.FC<LaLogFormProps> = ({
       >
         Log injection
       </button>
-
-      <LaCaseSummary population={population} hideLimitBanner />
     </section>
   );
 };

@@ -101,6 +101,8 @@ interface AppState extends PersistedPrefs {
   referencesOpen: boolean;
   updateAvailable: boolean;
   requestedChecklistId: string | null;
+  /** Bumped by newCase(); step screens watch it to return to their first step. In memory only. */
+  caseEpoch: number;
 
   doseValues: Record<string, number>;
   selectedDose: Record<string, string>;
@@ -240,6 +242,7 @@ export const useAppStore = create<AppState>()(
       referencesOpen: false,
       updateAvailable: false,
       requestedChecklistId: null,
+      caseEpoch: 0,
 
       doseValues: {},
       selectedDose: {},
@@ -262,7 +265,7 @@ export const useAppStore = create<AppState>()(
       setPatient: (updates) => set((s) => ({ patient: { ...s.patient, ...updates } })),
 
       newCase: () =>
-        set({
+        set((s) => ({
           patient: EMPTY_PATIENT,
           anesthesiaTypes: ['ga'],
           intraopView: 'dosing',
@@ -289,7 +292,8 @@ export const useAppStore = create<AppState>()(
           fastingStatus: null,
           checks: {},
           requestedChecklistId: null,
-        }),
+          caseEpoch: s.caseEpoch + 1,
+        })),
 
       toggleAnesthesiaType: (t) => {
         const wasOn = get().anesthesiaTypes.includes(t);

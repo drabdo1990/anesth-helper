@@ -6,7 +6,7 @@ export type ResolvedTheme = 'light' | 'dark';
 /** No stored value means System. Kept out of the Zustand store so its persist version is untouched. */
 export const THEME_KEY = 'anesthassist-theme';
 /** Browser tab color. The inline script in index.html carries the same two values. */
-export const THEME_COLOR: Record<ResolvedTheme, string> = { dark: '#090d16', light: '#f8fafc' };
+export const THEME_COLOR: Record<ResolvedTheme, string> = { dark: '#0A131B', light: '#EEF3F8' };
 
 export const resolveTheme = (pref: ThemePreference, systemDark: boolean): ResolvedTheme =>
   pref === 'system' ? (systemDark ? 'dark' : 'light') : pref;

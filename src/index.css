@@ -6,12 +6,12 @@
   /* Thumb is about 4.1:1 against the track; WCAG 1.4.11 needs 3:1. The old #1e293b thumb was about 1.3:1. */
   --scrollbar-thumb: #64748b;
   --scrollbar-track: rgb(var(--clinical-bg));
-  --glow-a: 0.55;
+  --card-shadow: none;
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 }
 
 [data-theme='light'] {
-  --glow-a: 0;
+  --card-shadow: 0 1px 2px rgba(18, 32, 45, 0.05), 0 6px 22px rgba(18, 32, 45, 0.07);
 }
 
 * {
@@ -31,7 +31,7 @@ body {
   margin: 0;
   background-color: rgb(var(--clinical-bg));
   color: rgb(var(--c-slate-100));
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  font-family: 'Geist Variable', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   -webkit-tap-highlight-color: transparent;

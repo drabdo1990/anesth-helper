@@ -12,9 +12,7 @@ import { listsFor, needsBiometrics, viewsFor, type IntraopView } from './lib/pha
 import type { AnesthesiaType, TechniqueId } from './data/techniques/types';
 import { TechniqueView } from './components/technique/TechniqueView';
 import { AirwayView } from './views/AirwayView';
-import { AssessView } from './views/AssessView';
-import { MedsPanel } from './components/MedsPanel';
-import { PreopNotePanel } from './components/PreopNotePanel';
+import { PreopView } from './views/PreopView';
 import { PlansView } from './views/PlansView';
 import { PostopView } from './views/PostopView';
 import { ChecklistsView } from './views/ChecklistsView';
@@ -77,7 +75,7 @@ export const App: React.FC = () => {
       <div className="border-b border-clinical-border/80 px-3 pb-1.5 pt-[max(0.375rem,env(safe-area-inset-top))]">
         <div className="mx-auto flex max-w-4xl items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-cyan-500 to-cyan-700 text-black">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-cyan-500 text-black">
               <Activity className="h-4 w-4 stroke-[2.8]" />
             </div>
             <div>
@@ -146,10 +144,7 @@ export const App: React.FC = () => {
         {activeTab === 'conditions' && <ConditionsView />}
         {/* Checklist views stay mounted and are only hidden, so the handoff form keeps what was typed. */}
         <div className={activeTab === 'preop' ? '' : 'hidden'} aria-hidden={activeTab !== 'preop'}>
-          <AssessView />
-          <MedsPanel />
-          <ChecklistsView phaseLists={listsFor('preop')} />
-          <PreopNotePanel />
+          <PreopView />
         </div>
         <div className={activeTab === 'intraop' && intraopView === 'lists' ? '' : 'hidden'} aria-hidden={!(activeTab === 'intraop' && intraopView === 'lists')}>
           <ChecklistsView phaseLists={listsFor('intraop')} extras={['overview']} />

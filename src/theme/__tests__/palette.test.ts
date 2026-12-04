@@ -1,6 +1,6 @@
 import colors from 'tailwindcss/colors';
 import { describe, expect, it } from 'vitest';
-import { CLINICAL, FAMILIES, SHADES, colorTokens, shadeHex, themeVars, type Theme } from '../palette';
+import { CLINICAL, FAMILIES, SHADES, SLATE_RAMP, colorTokens, shadeHex, themeVars, type Theme } from '../palette';
 
 const THEMES: Theme[] = ['dark', 'light'];
 const ACCENTS = FAMILIES.filter((f) => f !== 'slate');
@@ -26,14 +26,20 @@ const mix = (a: [number, number, number], b: [number, number, number], alpha: nu
 const surfaces = (t: Theme) => [CLINICAL[t].bg, CLINICAL[t].card, ...[900, 800, 950].map((s) => shadeHex('slate', s, t))];
 
 describe('palette', () => {
-  it('dark values are exactly Tailwind defaults and the old clinical hexes, so dark mode does not change', () => {
-    for (const f of FAMILIES) {
+  it('accent families keep the Tailwind default dark values; slate uses the navy ramp; clinical dark tokens are pinned', () => {
+    for (const f of FAMILIES.filter((x) => x !== 'slate')) {
       for (const s of SHADES) expect(shadeHex(f, s, 'dark'), `${f}-${s}`).toBe((colors as unknown as Record<string, Record<number, string>>)[f][s]);
     }
+    expect(SLATE_RAMP).toEqual({
+      50: '#F3F7FA', 100: '#E8EFF5', 200: '#D2DEE7', 300: '#B3C4D1', 400: '#93A7B6', 500: '#6B8294',
+      600: '#4A6275', 700: '#2F4658', 800: '#233341', 900: '#121E29', 950: '#0A131B',
+    });
     expect(CLINICAL.dark).toEqual({
-      bg: '#090d16', card: '#131b2e', border: '#1e293b', 'border-light': '#334155',
+      bg: '#0A131B', card: '#121E29', border: '#233341', 'border-light': '#2F4658',
       cyan: '#06b6d4', red: '#ef4444', emerald: '#10b981', amber: '#f59e0b', purple: '#a855f7',
     });
+    expect(CLINICAL.light.bg).toBe('#EEF3F8');
+    expect(CLINICAL.light.card).toBe('#FFFFFF');
   });
 
   it('both themes define exactly the same variables, so no class loses its color in either theme', () => {

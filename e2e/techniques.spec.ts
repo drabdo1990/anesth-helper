@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { goToStep } from './_steps';
 
 const tab = (page: Page, name: string) => page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name });
 const chip = (page: Page, name: string) => page.getByRole('group', { name: 'Anesthesia type' }).getByRole('button', { name, exact: true });
@@ -46,8 +47,12 @@ test('T6 technique view shows population switch, four phase tabs and steps witho
   await chip(page, 'Neuraxial').click();
   await page.getByRole('radio', { name: 'Neuraxial', exact: true }).click();
   await expect(page.getByRole('radiogroup', { name: 'Population' })).toBeVisible();
-  await expect(page.getByRole('tab')).toHaveText([/^Prepare/, /^Perform/, /^Monitor/, /^Complications/]);
-  await page.getByRole('tab', { name: /^Complications/ }).click();
+  const stepButtons = page.getByRole('button', { name: /^Step \d+: / });
+  await expect(stepButtons).toHaveCount(4);
+  for (const [i, t] of ['Prepare', 'Dose', 'Monitor', 'Complications'].entries()) {
+    await expect(stepButtons.nth(i)).toHaveAttribute('aria-label', `Step ${i + 1}: ${t}`);
+  }
+  await page.getByRole('button', { name: 'Step 4: Complications' }).click();
   await expect(page.getByRole('button', { name: 'Open LAST crisis steps' })).toBeVisible();
 });
 
@@ -98,6 +103,7 @@ test('N1 adult neuraxial: regimens shown unscaled, logging a spinal updates the 
   await setPatient(page, { kg: '70', cm: '175', sex: 'Male', age: '40' });
   await openNeuraxial(page);
   await expect(page.getByText(/Reference for a 70 kg adult/)).toBeVisible();
+  await goToStep(page, 'Dose');
 
   // 0.5% bupivacaine 3 mL = 0.5 x 10 mg/mL x 3 mL = 15 mg.
   // Adult bupivacaine plain maximum for 70 kg = min(2 mg/kg x 70 = 140 mg, 175 mg absolute) = 140 mg.
@@ -136,6 +142,7 @@ test('N2 pediatric caudal: volume = mL/kg x weight from the cited regimen', asyn
 
 test('N3 block-height tracker: rising level above target shows the warning', async ({ page }) => {
   await openNeuraxial(page);
+  await goToStep(page, 'Monitor');
   await page.getByLabel('Target level').selectOption('target-cesarean');
   const picker = page.getByRole('group', { name: 'Sensory level' });
   await picker.getByRole('button', { name: 'Select T10' }).click();
@@ -153,6 +160,7 @@ test('N3 block-height tracker: rising level above target shows the warning', asy
 test('N4 no sourced maximum and over-room warnings in the log form', async ({ page }) => {
   await setPatient(page, { kg: '20', cm: '110', sex: 'Male', age: '5' });
   await openNeuraxial(page);
+  await goToStep(page, 'Dose');
 
   // Ropivacaine has no pediatric plain maximum in LOCAL_ANESTHETICS -> no sourced maximum.
   await page.getByRole('radiogroup', { name: 'Log agent' }).getByRole('radio', { name: 'Ropivacaine', exact: true }).click();
@@ -188,11 +196,13 @@ test('N6 Caudal appears only in pediatric mode', async ({ page }) => {
 test('N7 New case clears readings and logged entries', async ({ page }) => {
   await setPatient(page, { kg: '70', cm: '175', sex: 'Male', age: '40' });
   await openNeuraxial(page);
+  await goToStep(page, 'Dose');
   await page.getByRole('radiogroup', { name: 'Log agent' }).getByRole('radio', { name: 'Bupivacaine', exact: true }).click();
   await page.getByRole('radiogroup', { name: 'Log concentration percent' }).getByRole('radio', { name: /^0\.5%/ }).click();
   await keypad(page, /^Enter Volume/, '3');
   await page.getByRole('button', { name: 'Log injection' }).click();
   await expect(page.getByText('Case local anesthetic: 11% of combined maximum')).toBeVisible();
+  await goToStep(page, 'Monitor');
   await page.getByRole('group', { name: 'Sensory level' }).getByRole('button', { name: 'Select T10' }).click();
   await page.getByRole('button', { name: 'Record level' }).click();
   await expect(page.getByRole('list', { name: 'Readings' }).getByText('T10')).toBeVisible();
@@ -200,6 +210,7 @@ test('N7 New case clears readings and logged entries', async ({ page }) => {
   await page.getByRole('button', { name: /new case/i }).click();
   await setPatient(page, { kg: '70', cm: '175', sex: 'Male', age: '40' });
   await openNeuraxial(page);
+  await goToStep(page, 'Monitor');
   await expect(page.getByText('No readings yet')).toBeVisible();
   await expect(page.getByText('Case local anesthetic: 0% of combined maximum')).toBeVisible();
 });
@@ -250,6 +261,7 @@ test('A3 safety limits follow the entered age: adult view, 20 kg child, room sta
   await openNeuraxial(page);
   await page.getByRole('radiogroup', { name: 'Population' }).getByRole('radio', { name: 'Adult', exact: true }).click();
   await expect(page.getByText('Showing the Adult view; local anesthetic limits use pediatric values from the entered age.').first()).toBeVisible();
+  await goToStep(page, 'Dose');
   await page.getByRole('radiogroup', { name: 'Log agent' }).getByRole('radio', { name: 'Bupivacaine', exact: true }).click();
   await page.getByRole('radiogroup', { name: 'Log concentration percent' }).getByRole('radio', { name: /^0\.5%/ }).click();
   await keypad(page, /^Enter Volume/, '10');
@@ -268,6 +280,7 @@ test('A3a no age entered: pediatric view still uses adult limits and warns', asy
   await openNeuraxial(page);
   await page.getByRole('radiogroup', { name: 'Population' }).getByRole('radio', { name: 'Pediatric', exact: true }).click();
   await expect(page.getByText('Age not entered: local anesthetic limits use adult values. Enter age.').first()).toBeVisible();
+  await goToStep(page, 'Dose');
   // Adult lidocaine 20 kg: min(4.5 x 20 = 90, 300) = 90 mg; 90 / 5 mg/mL (0.5%) = 18 mL.
   await expect(page.getByText('Room left before combined maximum: 90 mg ≈ 18 mL at 0.5%')).toBeVisible();
 });
@@ -282,6 +295,7 @@ test('A3b 60 kg adolescent in Adult view still uses pediatric bupivacaine absolu
   await expect(
     page.getByText('Showing the Adult view; local anesthetic limits use pediatric values from the entered age.'),
   ).toHaveCount(1);
+  await goToStep(page, 'Dose');
   await page.getByRole('radiogroup', { name: 'Log agent' }).getByRole('radio', { name: 'Bupivacaine', exact: true }).click();
   await page.getByRole('radiogroup', { name: 'Log concentration percent' }).getByRole('radio', { name: /^0\.5%/ }).click();
   await expect(page.getByText('Room left before combined maximum: 100 mg ≈ 20 mL at 0.5%')).toBeVisible();
@@ -342,6 +356,7 @@ test('B2 a running technique timer keeps alerting while another view is open, wi
   await page.clock.install();
   await page.goto('/');
   await openNeuraxial(page);
+  await goToStep(page, 'Monitor');
 
   const bpTimer = page.locator('div.rounded-2xl').filter({ hasText: 'BP check reminder' });
   await bpTimer.getByRole('button', { name: '2 min', exact: true }).click();
@@ -357,6 +372,7 @@ test('B2 a running technique timer keeps alerting while another view is open, wi
 
   // Back in the view: the chosen interval survives and exactly one Timer instance is mounted.
   await page.getByRole('radio', { name: 'Neuraxial', exact: true }).click();
+  await goToStep(page, 'Monitor');
   await expect(bpTimer.getByRole('button', { name: '2 min', exact: true })).toHaveClass(/bg-cyan-500/);
   await expect(page.getByText('BP check reminder', { exact: true })).toHaveCount(1);
   await expect(page.getByRole('button', { name: 'Pause', exact: true })).toHaveCount(1);
@@ -366,6 +382,7 @@ test('B7 unticking a type stops its hidden timers so re-ticking starts at 00:00'
   await page.clock.install();
   await page.goto('/');
   await openNeuraxial(page);
+  await goToStep(page, 'Monitor');
 
   const bpTimer = page.locator('div.rounded-2xl').filter({ hasText: 'BP check reminder' });
   await bpTimer.getByRole('button', { name: '2 min', exact: true }).click();
@@ -376,6 +393,7 @@ test('B7 unticking a type stops its hidden timers so re-ticking starts at 00:00'
   await page.clock.fastForward(65_000);
   await chip(page, 'Neuraxial').click();
   await page.getByRole('radio', { name: 'Neuraxial', exact: true }).click();
+  await goToStep(page, 'Monitor');
 
   const freshTimer = page.locator('div.rounded-2xl').filter({ hasText: 'BP check reminder' });
   await expect(freshTimer.getByText('00:00', { exact: true })).toBeVisible();
@@ -428,6 +446,7 @@ test('K1 adult interscalene: cited volume, side + confirmation gate, suggested v
   // The block form has no route chooser (routes prop omitted).
   await expect(page.getByRole('radiogroup', { name: 'Injection route' })).toHaveCount(0);
 
+  await goToStep(page, 'Dose');
   const logButton = page.getByRole('button', { name: 'Log injection' });
   // Low end of 20-30 mL.
   await page.getByRole('button', { name: 'Use 20 mL (low end of the cited volume)' }).click();
@@ -436,9 +455,13 @@ test('K1 adult interscalene: cited volume, side + confirmation gate, suggested v
   await expect(logButton).toBeDisabled();
   await expect(page.getByText('Choose a side and confirm the site and side before logging.')).toBeVisible();
 
+  await goToStep(page, 'Prepare');
   await page.getByRole('radiogroup', { name: 'Side' }).getByRole('radio', { name: 'Left', exact: true }).click();
+  await goToStep(page, 'Dose');
   await expect(logButton).toBeDisabled();
+  await goToStep(page, 'Prepare');
   await page.getByRole('checkbox', { name: 'Site and side confirmed (stop before you block)' }).check();
+  await goToStep(page, 'Dose');
   await expect(logButton).toBeEnabled();
 
   await page.getByRole('radiogroup', { name: 'Log agent' }).getByRole('radio', { name: 'Bupivacaine', exact: true }).click();
@@ -446,10 +469,13 @@ test('K1 adult interscalene: cited volume, side + confirmation gate, suggested v
   await logButton.click();
 
   // 0.5% x 20 mL = 100 mg; logging clears the confirmation so a second injection needs a fresh tick.
+  await goToStep(page, 'Prepare');
   await expect(page.getByRole('checkbox', { name: 'Site and side confirmed (stop before you block)' })).not.toBeChecked();
+  await goToStep(page, 'Dose');
   await expect(logButton).toBeDisabled();
 
   await page.getByRole('radio', { name: 'Dosing', exact: true }).click();
+  await goToStep(page, 'Local anesthetics');
   await expect(page.getByText('Block: Interscalene (L)', { exact: true })).toBeVisible();
 });
 
@@ -469,6 +495,7 @@ test('K3 adult TAP is per side; Both sides doubles the planned dose past the 140
 
   await page.getByRole('radiogroup', { name: 'Side' }).getByRole('radio', { name: 'Both sides', exact: true }).click();
   await page.getByRole('checkbox', { name: 'Site and side confirmed (stop before you block)' }).check();
+  await goToStep(page, 'Dose');
   await expect(page.getByText('x2 (both sides)')).toBeVisible();
   await page.getByRole('button', { name: 'Use 20 mL (low end of the cited volume)' }).click();
   await page.getByRole('radiogroup', { name: 'Log agent' }).getByRole('radio', { name: 'Bupivacaine', exact: true }).click();
@@ -477,7 +504,9 @@ test('K3 adult TAP is per side; Both sides doubles the planned dose past the 140
   await expect(page.getByText('Planned dose exceeds the remaining combined maximum (room 140 mg).')).toBeVisible();
 
   // Left only: 20 mL = 100 mg <= 140 mg -> no warning.
+  await goToStep(page, 'Prepare');
   await page.getByRole('radiogroup', { name: 'Side' }).getByRole('radio', { name: 'Left', exact: true }).click();
+  await goToStep(page, 'Dose');
   await expect(page.getByText('Planned dose exceeds the remaining combined maximum (room 140 mg).')).toHaveCount(0);
 });
 
@@ -486,17 +515,21 @@ test('K4 penile block forbids epinephrine; lidocaine logging still works', async
   await openBlock(page);
   await chooseBlock(page, 'Truncal', 'Dorsal penile nerve');
 
+  await goToStep(page, 'Dose');
   await expect(page.getByRole('checkbox', { name: 'Contains epinephrine' })).toBeDisabled();
+  await goToStep(page, 'Prepare');
   await expect(page.getByText(/NEVER add epinephrine or vasoconstrictors/).first()).toBeVisible();
 
   await page.getByRole('radiogroup', { name: 'Side' }).getByRole('radio', { name: 'Left', exact: true }).click();
   await page.getByRole('checkbox', { name: 'Site and side confirmed (stop before you block)' }).check();
+  await goToStep(page, 'Dose');
   await page.getByRole('button', { name: 'Use 10 mL (low end of the cited volume)' }).click();
   await page.getByRole('radiogroup', { name: 'Log agent' }).getByRole('radio', { name: 'Lidocaine', exact: true }).click();
   await page.getByRole('radiogroup', { name: 'Log concentration percent' }).getByRole('radio', { name: /^0\.5%/ }).click();
   await page.getByRole('button', { name: 'Log injection' }).click();
 
   await page.getByRole('radio', { name: 'Dosing', exact: true }).click();
+  await goToStep(page, 'Local anesthetics');
   await expect(page.getByText('Block: Dorsal penile nerve (L)', { exact: true })).toBeVisible();
 });
 
@@ -504,14 +537,19 @@ test('K5 selecting another block clears the side and the confirmation', async ({
   await setPatient(page, { kg: '70', cm: '175', sex: 'Male', age: '40' });
   await openBlock(page);
   await chooseBlock(page, 'Upper limb', 'Interscalene');
+  await goToStep(page, 'Dose');
   await page.getByRole('button', { name: 'Use 20 mL (low end of the cited volume)' }).click();
+  await goToStep(page, 'Prepare');
   await page.getByRole('radiogroup', { name: 'Side' }).getByRole('radio', { name: 'Left', exact: true }).click();
   await page.getByRole('checkbox', { name: 'Site and side confirmed (stop before you block)' }).check();
+  await goToStep(page, 'Dose');
   await expect(page.getByRole('button', { name: 'Log injection' })).toBeEnabled();
 
+  await goToStep(page, 'Prepare');
   await page.getByRole('radiogroup', { name: 'Block' }).getByRole('radio', { name: 'Supraclavicular', exact: true }).click();
   await expect(page.getByRole('radiogroup', { name: 'Side' }).getByRole('radio', { name: 'Left', exact: true })).toHaveAttribute('aria-checked', 'false');
   await expect(page.getByRole('checkbox', { name: 'Site and side confirmed (stop before you block)' })).not.toBeChecked();
+  await goToStep(page, 'Dose');
   await expect(page.getByRole('button', { name: 'Log injection' })).toBeDisabled();
 });
 
@@ -519,11 +557,15 @@ test('K6 changing the block region clears the selected card, side and confirmati
   await setPatient(page, { kg: '70', cm: '175', sex: 'Male', age: '40' });
   await openBlock(page);
   await chooseBlock(page, 'Upper limb', 'Interscalene');
+  await goToStep(page, 'Dose');
   await page.getByRole('button', { name: 'Use 20 mL (low end of the cited volume)' }).click();
+  await goToStep(page, 'Prepare');
   await page.getByRole('radiogroup', { name: 'Side' }).getByRole('radio', { name: 'Left', exact: true }).click();
   await page.getByRole('checkbox', { name: 'Site and side confirmed (stop before you block)' }).check();
+  await goToStep(page, 'Dose');
   await expect(page.getByRole('button', { name: 'Log injection' })).toBeEnabled();
 
+  await goToStep(page, 'Prepare');
   await page.getByRole('radiogroup', { name: 'Block region' }).getByRole('radio', { name: 'Truncal', exact: true }).click();
   await expect(page.getByRole('region', { name: 'Interscalene' })).toHaveCount(0);
   await expect(page.getByRole('radiogroup', { name: 'Side' })).toHaveCount(0);
@@ -552,6 +594,7 @@ test('X1 the LA total is shared across neuraxial, block and dosing and the statu
   // (a) Neuraxial spinal: 0.5% bupivacaine 3 mL = 3 x 5 mg/mL = 15 mg.
   // Adult bupivacaine plain max = min(2 mg/kg x 70 = 140, 175 mg) = 140 mg; 15/140 = 0.1071 -> 11%.
   await openNeuraxial(page);
+  await goToStep(page, 'Dose');
   await page.getByRole('radiogroup', { name: 'Injection route' }).getByRole('radio', { name: 'Spinal', exact: true }).click();
   await fillLaForm(page, 'Bupivacaine', /^0\.5%/, '3');
   await page.getByRole('button', { name: 'Log injection' }).click();
@@ -562,14 +605,17 @@ test('X1 the LA total is shared across neuraxial, block and dosing and the statu
   await page.getByRole('radio', { name: 'Block', exact: true }).click();
   await chooseBlock(page, 'Upper limb', 'Interscalene');
   await expect(page.getByText('Case local anesthetic: 11% of combined maximum')).toBeVisible();
+  await goToStep(page, 'Dose');
   await page.getByRole('radiogroup', { name: 'Log agent' }).getByRole('radio', { name: 'Bupivacaine', exact: true }).click();
   await page.getByRole('radiogroup', { name: 'Log concentration percent' }).getByRole('radio', { name: /^0\.5%/ }).click();
   await expect(page.getByText('Room left before combined maximum: 125 mg ≈ 25 mL at 0.5%')).toBeVisible();
 
   // 20 mL at 0.5% = 100 mg; total = 115/140 = 0.8214 -> 82% (>= 0.7 and < 1 -> Caution).
   await page.getByRole('button', { name: 'Use 20 mL (low end of the cited volume)' }).click();
+  await goToStep(page, 'Prepare');
   await page.getByRole('radiogroup', { name: 'Side' }).getByRole('radio', { name: 'Left', exact: true }).click();
   await page.getByRole('checkbox', { name: 'Site and side confirmed (stop before you block)' }).check();
+  await goToStep(page, 'Dose');
   await page.getByRole('button', { name: 'Log injection' }).click();
   await expect(page.getByText('Case local anesthetic: 82% of combined maximum')).toBeVisible();
   await expect(page.getByText('Caution', { exact: true })).toBeVisible();
@@ -577,6 +623,7 @@ test('X1 the LA total is shared across neuraxial, block and dosing and the statu
   // (c) Dosing LA calculator: add lidocaine 0.5% 20 mL = 100 mg; adult lidocaine max = min(4.5 x 70 = 315, 300) = 300.
   // Total = 15/140 + 100/140 + 100/300 = 0.1071 + 0.7143 + 0.3333 = 1.1548 -> displayed 1.15 = 115%.
   await page.getByRole('radio', { name: 'Dosing', exact: true }).click();
+  await goToStep(page, 'Local anesthetics');
   await page.getByRole('button', { name: 'Add entry' }).click();
   await keypadOn(page, page.getByRole('button', { name: 'Enter Volume given' }).last(), '20');
   const calc = page.getByRole('region', { name: 'Local anesthetic maximum dose calculator' });
@@ -598,23 +645,30 @@ test('X2 pediatric block maxima are age-derived and do not change with the Adult
   await expect(page.getByText('Weight-band volume (Miller Table 45-11): 5 mL')).toBeVisible();
 
   // 5 mL of 0.25% = 5 x 2.5 = 12.5 mg; 12.5/40 = 0.3125 -> 31%. Room = 40 - 12.5 = 27.5 mg = 27.5/2.5 = 11 mL.
+  await goToStep(page, 'Dose');
   await page.getByRole('button', { name: 'Use 5 mL (weight-band volume)' }).click();
   await fillLaForm(page, 'Bupivacaine', /^0\.25%/, '5');
+  await goToStep(page, 'Prepare');
   await page.getByRole('radiogroup', { name: 'Side' }).getByRole('radio', { name: 'Left', exact: true }).click();
   await page.getByRole('checkbox', { name: 'Site and side confirmed (stop before you block)' }).check();
+  await goToStep(page, 'Dose');
   await page.getByRole('button', { name: 'Log injection' }).click();
   await expect(page.getByText('Case local anesthetic: 31% of combined maximum')).toBeVisible();
   await expect(page.getByText('Room left before combined maximum: 27.5 mg ≈ 11 mL at 0.25%')).toBeVisible();
 
   // Femoral at 20 kg uses its 20 kg band row = 12 mL; 12 x 2.5 = 30 mg.
   // Total = (12.5 + 30)/40 = 42.5/40 = 1.0625 -> 106% and >= 1 -> "At or over 1.0".
+  await goToStep(page, 'Prepare');
   await chooseBlock(page, 'Lower limb', 'Femoral');
   // Fix E remounts LaLogForm (key={block.id}), so agent and concentration reset to their defaults.
+  await goToStep(page, 'Dose');
   await page.getByRole('radiogroup', { name: 'Log agent' }).getByRole('radio', { name: 'Bupivacaine', exact: true }).click();
   await page.getByRole('radiogroup', { name: 'Log concentration percent' }).getByRole('radio', { name: /^0\.25%/ }).click();
   await page.getByRole('button', { name: 'Use 12 mL (weight-band volume)' }).click();
+  await goToStep(page, 'Prepare');
   await page.getByRole('radiogroup', { name: 'Side' }).getByRole('radio', { name: 'Left', exact: true }).click();
   await page.getByRole('checkbox', { name: 'Site and side confirmed (stop before you block)' }).check();
+  await goToStep(page, 'Dose');
   await page.getByRole('button', { name: 'Log injection' }).click();
   await expect(page.getByText('Case local anesthetic: 106% of combined maximum')).toBeVisible();
   await expect(page.getByText('At or over 1.0', { exact: true })).toBeVisible();
@@ -623,15 +677,19 @@ test('X2 pediatric block maxima are age-derived and do not change with the Adult
   // Pediatric lidocaine max = min(5 x 20 = 100, 200) = 100 mg -> 42.5/40 + 50/100 = 1.0625 + 0.5000 = 1.5625 -> 156%.
   // (Bug using adult max min(4.5 x 20 = 90, 300) = 90 mg would give 42.5/40 + 50/90 = 1.6181 -> 162%.)
   await fillLaForm(page, 'Lidocaine', /^0\.5%/, '10');
+  await goToStep(page, 'Prepare');
   await page.getByRole('checkbox', { name: 'Site and side confirmed (stop before you block)' }).check();
+  await goToStep(page, 'Dose');
   await page.getByRole('button', { name: 'Log injection' }).click();
   await expect(page.getByText('Case local anesthetic: 156% of combined maximum')).toBeVisible();
 
   // The displayed population changes, the safety population (age 5) does not:
   // same 156%, over-limit status, lidocaine 0.5% room = max(0, 1 - 1.5625) x 100 = 0 mg, and one banner.
+  await goToStep(page, 'Prepare');
   await page.getByRole('radiogroup', { name: 'Population' }).getByRole('radio', { name: 'Adult', exact: true }).click();
   await expect(page.getByText('Case local anesthetic: 156% of combined maximum')).toBeVisible();
   await expect(page.getByText('At or over 1.0', { exact: true })).toBeVisible();
+  await goToStep(page, 'Dose');
   await expect(page.getByText('Room left before combined maximum: 0 mg ≈ 0 mL at 0.5%')).toBeVisible();
   await expect(
     page.getByText('Showing the Adult view; local anesthetic limits use pediatric values from the entered age.'),
@@ -641,6 +699,7 @@ test('X2 pediatric block maxima are age-derived and do not change with the Adult
 test('X3 New case clears LA entries, the block selection, side and confirmation', async ({ page }) => {
   await setPatient(page, { kg: '70', cm: '175', sex: 'Male', age: '40' });
   await openNeuraxial(page);
+  await goToStep(page, 'Dose');
   await fillLaForm(page, 'Bupivacaine', /^0\.5%/, '3');
   await page.getByRole('button', { name: 'Log injection' }).click();
   await expect(page.getByText('Case local anesthetic: 11% of combined maximum')).toBeVisible();
@@ -664,6 +723,7 @@ test('X3 New case clears LA entries, the block selection, side and confirmation'
   await expect(page.getByText('Case local anesthetic: 0% of combined maximum')).toBeVisible();
 
   await page.getByRole('radio', { name: 'Dosing', exact: true }).click();
+  await goToStep(page, 'Local anesthetics');
   await expect(page.getByText('No entries. The combined fraction starts at 0.00.')).toBeVisible();
 });
 
@@ -674,6 +734,7 @@ test('X4 per-side room wording and single-value block volume ranges', async ({ p
   await chooseBlock(page, 'Truncal', 'Transversus abdominis plane (TAP)');
   await page.getByRole('radiogroup', { name: 'Side' }).getByRole('radio', { name: 'Both sides', exact: true }).click();
   await page.getByRole('checkbox', { name: 'Site and side confirmed (stop before you block)' }).check();
+  await goToStep(page, 'Dose');
   await page.getByRole('radiogroup', { name: 'Log agent' }).getByRole('radio', { name: 'Bupivacaine', exact: true }).click();
   await page.getByRole('radiogroup', { name: 'Log concentration percent' }).getByRole('radio', { name: /^0\.5%/ }).click();
   await expect(
@@ -681,6 +742,7 @@ test('X4 per-side room wording and single-value block volume ranges', async ({ p
   ).toBeVisible();
 
   // Equal bounds collapse to one value: axillary [20, 20] and penile [10, 10].
+  await goToStep(page, 'Prepare');
   await chooseBlock(page, 'Upper limb', 'Axillary');
   await expect(page.getByText('Cited volume: 20 mL')).toBeVisible();
   await chooseBlock(page, 'Truncal', 'Dorsal penile nerve');
@@ -693,6 +755,7 @@ test('E1 changing the side clears the confirmation so the user must re-confirm',
   await setPatient(page, { kg: '70', cm: '175', sex: 'Male', age: '40' });
   await openBlock(page);
   await chooseBlock(page, 'Truncal', 'Transversus abdominis plane (TAP)');
+  await goToStep(page, 'Dose');
   await page.getByRole('button', { name: 'Use 20 mL (low end of the cited volume)' }).click();
 
   const sideGroup = page.getByRole('radiogroup', { name: 'Side' });
@@ -700,29 +763,43 @@ test('E1 changing the side clears the confirmation so the user must re-confirm',
   const logButton = page.getByRole('button', { name: 'Log injection' });
 
   // Left + confirm -> enabled.
+  await goToStep(page, 'Prepare');
   await sideGroup.getByRole('radio', { name: 'Left', exact: true }).click();
   await confirmBox.check();
+  await goToStep(page, 'Dose');
   await expect(logButton).toBeEnabled();
 
   // Left -> Right must clear confirmation and disable Log.
+  await goToStep(page, 'Prepare');
   await sideGroup.getByRole('radio', { name: 'Right', exact: true }).click();
   await expect(confirmBox).not.toBeChecked();
+  await goToStep(page, 'Dose');
   await expect(logButton).toBeDisabled();
+  await goToStep(page, 'Prepare');
   await confirmBox.check();
+  await goToStep(page, 'Dose');
   await expect(logButton).toBeEnabled();
 
   // Right -> Both sides must clear confirmation and disable Log.
+  await goToStep(page, 'Prepare');
   await sideGroup.getByRole('radio', { name: 'Both sides', exact: true }).click();
   await expect(confirmBox).not.toBeChecked();
+  await goToStep(page, 'Dose');
   await expect(logButton).toBeDisabled();
+  await goToStep(page, 'Prepare');
   await confirmBox.check();
+  await goToStep(page, 'Dose');
   await expect(logButton).toBeEnabled();
 
   // Both sides -> Left must clear confirmation and disable Log.
+  await goToStep(page, 'Prepare');
   await sideGroup.getByRole('radio', { name: 'Left', exact: true }).click();
   await expect(confirmBox).not.toBeChecked();
+  await goToStep(page, 'Dose');
   await expect(logButton).toBeDisabled();
+  await goToStep(page, 'Prepare');
   await confirmBox.check();
+  await goToStep(page, 'Dose');
   await expect(logButton).toBeEnabled();
 });
 
@@ -735,6 +812,7 @@ test('E2 bilateral block logs doubled volume, exact mg, and combined case total'
   await chooseBlock(page, 'Truncal', 'Transversus abdominis plane (TAP)');
   await page.getByRole('radiogroup', { name: 'Side' }).getByRole('radio', { name: 'Both sides', exact: true }).click();
   await page.getByRole('checkbox', { name: 'Site and side confirmed (stop before you block)' }).check();
+  await goToStep(page, 'Dose');
   await page.getByRole('button', { name: 'Use 20 mL (low end of the cited volume)' }).click();
   await page.getByRole('radiogroup', { name: 'Log agent' }).getByRole('radio', { name: 'Bupivacaine', exact: true }).click();
   await page.getByRole('radiogroup', { name: 'Log concentration percent' }).getByRole('radio', { name: /^0\.5%/ }).click();
@@ -744,6 +822,7 @@ test('E2 bilateral block logs doubled volume, exact mg, and combined case total'
   await expect(page.getByText('At or over 1.0', { exact: true })).toBeVisible();
 
   await page.getByRole('radio', { name: 'Dosing', exact: true }).click();
+  await goToStep(page, 'Local anesthetics');
   const calc = page.getByRole('region', { name: 'Local anesthetic maximum dose calculator' });
   await expect(calc.getByText('Block: Transversus abdominis plane (TAP) (bilateral)', { exact: true })).toBeVisible();
   await expect(calc.getByRole('button', { name: 'Enter Volume given' })).toContainText('40.0');
@@ -755,6 +834,7 @@ test('E3 case LA summary is visible on the Block view even before any block is s
   // 70 kg adult age 40: spinal 0.5% bupivacaine 3 mL = 15 mg; max 140 mg -> 15/140 = 11%.
   await setPatient(page, { kg: '70', cm: '175', sex: 'Male', age: '40' });
   await openNeuraxial(page);
+  await goToStep(page, 'Dose');
   await page.getByRole('radiogroup', { name: 'Injection route' }).getByRole('radio', { name: 'Spinal', exact: true }).click();
   await fillLaForm(page, 'Bupivacaine', /^0\.5%/, '3');
   await page.getByRole('button', { name: 'Log injection' }).click();
@@ -778,11 +858,14 @@ test('E4a switching blocks resets LaLogForm volume so values do not carry across
   await setPatient(page, { kg: '70', cm: '175', sex: 'Male', age: '40' });
   await openBlock(page);
   await chooseBlock(page, 'Upper limb', 'Interscalene');
+  await goToStep(page, 'Dose');
   await keypad(page, /^Enter Volume$/, '20');
   await expect(page.getByRole('button', { name: 'Enter Volume' })).toContainText('20.0');
 
   // Switch to another block: LaLogForm remounts (key={block.id}) and clears the volume field.
+  await goToStep(page, 'Prepare');
   await chooseBlock(page, 'Truncal', 'Dorsal penile nerve');
+  await goToStep(page, 'Dose');
   await expect(page.getByRole('button', { name: 'Enter Volume' })).not.toContainText('20.0');
   await expect(page.getByRole('button', { name: 'Log injection' })).toBeDisabled();
 });
@@ -794,6 +877,7 @@ test('E4b entering a volume above the age-derived block volume ceiling shows a v
   await setPatient(page, { kg: '50', cm: '140', sex: 'Male', age: '10' });
   await openBlock(page);
   await chooseBlock(page, 'Lower limb', 'Popliteal sciatic');
+  await goToStep(page, 'Dose');
   await fillLaForm(page, 'Bupivacaine', /^0\.25%/, '20');
   await expect(page.getByText('Above the cited volume for this block (10 mL).')).toBeVisible();
 });
@@ -811,6 +895,7 @@ test('S1 adult 70 kg propofol sedation shows exact hand-computed mL/h and update
   // Switching to 5 mg/mL (0.5%): mL/h = 105 / 5 = 21.0 mL/h.
   await setPatient(page, { kg: '70', cm: '175', sex: 'Male', age: '40' });
   await openSedation(page);
+  await goToStep(page, 'Dose');
 
   const card = page.getByRole('region', { name: 'Propofol sedation infusion' });
   await expect(card.getByText('10.5', { exact: true })).toBeVisible();
@@ -825,6 +910,7 @@ test('S2 pediatric 20 kg sedation shows sourced ketamine infusion with hand-comp
   // mg/h = 0.05 x 20 = 1.0 mg/h; mL/h = 1.0 / 10 = 0.10 mL/h.
   await setPatient(page, { kg: '20', cm: '110', sex: 'Male', age: '5' });
   await openSedation(page);
+  await goToStep(page, 'Dose');
 
   const card = page.getByRole('region', { name: 'Ketamine sedation infusion' });
   await expect(card.getByText('0.10', { exact: true })).toBeVisible();
@@ -842,6 +928,7 @@ test('S3 selecting Deep sedation depth shows ASA depth description and capnograp
 
 test('S4 missing weight shows Enter actual weight instead of 0 or NaN', async ({ page }) => {
   await openSedation(page);
+  await goToStep(page, 'Dose');
   const card = page.getByRole('region', { name: 'Propofol sedation infusion' });
   await expect(card.getByText('Enter actual weight', { exact: true })).toBeVisible();
   await expect(card.getByText('mL/h', { exact: true })).toHaveCount(0);
@@ -852,6 +939,7 @@ test('S5 changing propofol rate stepper updates pump mL/h proportionally', async
   // Doubling rate to 50 mcg/kg/min: mg/h = (50 x 70 x 60) / 1000 = 210.0 mg/h; mL/h = 210 / 10 = 21.0 mL/h.
   await setPatient(page, { kg: '70', cm: '175', sex: 'Male', age: '40' });
   await openSedation(page);
+  await goToStep(page, 'Dose');
 
   const card = page.getByRole('region', { name: 'Propofol sedation infusion' });
   await expect(card.getByText('10.5', { exact: true })).toBeVisible();
@@ -871,6 +959,7 @@ test('V1 adult 70 kg propofol maintenance default 6 mg/kg/h at 10 mg/mL = 42 mL/
   // 6 mg/kg/h x 70 kg = 420 mg/h; 420 mg/h / 10 mg/mL = 42 mL/h.
   await setPatient(page, { kg: '70', cm: '175', sex: 'Male', age: '40' });
   await openTiva(page);
+  await goToStep(page, 'Dose');
 
   const card = page.getByRole('region', { name: 'Propofol TIVA infusion' });
   await expect(card.getByText('42.0', { exact: true })).toBeVisible();
@@ -886,6 +975,7 @@ test('V2 pediatric 20 kg age 5 propofol maintenance default 4 mg/kg/h at 10 mg/m
   // 4 mg/kg/h x 20 kg = 80 mg/h; 80 mg/h / 10 mg/mL = 8.0 mL/h. Default is now the cited low end.
   await setPatient(page, { kg: '20', cm: '110', sex: 'Male', age: '5' });
   await openTiva(page);
+  await goToStep(page, 'Dose');
 
   const card = page.getByRole('region', { name: 'Propofol TIVA infusion' });
   await expect(card.getByText('8.0', { exact: true })).toBeVisible();
@@ -906,6 +996,7 @@ test('V3 the manual-infusion notice replaces TCI models', async ({ page }) => {
 
 test('V4 missing weight shows Enter actual weight instead of 0 or NaN', async ({ page }) => {
   await openTiva(page);
+  await goToStep(page, 'Dose');
   const card = page.getByRole('region', { name: 'Propofol TIVA infusion' });
   await expect(card.getByText('Enter actual weight', { exact: true })).toBeVisible();
   await expect(card.getByText('mL/h', { exact: true })).toHaveCount(0);
@@ -916,6 +1007,7 @@ test('V5 changing propofol rate stepper updates pump mL/h proportionally', async
   // One +1 step to 7 mg/kg/h: 7 x 70 = 490 mg/h; 490 / 10 = 49.0 mL/h.
   await setPatient(page, { kg: '70', cm: '175', sex: 'Male', age: '40' });
   await openTiva(page);
+  await goToStep(page, 'Dose');
 
   const card = page.getByRole('region', { name: 'Propofol TIVA infusion' });
   await expect(card.getByText('42.0', { exact: true })).toBeVisible();
@@ -927,6 +1019,7 @@ test('V6 age 2 propofol maintenance shows the red under-3-years warning but stil
   // 10 kg age 2: 4 mg/kg/h x 10 kg = 40 mg/h; 40 / 10 mg/mL = 4.0 mL/h.
   await setPatient(page, { kg: '10', cm: '85', sex: 'Male', age: '2' });
   await openTiva(page);
+  await goToStep(page, 'Dose');
 
   await expect(page.getByText('Propofol maintenance not recommended under 3 years', { exact: true })).toBeVisible();
   const card = page.getByRole('region', { name: 'Propofol TIVA infusion' });
@@ -955,6 +1048,7 @@ test('G2 two-decimal volume precision is preserved in LaLogForm display, keypad,
   await openBlock(page);
   await chooseBlock(page, 'Truncal', 'Dorsal penile nerve');
 
+  await goToStep(page, 'Dose');
   const volumeBtn = page.getByRole('button', { name: 'Enter Volume' });
   await page.getByRole('button', { name: 'Use 0.35 mL (low end of the cited volume)' }).click();
   await expect(volumeBtn).toContainText('0.35');
@@ -963,8 +1057,10 @@ test('G2 two-decimal volume precision is preserved in LaLogForm display, keypad,
   await keypad(page, /^Enter Volume$/, '0.35');
   await expect(volumeBtn).toContainText('0.35');
 
+  await goToStep(page, 'Prepare');
   await page.getByRole('radiogroup', { name: 'Side' }).getByRole('radio', { name: 'Left', exact: true }).click();
   await page.getByRole('checkbox', { name: 'Site and side confirmed (stop before you block)' }).check();
+  await goToStep(page, 'Dose');
   await page.getByRole('radiogroup', { name: 'Log agent' }).getByRole('radio', { name: 'Lidocaine', exact: true }).click();
   await page.getByRole('radiogroup', { name: 'Log concentration percent' }).getByRole('radio', { name: /^0\.5%/ }).click();
   await page.getByRole('button', { name: 'Log injection' }).click();
@@ -979,6 +1075,7 @@ test('G3 logging an entry with no sourced maximum hides room calculation and ove
   await chooseBlock(page, 'Upper limb', 'Interscalene');
   await page.getByRole('radiogroup', { name: 'Side' }).getByRole('radio', { name: 'Left', exact: true }).click();
   await page.getByRole('checkbox', { name: 'Site and side confirmed (stop before you block)' }).check();
+  await goToStep(page, 'Dose');
   await page.getByRole('radiogroup', { name: 'Log agent' }).getByRole('radio', { name: 'Lidocaine', exact: true }).click();
   await page.getByRole('radiogroup', { name: 'Log concentration percent' }).getByRole('radio', { name: /^1%/ }).click();
   await page.getByRole('checkbox', { name: 'Contains epinephrine' }).check();
@@ -1017,6 +1114,37 @@ test('G4 Sedation and TIVA show infusion-specific population mismatch banner whe
   ).toHaveCount(1);
   await expect(page.getByText(/local anesthetic limits/)).toHaveCount(0);
 });
+
+// ---- Task 5: technique steps shell ----
+
+test('R1 technique views are four steps and the old phase tabs are gone', async ({ page }) => {
+  await setPatient(page, { kg: '70', cm: '175', sex: 'Male', age: '40' });
+  await chip(page, 'Sedation/MAC').click();
+  await page.getByRole('radio', { name: 'Sedation', exact: true }).click();
+  await expect(page.getByRole('tab')).toHaveCount(0);
+  for (const t of ['Prepare', 'Dose', 'Monitor', 'Complications']) await expect(page.getByRole('button', { name: new RegExp(`^Step \\d: ${t}$`) })).toBeVisible();
+});
+
+test('R2 the Sedation depth picker is on Prepare and the infusion cards are on Dose', async ({ page }) => {
+  await setPatient(page, { kg: '70', cm: '175', sex: 'Male', age: '40' });
+  await chip(page, 'Sedation/MAC').click();
+  await page.getByRole('radio', { name: 'Sedation', exact: true }).click();
+  await expect(page.getByRole('radiogroup', { name: 'Target depth' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Propofol sedation infusion' })).toHaveCount(0);
+  await goToStep(page, 'Dose');
+  await expect(page.getByRole('region', { name: 'Propofol sedation infusion' })).toBeVisible();
+  await expect(page.getByRole('radiogroup', { name: 'Target depth' })).toHaveCount(0);
+});
+
+test('R3 the under-3-years TIVA warning shows on both Prepare and Dose', async ({ page }) => {
+  await setPatient(page, { kg: '10', cm: '85', sex: 'Male', age: '2' });
+  await chip(page, 'TIVA').click();
+  await page.getByRole('radio', { name: 'TIVA', exact: true }).click();
+  await expect(page.getByText('Propofol maintenance not recommended under 3 years', { exact: true })).toBeVisible();
+  await goToStep(page, 'Dose');
+  await expect(page.getByText('Propofol maintenance not recommended under 3 years', { exact: true })).toBeVisible();
+});
+
 
 
 

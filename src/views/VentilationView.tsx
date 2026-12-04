@@ -36,7 +36,7 @@ const IE_OPTIONS: { label: string; i: number; e: number }[] = [
 const Accordion: React.FC<{ title: string; items: ReferenceItem[] }> = ({ title, items }) => {
   const [open, setOpen] = useState(false);
   return (
-    <section className="rounded-2xl border border-slate-800 bg-slate-900">
+    <section className="rounded-2xl border border-clinical-border bg-clinical-card">
       <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex min-h-[48px] w-full items-center justify-between px-3 text-sm font-bold text-slate-200">
         {title}
         {open ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
@@ -146,7 +146,7 @@ export const VentilationView: React.FC = () => {
             role="tab"
             aria-selected={s.id === scenario.id}
             onClick={() => setVent({ scenarioId: s.id, mlPerKgPbw: s.tidalVolumeMlPerKgPbw?.target ?? null })}
-            className={`min-h-[48px] shrink-0 rounded-xl border px-3 text-xs font-bold ${s.id === scenario.id ? 'border-cyan-400 bg-cyan-500 text-black' : 'border-slate-800 bg-slate-900 text-slate-300'}`}
+            className={`min-h-[48px] shrink-0 rounded-xl border px-3 text-xs font-bold ${s.id === scenario.id ? 'border-cyan-400 bg-cyan-500 text-black' : 'border-clinical-border bg-clinical-card text-slate-300'}`}
           >
             {s.name}
           </button>
