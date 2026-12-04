@@ -47,8 +47,12 @@ test('T6 technique view shows population switch, four phase tabs and steps witho
   await chip(page, 'Neuraxial').click();
   await page.getByRole('radio', { name: 'Neuraxial', exact: true }).click();
   await expect(page.getByRole('radiogroup', { name: 'Population' })).toBeVisible();
-  await expect(page.getByRole('tab')).toHaveText([/^Prepare/, /^Perform/, /^Monitor/, /^Complications/]);
-  await page.getByRole('tab', { name: /^Complications/ }).click();
+  const stepButtons = page.getByRole('button', { name: /^Step \d+: / });
+  await expect(stepButtons).toHaveCount(4);
+  for (const [i, t] of ['Prepare', 'Dose', 'Monitor', 'Complications'].entries()) {
+    await expect(stepButtons.nth(i)).toHaveAttribute('aria-label', `Step ${i + 1}: ${t}`);
+  }
+  await page.getByRole('button', { name: 'Step 4: Complications' }).click();
   await expect(page.getByRole('button', { name: 'Open LAST crisis steps' })).toBeVisible();
 });
 
@@ -343,6 +347,7 @@ test('B2 a running technique timer keeps alerting while another view is open, wi
   await page.clock.install();
   await page.goto('/');
   await openNeuraxial(page);
+  await goToStep(page, 'Monitor');
 
   const bpTimer = page.locator('div.rounded-2xl').filter({ hasText: 'BP check reminder' });
   await bpTimer.getByRole('button', { name: '2 min', exact: true }).click();
@@ -358,6 +363,7 @@ test('B2 a running technique timer keeps alerting while another view is open, wi
 
   // Back in the view: the chosen interval survives and exactly one Timer instance is mounted.
   await page.getByRole('radio', { name: 'Neuraxial', exact: true }).click();
+  await goToStep(page, 'Monitor');
   await expect(bpTimer.getByRole('button', { name: '2 min', exact: true })).toHaveClass(/bg-cyan-500/);
   await expect(page.getByText('BP check reminder', { exact: true })).toHaveCount(1);
   await expect(page.getByRole('button', { name: 'Pause', exact: true })).toHaveCount(1);
@@ -367,6 +373,7 @@ test('B7 unticking a type stops its hidden timers so re-ticking starts at 00:00'
   await page.clock.install();
   await page.goto('/');
   await openNeuraxial(page);
+  await goToStep(page, 'Monitor');
 
   const bpTimer = page.locator('div.rounded-2xl').filter({ hasText: 'BP check reminder' });
   await bpTimer.getByRole('button', { name: '2 min', exact: true }).click();
@@ -377,6 +384,7 @@ test('B7 unticking a type stops its hidden timers so re-ticking starts at 00:00'
   await page.clock.fastForward(65_000);
   await chip(page, 'Neuraxial').click();
   await page.getByRole('radio', { name: 'Neuraxial', exact: true }).click();
+  await goToStep(page, 'Monitor');
 
   const freshTimer = page.locator('div.rounded-2xl').filter({ hasText: 'BP check reminder' });
   await expect(freshTimer.getByText('00:00', { exact: true })).toBeVisible();
@@ -817,6 +825,7 @@ test('S1 adult 70 kg propofol sedation shows exact hand-computed mL/h and update
   // Switching to 5 mg/mL (0.5%): mL/h = 105 / 5 = 21.0 mL/h.
   await setPatient(page, { kg: '70', cm: '175', sex: 'Male', age: '40' });
   await openSedation(page);
+  await goToStep(page, 'Dose');
 
   const card = page.getByRole('region', { name: 'Propofol sedation infusion' });
   await expect(card.getByText('10.5', { exact: true })).toBeVisible();
@@ -831,6 +840,7 @@ test('S2 pediatric 20 kg sedation shows sourced ketamine infusion with hand-comp
   // mg/h = 0.05 x 20 = 1.0 mg/h; mL/h = 1.0 / 10 = 0.10 mL/h.
   await setPatient(page, { kg: '20', cm: '110', sex: 'Male', age: '5' });
   await openSedation(page);
+  await goToStep(page, 'Dose');
 
   const card = page.getByRole('region', { name: 'Ketamine sedation infusion' });
   await expect(card.getByText('0.10', { exact: true })).toBeVisible();
@@ -848,6 +858,7 @@ test('S3 selecting Deep sedation depth shows ASA depth description and capnograp
 
 test('S4 missing weight shows Enter actual weight instead of 0 or NaN', async ({ page }) => {
   await openSedation(page);
+  await goToStep(page, 'Dose');
   const card = page.getByRole('region', { name: 'Propofol sedation infusion' });
   await expect(card.getByText('Enter actual weight', { exact: true })).toBeVisible();
   await expect(card.getByText('mL/h', { exact: true })).toHaveCount(0);
@@ -858,6 +869,7 @@ test('S5 changing propofol rate stepper updates pump mL/h proportionally', async
   // Doubling rate to 50 mcg/kg/min: mg/h = (50 x 70 x 60) / 1000 = 210.0 mg/h; mL/h = 210 / 10 = 21.0 mL/h.
   await setPatient(page, { kg: '70', cm: '175', sex: 'Male', age: '40' });
   await openSedation(page);
+  await goToStep(page, 'Dose');
 
   const card = page.getByRole('region', { name: 'Propofol sedation infusion' });
   await expect(card.getByText('10.5', { exact: true })).toBeVisible();
@@ -877,6 +889,7 @@ test('V1 adult 70 kg propofol maintenance default 6 mg/kg/h at 10 mg/mL = 42 mL/
   // 6 mg/kg/h x 70 kg = 420 mg/h; 420 mg/h / 10 mg/mL = 42 mL/h.
   await setPatient(page, { kg: '70', cm: '175', sex: 'Male', age: '40' });
   await openTiva(page);
+  await goToStep(page, 'Dose');
 
   const card = page.getByRole('region', { name: 'Propofol TIVA infusion' });
   await expect(card.getByText('42.0', { exact: true })).toBeVisible();
@@ -892,6 +905,7 @@ test('V2 pediatric 20 kg age 5 propofol maintenance default 4 mg/kg/h at 10 mg/m
   // 4 mg/kg/h x 20 kg = 80 mg/h; 80 mg/h / 10 mg/mL = 8.0 mL/h. Default is now the cited low end.
   await setPatient(page, { kg: '20', cm: '110', sex: 'Male', age: '5' });
   await openTiva(page);
+  await goToStep(page, 'Dose');
 
   const card = page.getByRole('region', { name: 'Propofol TIVA infusion' });
   await expect(card.getByText('8.0', { exact: true })).toBeVisible();
@@ -912,6 +926,7 @@ test('V3 the manual-infusion notice replaces TCI models', async ({ page }) => {
 
 test('V4 missing weight shows Enter actual weight instead of 0 or NaN', async ({ page }) => {
   await openTiva(page);
+  await goToStep(page, 'Dose');
   const card = page.getByRole('region', { name: 'Propofol TIVA infusion' });
   await expect(card.getByText('Enter actual weight', { exact: true })).toBeVisible();
   await expect(card.getByText('mL/h', { exact: true })).toHaveCount(0);
@@ -922,6 +937,7 @@ test('V5 changing propofol rate stepper updates pump mL/h proportionally', async
   // One +1 step to 7 mg/kg/h: 7 x 70 = 490 mg/h; 490 / 10 = 49.0 mL/h.
   await setPatient(page, { kg: '70', cm: '175', sex: 'Male', age: '40' });
   await openTiva(page);
+  await goToStep(page, 'Dose');
 
   const card = page.getByRole('region', { name: 'Propofol TIVA infusion' });
   await expect(card.getByText('42.0', { exact: true })).toBeVisible();
@@ -933,6 +949,7 @@ test('V6 age 2 propofol maintenance shows the red under-3-years warning but stil
   // 10 kg age 2: 4 mg/kg/h x 10 kg = 40 mg/h; 40 / 10 mg/mL = 4.0 mL/h.
   await setPatient(page, { kg: '10', cm: '85', sex: 'Male', age: '2' });
   await openTiva(page);
+  await goToStep(page, 'Dose');
 
   await expect(page.getByText('Propofol maintenance not recommended under 3 years', { exact: true })).toBeVisible();
   const card = page.getByRole('region', { name: 'Propofol TIVA infusion' });
@@ -1023,6 +1040,37 @@ test('G4 Sedation and TIVA show infusion-specific population mismatch banner whe
   ).toHaveCount(1);
   await expect(page.getByText(/local anesthetic limits/)).toHaveCount(0);
 });
+
+// ---- Task 5: technique steps shell ----
+
+test('R1 technique views are four steps and the old phase tabs are gone', async ({ page }) => {
+  await setPatient(page, { kg: '70', cm: '175', sex: 'Male', age: '40' });
+  await chip(page, 'Sedation/MAC').click();
+  await page.getByRole('radio', { name: 'Sedation', exact: true }).click();
+  await expect(page.getByRole('tab')).toHaveCount(0);
+  for (const t of ['Prepare', 'Dose', 'Monitor', 'Complications']) await expect(page.getByRole('button', { name: new RegExp(`^Step \\d: ${t}$`) })).toBeVisible();
+});
+
+test('R2 the Sedation depth picker is on Prepare and the infusion cards are on Dose', async ({ page }) => {
+  await setPatient(page, { kg: '70', cm: '175', sex: 'Male', age: '40' });
+  await chip(page, 'Sedation/MAC').click();
+  await page.getByRole('radio', { name: 'Sedation', exact: true }).click();
+  await expect(page.getByRole('radiogroup', { name: 'Target depth' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Propofol sedation infusion' })).toHaveCount(0);
+  await goToStep(page, 'Dose');
+  await expect(page.getByRole('region', { name: 'Propofol sedation infusion' })).toBeVisible();
+  await expect(page.getByRole('radiogroup', { name: 'Target depth' })).toHaveCount(0);
+});
+
+test('R3 the under-3-years TIVA warning shows on both Prepare and Dose', async ({ page }) => {
+  await setPatient(page, { kg: '10', cm: '85', sex: 'Male', age: '2' });
+  await chip(page, 'TIVA').click();
+  await page.getByRole('radio', { name: 'TIVA', exact: true }).click();
+  await expect(page.getByText('Propofol maintenance not recommended under 3 years', { exact: true })).toBeVisible();
+  await goToStep(page, 'Dose');
+  await expect(page.getByText('Propofol maintenance not recommended under 3 years', { exact: true })).toBeVisible();
+});
+
 
 
 
