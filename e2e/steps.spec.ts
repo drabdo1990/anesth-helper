@@ -211,3 +211,25 @@ test('BS6 Neuraxial: Volume entered on Dose survives switching to Monitor and ba
   await expect(page.getByRole('button', { name: 'Enter Volume' })).toContainText('7');
 });
 
+
+test('BS7 progress segments are at least 8 px apart', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 320, height: 640 } });
+  const page = await ctx.newPage();
+  await page.goto('/');
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Intra-op' }).click();
+  await page.getByRole('radio', { name: 'Dosing' }).click();
+  await keypad(page, /^Age/, '40');
+  const boxes = await page.getByRole('list', { name: 'Dosing steps' }).getByRole('button', { name: /^Step \d+:/ }).evaluateAll((els) =>
+    els.map((e) => {
+      const r = e.getBoundingClientRect();
+      return { left: r.left, right: r.right, w: r.width, h: r.height };
+    }),
+  );
+  expect(boxes.length).toBeGreaterThan(1);
+  for (const b of boxes) {
+    expect(b.w).toBeGreaterThanOrEqual(48);
+    expect(b.h).toBeGreaterThanOrEqual(48);
+  }
+  for (let i = 1; i < boxes.length; i++) expect(boxes[i].left - boxes[i - 1].right).toBeGreaterThanOrEqual(8);
+  await ctx.close();
+});

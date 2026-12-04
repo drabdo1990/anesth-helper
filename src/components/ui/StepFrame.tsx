@@ -73,7 +73,7 @@ export const StepFrame: React.FC<StepFrameProps> = ({ eyebrow, steps, current, o
           </div>
         </div>
 
-        <div role="list" className="flex gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label={`${eyebrow} steps`}>
+        <div role="list" className="flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label={`${eyebrow} steps`}>
           {steps.map((s, i) => (
             <div key={s.id} role="listitem" className="min-w-[48px] flex-1">
               <button
