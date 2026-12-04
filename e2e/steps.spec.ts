@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { goToStep } from './_steps';
-import { chooseBlock, openBlock, openNeuraxial, setPatient } from './_helpers';
+import { chooseBlock, keypad, openBlock, openNeuraxial, setPatient } from './_helpers';
 
 const openPreop = async (page: import('@playwright/test').Page) => {
   await page.goto('/');
@@ -114,7 +114,7 @@ test('D5 New case returns Dosing to Pre-induction', async ({ page }) => {
 
 // ---- Task 6: Neuraxial and Block as guided steps ----
 
-test('B1 Block: Dose without a block shows a prompt that jumps back to Prepare and logging is unavailable', async ({ page }) => {
+test('BS1 Block: Dose without a block shows a prompt that jumps back to Prepare and logging is unavailable', async ({ page }) => {
   await page.goto('/');
   await setPatient(page, { kg: '70', cm: '175', sex: 'Male', age: '40' });
   await openBlock(page);
@@ -125,7 +125,7 @@ test('B1 Block: Dose without a block shows a prompt that jumps back to Prepare a
   await expect(page.getByRole('heading', { name: 'Prepare', level: 2 })).toBeVisible();
 });
 
-test('B2 Block: side, confirmation and block survive Prepare to Dose and back', async ({ page }) => {
+test('BS2 Block: side, confirmation and block survive Prepare to Dose and back', async ({ page }) => {
   await page.goto('/');
   await setPatient(page, { kg: '70', cm: '175', sex: 'Male', age: '40' });
   await openBlock(page);
@@ -138,7 +138,7 @@ test('B2 Block: side, confirmation and block survive Prepare to Dose and back', 
   await expect(page.getByRole('checkbox', { name: 'Site and side confirmed (stop before you block)' })).toBeChecked();
 });
 
-test('B3 the case local anesthetic total is visible on all four Block steps', async ({ page }) => {
+test('BS3 the case local anesthetic total is visible on all four Block steps', async ({ page }) => {
   await page.goto('/');
   await setPatient(page, { kg: '70', cm: '175', sex: 'Male', age: '40' });
   await openBlock(page);
@@ -148,7 +148,7 @@ test('B3 the case local anesthetic total is visible on all four Block steps', as
   }
 });
 
-test('B4 Neuraxial: regimens on Prepare, log form on Dose, block-height tracker on Monitor', async ({ page }) => {
+test('BS4 Neuraxial: regimens on Prepare, log form on Dose, block-height tracker on Monitor', async ({ page }) => {
   await page.goto('/');
   await setPatient(page, { kg: '70', cm: '175', sex: 'Male', age: '40' });
   await openNeuraxial(page);
@@ -187,5 +187,27 @@ test('T1 a running technique timer keeps alerting after switching to another ste
   await goToStep(page, 'Dose');
   await page.clock.fastForward(120_000);
   await expect.poll(() => page.evaluate(() => (window as unknown as { __oscStarts?: number }).__oscStarts)).toBe(2);
+});
+
+test('BS5 Block: Dose header shows side not chosen without bilateral when no side is picked', async ({ page }) => {
+  await page.goto('/');
+  await setPatient(page, { kg: '70', cm: '175', sex: 'Male', age: '40' });
+  await openBlock(page);
+  await chooseBlock(page, 'Upper limb', 'Interscalene');
+  await goToStep(page, 'Dose');
+  await expect(page.getByText('Interscalene · side not chosen', { exact: false }).first()).toBeVisible();
+  expect(await page.locator('body').innerText()).not.toMatch(/bilateral/i);
+});
+
+test('BS6 Neuraxial: Volume entered on Dose survives switching to Monitor and back', async ({ page }) => {
+  await page.goto('/');
+  await setPatient(page, { kg: '70', cm: '175', sex: 'Male', age: '40' });
+  await openNeuraxial(page);
+  await goToStep(page, 'Dose');
+  await keypad(page, /^Enter Volume$/, '7');
+  await expect(page.getByRole('button', { name: 'Enter Volume' })).toContainText('7');
+  await goToStep(page, 'Monitor');
+  await goToStep(page, 'Dose');
+  await expect(page.getByRole('button', { name: 'Enter Volume' })).toContainText('7');
 });
 
