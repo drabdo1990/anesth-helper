@@ -89,8 +89,9 @@ test('D4 320 px: every Dosing progress segment is at least 48x48, no page horizo
   }
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
+  const next = page.getByRole('button', { name: /›$/ });
+  for (let i = 0; i < 8; i++) await next.click();
   const last = segments.last();
-  await last.click();
   await expect(last).toHaveAttribute('aria-current', 'step');
   const lastBox = await last.boundingBox();
   expect(lastBox).not.toBeNull();
