@@ -879,7 +879,10 @@ In `BlockPanel`: `const { goTo } = useStepNav();` Wrap the region `SegmentedCont
 <StepSection id="dose">
   {block ? (
     <>
-      <p className="text-sm font-semibold text-slate-200">{entryLabel}{side === null ? ' · side not chosen' : confirmed ? ' · confirmed' : ' · not confirmed'}</p>
+      {/* Do not reuse entryLabel here: with no side chosen it reads "(bilateral)", which is misleading next to a side prompt. */}
+      <p className="text-sm font-semibold text-slate-200">
+        {block.name}{side === 'left' ? ' · Left' : side === 'right' ? ' · Right' : side === 'both' ? ' · Both sides' : ' · side not chosen'}{side !== null ? (confirmed ? ' · confirmed' : ' · not confirmed') : ''}
+      </p>
       <LaLogForm key={block.id} /* all existing props unchanged */ />
     </>
   ) : (
