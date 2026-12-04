@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { goToStep } from './_steps';
 
 /**
  * Pediatric dose audit. Each row is [indication, default dose per kg, absolute single-dose cap, unit of the
@@ -37,6 +38,36 @@ const ROWS: Row[] = [
   { name: 'ondansetron', indication: 'Pediatric PONV prophylaxis IV (over 2–5 min)', perKg: 0.1, cap: 4, unit: 'mg' },
   { name: 'dexamethasone', indication: 'Pediatric PONV prophylaxis IV (after induction)', perKg: 0.15, cap: 8, unit: 'mg' },
 ];
+
+const STEP_FOR_ROW: Record<string, string> = {
+  'midazolam IV': 'Pre-induction',
+  'midazolam PO': 'Pre-induction',
+  'atropine': 'Pre-induction',
+  'propofol infant': 'Induction / Sedation',
+  'propofol child': 'Induction / Sedation',
+  'propofol adolescent': 'Induction / Sedation',
+  'etomidate': 'Induction / Sedation',
+  'ketamine IV': 'Induction / Sedation',
+  'ketamine IM': 'Induction / Sedation',
+  'fentanyl': 'Opioids / Analgesia',
+  'morphine': 'Opioids / Analgesia',
+  'acetaminophen': 'Opioids / Analgesia',
+  'ketorolac': 'Opioids / Analgesia',
+  'rocuronium routine': 'Neuromuscular blockers',
+  'rocuronium RSI': 'Neuromuscular blockers',
+  'succinylcholine infant': 'Neuromuscular blockers',
+  'succinylcholine child': 'Neuromuscular blockers',
+  'succinylcholine IM': 'Neuromuscular blockers',
+  'sugammadex moderate': 'Reversal',
+  'sugammadex deep': 'Reversal',
+  'neostigmine': 'Reversal',
+  'glycopyrrolate reversal': 'Reversal',
+  'phenylephrine': 'Pressors / Inotropes / Antihypertensives',
+  'epinephrine arrest': 'Pressors / Inotropes / Antihypertensives',
+  'epinephrine anaphylaxis IM': 'Pressors / Inotropes / Antihypertensives',
+  'ondansetron': 'PONV / Postoperative',
+  'dexamethasone': 'PONV / Postoperative',
+};
 
 const keypad = async (page: Page, open: RegExp, digits: string) => {
   await page.getByRole('button', { name: open }).first().click();
@@ -93,7 +124,13 @@ for (const patient of [
     test.setTimeout(120_000);
     await openPediatricDosing(page, String(patient.kg), patient.cm, patient.age);
     const problems: string[] = [];
+    let currentStep = 'Pre-induction';
     for (const row of ROWS) {
+      const step = STEP_FOR_ROW[row.name];
+      if (step !== currentStep) {
+        await goToStep(page, step);
+        currentStep = step;
+      }
       const got = await selectAndReadTotal(page, row.indication);
       if (!got.found) {
         problems.push(`${row.name}: dose option not found ("${row.indication}")`);
@@ -117,6 +154,7 @@ test('P2 pediatric propofol card auto-matches the age bracket (infant, child, ad
   // propofol brackets from the data: infant < 2 y, child 2-12 y, adolescent 12-18 y
   for (const [age, kg, label] of [['1', '10', 'Infant (< 2 yr)'], ['6', '20', 'Child (2–12 yr)'], ['15', '55', 'Adolescent (12–18 yr)']] as const) {
     await openPediatricDosing(page, kg, '120', age);
+    await goToStep(page, 'Induction / Sedation');
     const selected = await page.evaluate(() => {
       const first = [...document.querySelectorAll<HTMLElement>('main [role=radio]')].find((r) => /Pediatric induction IV, /.test(r.textContent ?? ''));
       let c: HTMLElement | null = first ?? null;
@@ -129,13 +167,17 @@ test('P2 pediatric propofol card auto-matches the age bracket (infant, child, ad
 
 test('P4 draw-up volumes for a 20 kg child at the pediatric default concentrations', async ({ page }) => {
   await openPediatricDosing(page, '20', '110', '5');
-  const t = (await page.locator('main').innerText()).replace(/\s+/g, ' ');
+  let t = (await page.locator('main').innerText()).replace(/\s+/g, ' ');
   // volume = dose (mg or mcg) / concentration, concentrations from the data's pediatric defaults
   expect(t).toMatch(/MIDAZOLAM \(ANXIOLYSIS.*?TOTAL 1\.0 mg VOLUME AT 1 MG\/ML 1\.0 mL/i); // 1 mg / 1 mg/mL
   expect(t).toMatch(/ATROPINE.*?TOTAL 300 mcg VOLUME AT 0\.1 MG\/ML.*? 3\.0 mL/i); // 0.3 mg / 0.1 mg/mL
+  await goToStep(page, 'Induction / Sedation');
+  t = (await page.locator('main').innerText()).replace(/\s+/g, ' ');
   expect(t).toMatch(/PROPOFOL.*?TOTAL 50\.0 mg VOLUME AT 10 MG\/ML \(1%\) 5\.0 mL/i); // 50 mg / 10 mg/mL
   expect(t).toMatch(/ETOMIDATE.*?TOTAL 4\.0 mg VOLUME AT 2 MG\/ML 2\.0 mL/i); // 4 mg / 2 mg/mL
   expect(t).toMatch(/KETAMINE.*?TOTAL 30\.0 mg VOLUME AT 10 MG\/ML.*? 3\.0 mL/i); // 30 mg / 10 mg/mL
+  await goToStep(page, 'Opioids / Analgesia');
+  t = (await page.locator('main').innerText()).replace(/\s+/g, ' ');
   expect(t).toMatch(/FENTANYL.*?TOTAL 20 mcg VOLUME AT 10 MCG\/ML.*? 2\.0 mL/i); // 20 mcg / 10 mcg/mL
 });
 

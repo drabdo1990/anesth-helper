@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { goToStep } from './_steps';
 
 /**
  * End-to-end audit of the real running app. Expected values are computed by hand from the README
@@ -62,8 +63,9 @@ test('F3 adult dose cards: mg and mL are correct', async ({ page }) => {
   expect(t).toMatch(/MIDAZOLAM \(ANXIOLYSIS.*?TOTAL 4\.9 mg VOLUME AT 1 MG\/ML 4\.9 mL/i);
   // glycopyrrolate 0.004 mg/kg x 70 = 0.28 mg = 1.4 mL at 0.2 mg/mL
   expect(t).toMatch(/GLYCOPYRROLATE.*?TOTAL 0\.28 mg VOLUME AT 0\.2 MG\/ML 1\.4 mL/i);
+  await goToStep(page, 'Induction / Sedation');
   // propofol 2 mg/kg x LBW 55.85 = 111.7 mg = 11.2 mL at 10 mg/mL
-  expect(t).toMatch(/PROPOFOL.*?TOTAL 111\.7 mg VOLUME AT 10 MG\/ML \(1%\) 11\.2 mL/i);
+  expect(await mainText(page)).toMatch(/PROPOFOL.*?TOTAL 111\.7 mg VOLUME AT 10 MG\/ML \(1%\) 11\.2 mL/i);
 });
 
 test('F4 pediatric patient: pediatric dosing mode, adult mode is flagged', async ({ page }) => {

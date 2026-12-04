@@ -35,3 +35,42 @@ test('P3 New case returns Pre-op to step one', async ({ page }) => {
   await page.getByRole('button', { name: /new case/i }).click();
   await expect(page.getByRole('heading', { name: 'Assess', level: 2 })).toBeVisible();
 });
+
+const dosing = async (page: import('@playwright/test').Page) => {
+  await page.goto('/');
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Intra-op' }).click();
+  await page.getByRole('radio', { name: 'Dosing' }).click();
+  await page.getByRole('button', { name: /^Age/ }).click();
+  const dlg = page.getByRole('dialog');
+  for (const d of ['4', '0']) await dlg.getByRole('button', { name: d, exact: true }).click();
+  await dlg.getByRole('button', { name: 'Set', exact: true }).click();
+};
+
+test('D1 Dosing is one step per category in case order plus Other references', async ({ page }) => {
+  await dosing(page);
+  const labels = ['Pre-induction', 'Induction / Sedation', 'Opioids / Analgesia', 'Neuromuscular blockers', 'Reversal', 'Pressors / Inotropes / Antihypertensives', 'PONV / Postoperative', 'Local anesthetics'];
+  await expect(page.getByRole('heading', { name: labels[0], level: 2 })).toBeVisible();
+  for (let i = 1; i < labels.length; i++) {
+    await page.getByRole('button', { name: /›$/ }).click();
+    await expect(page.getByRole('heading', { name: labels[i], level: 2 })).toBeVisible();
+  }
+});
+
+test('D2 searching shows all matching cards without the step frame; clearing returns to the same step', async ({ page }) => {
+  await dosing(page);
+  await goToStep(page, 'Opioids / Analgesia');
+  await page.getByLabel('Search drugs').fill('propofol');
+  await expect(page.getByRole('list', { name: 'Dosing steps' })).toHaveCount(0);
+  await expect(page.getByText('Propofol').first()).toBeVisible();
+  await page.getByLabel('Search drugs').fill('');
+  await expect(page.getByRole('heading', { name: 'Opioids / Analgesia', level: 2 })).toBeVisible();
+});
+
+test('D3 a situation list has a Back to all steps button that keeps the step', async ({ page }) => {
+  await dosing(page);
+  await goToStep(page, 'Reversal');
+  await page.getByRole('group', { name: 'Dosing situations' }).getByRole('button').nth(1).click();
+  await expect(page.getByRole('button', { name: 'Back to all steps' })).toBeVisible();
+  await page.getByRole('button', { name: 'Back to all steps' }).click();
+  await expect(page.getByRole('heading', { name: 'Reversal', level: 2 })).toBeVisible();
+});

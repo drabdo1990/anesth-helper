@@ -8,6 +8,7 @@ import { LocalAnestheticPanel } from '../components/LocalAnestheticPanel';
 import { NeuraxialReference } from '../components/NeuraxialReference';
 import { ReferenceDrugsPanel } from '../components/ReferenceDrugsPanel';
 import { OTHER_REFERENCE_FILTER, OTHER_REFERENCE_LABEL, type DosingFilter } from '../data/referenceGroups';
+import { StepFrame, useStepState } from '../components/ui/StepFrame';
 import { NoSourceValue } from '../components/ui/NoSourceValue';
 import { SegmentedControl } from '../components/ui/SegmentedControl';
 import { WarningBanner } from '../components/ui/WarningBanner';
@@ -15,8 +16,12 @@ import { SITUATIONS } from '../data/situations';
 
 type Filter = DosingFilter;
 
+const STEPS = [
+  ...CATEGORY_ORDER.map((c) => ({ id: c as string, title: CATEGORY_LABELS[c] })),
+  { id: OTHER_REFERENCE_FILTER as string, title: OTHER_REFERENCE_LABEL },
+];
+
 export const DosingView: React.FC = () => {
-  const [filter, setFilter] = useState<Filter>('all');
   const [situation, setSituation] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const recents = useAppStore((s) => s.recents);
@@ -28,6 +33,7 @@ export const DosingView: React.FC = () => {
   const [population, setPopulation] = useState<'adult' | 'pediatric'>(
     ageYears !== null && ageYears < 18 ? 'pediatric' : 'adult',
   );
+  const [step, setStep] = useStepState(CATEGORY_ORDER[0]);
 
   useEffect(() => {
     if (ageYears !== null) {
@@ -45,6 +51,8 @@ export const DosingView: React.FC = () => {
   }, [population]);
 
   const q = query.trim().toLowerCase();
+  const searching = q !== '';
+  const filter: Filter = (searching ? 'all' : step) as Filter;
   const visibleCategories = useMemo(
     () => CATEGORY_ORDER.filter((c) => filter === 'all' || filter === c),
     [filter],
@@ -54,6 +62,47 @@ export const DosingView: React.FC = () => {
   const recentMeds = recents.map((id) => filteredMedications.find((m) => m.id === id)).filter((m) => m !== undefined);
   const activeSituation = SITUATIONS.find((s) => s.id === situation);
   const situationMeds = activeSituation?.drugIds.map((id) => filteredMedications.find((m) => m.id === id)).filter((m) => m !== undefined) ?? [];
+
+  const categoryContent = (
+    <>
+      {visibleCategories.map((cat) => {
+        const meds = filteredMedications.filter((m) => m.category === cat && matches(m.name, m.class));
+        const placeholders = CATEGORY_PLACEHOLDERS.filter((p) => p.category === cat && (q === '' || p.topic.toLowerCase().includes(q)));
+        if (
+          cat === 'local' &&
+          q !== '' &&
+          !'local anesthetic'.includes(q) &&
+          !LOCAL_ANESTHETICS.some((a) => a.name.toLowerCase().includes(q) || a.id.includes(q))
+        ) {
+          return null;
+        }
+        if (meds.length === 0 && placeholders.length === 0 && cat !== 'local') return null;
+        return (
+          <section key={cat} className="flex flex-col gap-3" aria-label={CATEGORY_LABELS[cat]}>
+            {searching && (
+              <h2 className="text-sm font-black uppercase tracking-wider text-cyan-300">{CATEGORY_LABELS[cat]}</h2>
+            )}
+            {cat === 'local' ? (
+              <>
+                <LocalAnestheticPanel weightKg={actualWeightKg} />
+                <NeuraxialReference />
+              </>
+            ) : (
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                {meds.map((m) => (
+                  <DrugCard key={m.id} medication={m} biometrics={biometrics} population={population} />
+                ))}
+                {placeholders.map((p) => (
+                  <NoSourceValue key={p.topic} topic={p.topic} />
+                ))}
+              </div>
+            )}
+          </section>
+        );
+      })}
+      <ReferenceDrugsPanel query={q} filter={filter} />
+    </>
+  );
 
   if (ageYears === null) {
     return (
@@ -108,7 +157,6 @@ export const DosingView: React.FC = () => {
               setSituation(s.id);
               if (s.id !== null) {
                 setQuery('');
-                setFilter('all');
               }
             }}
             className={`min-h-[48px] shrink-0 rounded-xl border px-3 text-xs font-bold ${situation === s.id ? 'border-cyan-400 bg-cyan-500 text-black' : 'border-slate-800 bg-slate-900 text-slate-300'}`}
@@ -118,28 +166,13 @@ export const DosingView: React.FC = () => {
         ))}
       </div>
 
-      {situation === null && (
-      <div className="flex gap-1.5 overflow-x-auto pb-1" role="tablist" aria-label="Drug categories">
-        {([
-          { id: 'all', label: 'All' },
-          ...CATEGORY_ORDER.map((c) => ({ id: c, label: CATEGORY_LABELS[c] })),
-          { id: OTHER_REFERENCE_FILTER, label: OTHER_REFERENCE_LABEL },
-        ] as { id: Filter; label: string }[]).map((c) => (
-          <button
-            key={c.id}
-            type="button"
-            role="tab"
-            aria-selected={filter === c.id}
-            onClick={() => setFilter(c.id)}
-            className={`min-h-[48px] shrink-0 rounded-xl border px-3 text-xs font-bold ${filter === c.id ? 'border-cyan-400 bg-cyan-500 text-black' : 'border-slate-800 bg-slate-900 text-slate-300'}`}
-          >
-            {c.label}
-          </button>
-        ))}
-      </div>
+      {situation === null && !searching && recentMeds.length > 0 && (
+        <p className="text-xs text-slate-400">
+          Recently used: {recentMeds.map((m) => m?.name).join(', ')}
+        </p>
       )}
 
-      {activeSituation && (
+      {activeSituation ? (
         <>
           <p className="rounded-lg border border-amber-800 bg-amber-950/40 px-3 py-2 text-xs text-amber-200">
             App grouping, not a guideline. Doses come from each card&apos;s sources.
@@ -149,50 +182,27 @@ export const DosingView: React.FC = () => {
               <DrugCard key={m.id} medication={m} biometrics={biometrics} population={population} />
             ))}
           </div>
+          <button
+            type="button"
+            onClick={() => setSituation(null)}
+            className="min-h-[48px] rounded-xl border border-clinical-border bg-clinical-card px-3 text-sm font-bold text-slate-200"
+          >
+            Back to all steps
+          </button>
         </>
+      ) : searching ? (
+        categoryContent
+      ) : (
+        <StepFrame
+          eyebrow="Dosing"
+          steps={STEPS}
+          current={step}
+          onChange={setStep}
+          context={`${population === 'adult' ? 'Adult' : 'Pediatric'}${actualWeightKg ? ` · ${actualWeightKg} kg` : ''}`}
+        >
+          {categoryContent}
+        </StepFrame>
       )}
-
-      {situation === null && filter === 'all' && q === '' && recentMeds.length > 0 && (
-        <p className="text-xs text-slate-400">
-          Recently used: {recentMeds.map((m) => m?.name).join(', ')}
-        </p>
-      )}
-
-      {situation === null && visibleCategories.map((cat) => {
-        const meds = filteredMedications.filter((m) => m.category === cat && matches(m.name, m.class));
-        const placeholders = CATEGORY_PLACEHOLDERS.filter((p) => p.category === cat && (q === '' || p.topic.toLowerCase().includes(q)));
-        if (
-          cat === 'local' &&
-          q !== '' &&
-          !'local anesthetic'.includes(q) &&
-          !LOCAL_ANESTHETICS.some((a) => a.name.toLowerCase().includes(q) || a.id.includes(q))
-        ) {
-          return null;
-        }
-        if (meds.length === 0 && placeholders.length === 0 && cat !== 'local') return null;
-        return (
-          <section key={cat} className="flex flex-col gap-3" aria-label={CATEGORY_LABELS[cat]}>
-            <h2 className="text-sm font-black uppercase tracking-wider text-cyan-300">{CATEGORY_LABELS[cat]}</h2>
-            {cat === 'local' ? (
-              <>
-                <LocalAnestheticPanel weightKg={actualWeightKg} />
-                <NeuraxialReference />
-              </>
-            ) : (
-              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                {meds.map((m) => (
-                  <DrugCard key={m.id} medication={m} biometrics={biometrics} population={population} />
-                ))}
-                {placeholders.map((p) => (
-                  <NoSourceValue key={p.topic} topic={p.topic} />
-                ))}
-              </div>
-            )}
-          </section>
-        );
-      })}
-
-      {situation === null && <ReferenceDrugsPanel query={q} filter={filter} />}
     </div>
   );
 };

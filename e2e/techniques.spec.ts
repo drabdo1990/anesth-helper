@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { goToStep } from './_steps';
 
 const tab = (page: Page, name: string) => page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name });
 const chip = (page: Page, name: string) => page.getByRole('group', { name: 'Anesthesia type' }).getByRole('button', { name, exact: true });
@@ -450,6 +451,7 @@ test('K1 adult interscalene: cited volume, side + confirmation gate, suggested v
   await expect(logButton).toBeDisabled();
 
   await page.getByRole('radio', { name: 'Dosing', exact: true }).click();
+  await goToStep(page, 'Local anesthetics');
   await expect(page.getByText('Block: Interscalene (L)', { exact: true })).toBeVisible();
 });
 
@@ -497,6 +499,7 @@ test('K4 penile block forbids epinephrine; lidocaine logging still works', async
   await page.getByRole('button', { name: 'Log injection' }).click();
 
   await page.getByRole('radio', { name: 'Dosing', exact: true }).click();
+  await goToStep(page, 'Local anesthetics');
   await expect(page.getByText('Block: Dorsal penile nerve (L)', { exact: true })).toBeVisible();
 });
 
@@ -577,6 +580,7 @@ test('X1 the LA total is shared across neuraxial, block and dosing and the statu
   // (c) Dosing LA calculator: add lidocaine 0.5% 20 mL = 100 mg; adult lidocaine max = min(4.5 x 70 = 315, 300) = 300.
   // Total = 15/140 + 100/140 + 100/300 = 0.1071 + 0.7143 + 0.3333 = 1.1548 -> displayed 1.15 = 115%.
   await page.getByRole('radio', { name: 'Dosing', exact: true }).click();
+  await goToStep(page, 'Local anesthetics');
   await page.getByRole('button', { name: 'Add entry' }).click();
   await keypadOn(page, page.getByRole('button', { name: 'Enter Volume given' }).last(), '20');
   const calc = page.getByRole('region', { name: 'Local anesthetic maximum dose calculator' });
@@ -664,6 +668,7 @@ test('X3 New case clears LA entries, the block selection, side and confirmation'
   await expect(page.getByText('Case local anesthetic: 0% of combined maximum')).toBeVisible();
 
   await page.getByRole('radio', { name: 'Dosing', exact: true }).click();
+  await goToStep(page, 'Local anesthetics');
   await expect(page.getByText('No entries. The combined fraction starts at 0.00.')).toBeVisible();
 });
 
@@ -744,6 +749,7 @@ test('E2 bilateral block logs doubled volume, exact mg, and combined case total'
   await expect(page.getByText('At or over 1.0', { exact: true })).toBeVisible();
 
   await page.getByRole('radio', { name: 'Dosing', exact: true }).click();
+  await goToStep(page, 'Local anesthetics');
   const calc = page.getByRole('region', { name: 'Local anesthetic maximum dose calculator' });
   await expect(calc.getByText('Block: Transversus abdominis plane (TAP) (bilateral)', { exact: true })).toBeVisible();
   await expect(calc.getByRole('button', { name: 'Enter Volume given' })).toContainText('40.0');
