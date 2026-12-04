@@ -12,9 +12,7 @@ import { listsFor, needsBiometrics, viewsFor, type IntraopView } from './lib/pha
 import type { AnesthesiaType, TechniqueId } from './data/techniques/types';
 import { TechniqueView } from './components/technique/TechniqueView';
 import { AirwayView } from './views/AirwayView';
-import { AssessView } from './views/AssessView';
-import { MedsPanel } from './components/MedsPanel';
-import { PreopNotePanel } from './components/PreopNotePanel';
+import { PreopView } from './views/PreopView';
 import { PlansView } from './views/PlansView';
 import { PostopView } from './views/PostopView';
 import { ChecklistsView } from './views/ChecklistsView';
@@ -146,10 +144,7 @@ export const App: React.FC = () => {
         {activeTab === 'conditions' && <ConditionsView />}
         {/* Checklist views stay mounted and are only hidden, so the handoff form keeps what was typed. */}
         <div className={activeTab === 'preop' ? '' : 'hidden'} aria-hidden={activeTab !== 'preop'}>
-          <AssessView />
-          <MedsPanel />
-          <ChecklistsView phaseLists={listsFor('preop')} />
-          <PreopNotePanel />
+          <PreopView />
         </div>
         <div className={activeTab === 'intraop' && intraopView === 'lists' ? '' : 'hidden'} aria-hidden={!(activeTab === 'intraop' && intraopView === 'lists')}>
           <ChecklistsView phaseLists={listsFor('intraop')} extras={['overview']} />

@@ -68,9 +68,9 @@ export const StepFrame: React.FC<StepFrameProps> = ({ eyebrow, steps, current, o
           </div>
         </div>
 
-        <ol className="flex gap-1.5" aria-label={`${eyebrow} steps`}>
+        <div role="list" className="flex gap-1.5" aria-label={`${eyebrow} steps`}>
           {steps.map((s, i) => (
-            <li key={s.id} className="flex-1">
+            <div key={s.id} role="listitem" className="flex-1">
               <button
                 type="button"
                 aria-label={`Step ${i + 1}: ${s.title}`}
@@ -80,9 +80,9 @@ export const StepFrame: React.FC<StepFrameProps> = ({ eyebrow, steps, current, o
               >
                 <span className={`h-1.5 w-full rounded-full ${i <= index ? 'bg-emerald-500' : 'bg-slate-800'}`} />
               </button>
-            </li>
+            </div>
           ))}
-        </ol>
+        </div>
 
         {pinned}
         {children}
