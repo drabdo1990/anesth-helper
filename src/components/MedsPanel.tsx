@@ -30,7 +30,7 @@ const DrugBlock: React.FC<{ drug: PeriopDrug; crcl: number | null }> = ({ drug, 
     ))}
     {drug.catheter && (
       <div className="flex flex-col gap-1">
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Catheters, monitoring and post-block dosing</p>
+        <p className="text-xs font-semibold text-slate-400">Catheters, monitoring and post-block dosing</p>
         {drug.catheter.map((c) => (
           <p key={c} className="text-xs text-slate-300">
             {c}
@@ -83,7 +83,7 @@ export const MedsPanel: React.FC = () => {
           {PERIOP_RULES.map((r, i) => (
             <React.Fragment key={r.id}>
               {r.section !== PERIOP_RULES[i - 1]?.section && (
-                <h4 className="mt-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">{r.section}</h4>
+                <h4 className="mt-1 text-xs font-semibold text-slate-400">{r.section}</h4>
               )}
               <ScoreItem label={r.drugClass} checked={taken[r.id] === true} locked={false} onToggle={() => toggle(r.id)} />
             </React.Fragment>

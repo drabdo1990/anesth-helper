@@ -81,12 +81,12 @@ export const App: React.FC = () => {
             </div>
             <div>
               <h1 className="text-sm font-black uppercase leading-none tracking-wider">AnesthAssist</h1>
-              <p className="text-[10px] leading-tight text-slate-400">OR cognitive aid · works offline</p>
+              <p className="text-xs leading-tight text-slate-400">OR cognitive aid · works offline</p>
             </div>
           </div>
           <div className="flex items-center gap-1.5">
             {!online && (
-              <span className="flex items-center gap-1 rounded-full border border-amber-800 bg-amber-950/60 px-2 py-0.5 font-mono text-[10px] text-amber-300">
+              <span className="flex items-center gap-1 rounded-full border border-amber-800 bg-amber-950/60 px-2 py-0.5 font-mono text-xs text-amber-300">
                 <WifiOff className="h-3 w-3" /> Offline
               </span>
             )}

@@ -124,7 +124,7 @@ export const LocalAnestheticPanel: React.FC<Props> = ({ weightKg }) => {
       <div className="rounded-2xl border border-slate-700 bg-slate-950 p-3">
         <div className="flex items-end justify-between gap-2">
           <UnitValue label="Combined fraction (sum of dose / max)" value={total.total.toFixed(2)} unit={`= ${Math.round(total.total * 100)}%`} size="xl" tone={STATUS_TONE[total.status]} />
-          <span className={`rounded-lg px-2 py-1 text-xs font-black uppercase ${total.status === 'toxic' ? 'bg-red-500 text-white' : total.status === 'caution' ? 'bg-amber-500 text-black' : 'bg-emerald-500/20 text-emerald-300'}`}>
+          <span className={`rounded-lg px-2 py-1 text-xs font-black ${total.status === 'toxic' ? 'bg-red-500 text-white' : total.status === 'caution' ? 'bg-amber-500 text-black' : 'bg-emerald-500/20 text-emerald-300'}`}>
             {total.status === 'toxic' ? 'At or over 1.0' : total.status === 'caution' ? 'Caution' : 'Below limit'}
           </span>
         </div>
@@ -171,7 +171,7 @@ export const LocalAnestheticPanel: React.FC<Props> = ({ weightKg }) => {
           </div>
 
           <div>
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Concentration</span>
+            <span className="text-xs font-semibold text-slate-400">Concentration</span>
             <div className="mt-1 flex flex-wrap gap-1.5" role="radiogroup" aria-label="Concentration percent">
               {agent.concentrationsPercent.map((p) => (
                 <button
@@ -182,7 +182,7 @@ export const LocalAnestheticPanel: React.FC<Props> = ({ weightKg }) => {
                   onClick={() => update(admin.id, { percent: p })}
                   className={`min-h-[48px] rounded-xl border px-3 font-mono text-sm font-bold ${p === admin.percent ? 'border-cyan-400 bg-cyan-500/20 text-cyan-100' : 'border-slate-700 bg-slate-900 text-slate-300'}`}
                 >
-                  {p}% <span className="text-[10px] text-slate-400">({p * 10} mg/mL)</span>
+                  {p}% <span className="text-xs text-slate-400">({p * 10} mg/mL)</span>
                 </button>
               ))}
             </div>
@@ -237,11 +237,11 @@ export const LocalAnestheticPanel: React.FC<Props> = ({ weightKg }) => {
         <button
           type="button"
           onClick={() => add(LOCAL_ANESTHETICS[0].id, LOCAL_ANESTHETICS[0].concentrationsPercent[0])}
-          className="min-h-[48px] rounded-xl bg-cyan-500 font-black uppercase text-black flex items-center justify-center gap-1.5"
+          className="min-h-[48px] rounded-xl bg-cyan-500 font-black text-black flex items-center justify-center gap-1.5"
         >
           <Plus className="h-5 w-5" /> Add entry
         </button>
-        <button type="button" onClick={clear} disabled={admins.length === 0} className="min-h-[48px] rounded-xl border border-slate-700 bg-slate-900 font-bold uppercase text-slate-300 disabled:opacity-40">
+        <button type="button" onClick={clear} disabled={admins.length === 0} className="min-h-[48px] rounded-xl border border-slate-700 bg-slate-900 font-bold text-slate-300 disabled:opacity-40">
           Clear all
         </button>
       </div>

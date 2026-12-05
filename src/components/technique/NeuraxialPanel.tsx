@@ -210,7 +210,7 @@ export const NeuraxialPanel: React.FC<{ population: Population }> = ({ populatio
       <StepSection id="monitor">
       <section aria-label="Block height" className="flex flex-col gap-2 rounded-2xl border border-slate-800 bg-slate-950 p-3">
         <label className="flex min-h-[48px] items-center justify-between gap-2 rounded-xl border border-slate-700 bg-slate-900 px-3">
-          <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">Target level</span>
+          <span className="text-xs font-semibold text-slate-400">Target level</span>
           <select
             aria-label="Target level"
             value={targetId}
@@ -249,7 +249,7 @@ export const NeuraxialPanel: React.FC<{ population: Population }> = ({ populatio
             type="button"
             disabled={level === null}
             onClick={() => level && addBlockReading(level)}
-            className="min-h-[48px] rounded-xl bg-cyan-500 font-black uppercase text-black touch-manipulation disabled:opacity-40"
+            className="min-h-[48px] rounded-xl bg-cyan-500 font-black text-black touch-manipulation disabled:opacity-40"
           >
             Record level
           </button>
@@ -257,7 +257,7 @@ export const NeuraxialPanel: React.FC<{ population: Population }> = ({ populatio
             type="button"
             disabled={readings.length === 0}
             onClick={undoBlockReading}
-            className="min-h-[48px] rounded-xl border border-slate-700 bg-slate-900 font-bold uppercase text-slate-300 touch-manipulation disabled:opacity-40"
+            className="min-h-[48px] rounded-xl border border-slate-700 bg-slate-900 font-bold text-slate-300 touch-manipulation disabled:opacity-40"
           >
             Undo last reading
           </button>

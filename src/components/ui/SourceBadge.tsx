@@ -26,7 +26,7 @@ export const SourceBadge: React.FC<SourceBadgeProps> = ({ sourceIds }) => {
           type="button"
           onClick={() => setReferencesOpen(true)}
           title={`${e.names.join('; ')}${e.secondary ? ' - primary text not fully verified; see References' : ''}`}
-          className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-[10px] font-semibold text-slate-300 hover:border-cyan-500/50"
+          className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-xs font-semibold text-slate-300 hover:border-cyan-500/50"
         >
           {e.secondary && <span className="inline-block h-1.5 w-1.5 rounded-full bg-amber-400" aria-label="primary text not fully verified" />}
           {tag}

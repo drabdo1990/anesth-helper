@@ -28,14 +28,14 @@ const Overview: React.FC = () => {
       <div className="grid grid-cols-3 gap-2">
         {tiles.map((t) => (
           <div key={t.label} className="rounded-2xl border border-clinical-border-light bg-clinical-card p-3">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">{t.label}</p>
+            <p className="text-xs font-semibold text-slate-400">{t.label}</p>
             <p className="font-mono text-3xl font-black text-cyan-200">{t.value}</p>
             <p className="text-xs text-slate-400">{t.sub}</p>
           </div>
         ))}
       </div>
       <table className="w-full text-left text-sm text-slate-200">
-        <caption className="pb-1 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-400">Checklists by group</caption>
+        <caption className="pb-1 text-left text-xs font-semibold text-slate-400">Checklists by group</caption>
         <thead className="text-xs text-slate-400">
           <tr>
             <th scope="col" className="py-1">Group</th>
@@ -80,7 +80,7 @@ const namesFor = (category: string): string[] => [...new Set(MEDICATIONS.filter(
 
 const Chips: React.FC<{ label: string; options: readonly string[]; value: string[]; onChange: (v: string[]) => void; single?: boolean }> = ({ label, options, value, onChange, single }) => (
   <fieldset className="flex flex-col gap-1">
-    <legend className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">{label}</legend>
+    <legend className="text-xs font-semibold text-slate-400">{label}</legend>
     <div className="flex flex-wrap gap-1.5">
       {options.map((o) => {
         const on = value.includes(o);
@@ -102,7 +102,7 @@ const Chips: React.FC<{ label: string; options: readonly string[]; value: string
 
 const NumberField: React.FC<{ label: string; unit: string; value: string; onChange: (v: string) => void }> = ({ label, unit, value, onChange }) => (
   <label className="flex flex-col gap-1">
-    <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+    <span className="text-xs font-semibold text-slate-400">
       {label} ({unit})
     </span>
     <input
@@ -159,7 +159,7 @@ const HandoffForm: React.FC = () => {
         <button
           type="button"
           onClick={async () => setCopied((await copyText(text)) ? 'ok' : 'fail')}
-          className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-cyan-500 font-black uppercase text-black"
+          className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-cyan-500 font-black text-black"
         >
           {copied === 'ok' ? <Check className="h-5 w-5" /> : <ClipboardCopy className="h-5 w-5" />}
           {copied === 'ok' ? 'Copied' : 'Copy summary to clipboard'}
@@ -170,7 +170,7 @@ const HandoffForm: React.FC = () => {
             setForm(EMPTY_HANDOFF);
             setCopied('idle');
           }}
-          className="min-h-[48px] rounded-xl border border-clinical-border-light bg-clinical-card font-bold uppercase text-slate-300"
+          className="min-h-[48px] rounded-xl border border-clinical-border-light bg-clinical-card font-bold text-slate-300"
         >
           Clear form
         </button>
@@ -249,7 +249,7 @@ export const ChecklistsView: React.FC<ChecklistsViewProps> = ({ phaseLists, extr
               </button>
             </div>
             <div className="h-2 overflow-hidden rounded-full bg-clinical-border" aria-hidden>
-              <div className="h-full bg-emerald-500 transition-all" style={{ width: `${(done / list.items.length) * 100}%` }} />
+              <div className="h-full bg-emerald-500" style={{ width: `${(done / list.items.length) * 100}%` }} />
             </div>
             {list.note && <WarningBanner level="info">{list.note}</WarningBanner>}
             <div className="flex flex-col gap-1.5">

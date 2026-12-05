@@ -9,7 +9,7 @@ interface ConcentrationSelectorProps {
 
 export const ConcentrationSelector: React.FC<ConcentrationSelectorProps> = ({ options, selectedIndex, onChange }) => (
   <div className="flex flex-col gap-1">
-    <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Concentration</span>
+    <span className="text-xs font-semibold text-slate-400">Concentration</span>
     <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Concentration">
       {options.map((c, i) => {
         const selected = i === selectedIndex;

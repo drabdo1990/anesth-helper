@@ -22,7 +22,7 @@ export const Navigation: React.FC = () => {
     <div className="fixed inset-x-0 bottom-0 z-50 transform-gpu border-t border-clinical-border bg-clinical-bg/95 pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] backdrop-blur-md">
       {/* Permanent disclaimer: pinned directly above the nav so it is visible on every screen. */}
       <DisclaimerBanner />
-      <nav aria-label="Main" className="mx-auto flex max-w-4xl items-stretch gap-1 px-1.5 py-1.5">
+      <nav aria-label="Main" className="mx-auto flex max-w-4xl items-stretch gap-0.5 px-1 py-1.5">
         {TABS.map(({ id, label, icon: Icon }) => {
           const active = activeTab === id;
           return (
@@ -31,7 +31,7 @@ export const Navigation: React.FC = () => {
               type="button"
               onClick={() => setActiveTab(id)}
               aria-current={active ? 'page' : undefined}
-              className={`flex min-h-[56px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-bold touch-manipulation ${
+              className={`flex min-h-[56px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 whitespace-nowrap rounded-xl text-xs font-semibold touch-manipulation ${
                 active ? 'bg-cyan-500/15 text-cyan-300' : 'text-slate-400'
               }`}
             >
@@ -45,7 +45,7 @@ export const Navigation: React.FC = () => {
           onClick={() => openEmergency()}
           aria-haspopup="dialog"
           aria-expanded={emergencyOpen}
-          className="flex min-h-[56px] min-w-[64px] flex-col items-center justify-center gap-0.5 rounded-xl bg-red-500 text-[11px] font-black uppercase text-white shadow-card touch-manipulation active:bg-red-600"
+          className="flex min-h-[56px] min-w-[56px] flex-col items-center justify-center gap-0.5 rounded-xl bg-red-600 text-xs font-black uppercase text-white shadow-card touch-manipulation active:bg-red-700"
         >
           <ShieldAlert className="h-6 w-6" />
           SOS

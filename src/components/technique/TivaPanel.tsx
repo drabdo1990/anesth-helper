@@ -57,7 +57,7 @@ export const TivaPanel: React.FC<{ population: Population }> = ({ population }) 
         <WarningBanner level="info">Manual infusion only. No target-controlled infusion model in this version.</WarningBanner>
 
         <section aria-label="TIVA induction" className="flex flex-col gap-2">
-          <h3 className="text-sm font-black uppercase tracking-wide text-slate-300">Induction</h3>
+          <h3 className="text-sm font-black text-slate-300">Induction</h3>
           {induction.length > 0 ? (
             induction.map((d) => (
               <section
@@ -90,7 +90,7 @@ export const TivaPanel: React.FC<{ population: Population }> = ({ population }) 
 
       <StepSection id="dose">
         <section aria-label="TIVA maintenance" className="flex flex-col gap-2">
-          <h3 className="text-sm font-black uppercase tracking-wide text-slate-300">Maintenance</h3>
+          <h3 className="text-sm font-black text-slate-300">Maintenance</h3>
           {maintenance.length > 0 ? (
             maintenance.map((r) => (
               <InfusionRegimenCard key={r.id} regimen={r} weightKg={weightKg} ariaLabel={`${r.drug} TIVA infusion`} />

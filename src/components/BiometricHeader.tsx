@@ -18,9 +18,9 @@ const bmiLabel = (bmi: number): { text: string; cls: string } => {
 
 const Pill: React.FC<{ label: string; value: string; unit?: string; tone: string; title?: string }> = ({ label, value, unit, tone, title }) => (
   <div title={title} className="flex shrink-0 items-baseline gap-1.5 rounded-lg border border-clinical-border bg-clinical-card px-2.5 py-1.5">
-    <span className="text-[10px] font-bold uppercase text-slate-400">{label}</span>
+    <span className="text-xs font-bold text-slate-400">{label}</span>
     <span className={`font-mono text-sm font-bold tabular-nums ${tone}`}>{value}</span>
-    {unit && <span className="text-[10px] text-slate-500">{unit}</span>}
+    {unit && <span className="text-xs text-slate-500">{unit}</span>}
   </div>
 );
 
@@ -72,7 +72,7 @@ export const BiometricHeader: React.FC = () => {
                 onChange={(v) => setPatient({ heightCm: Math.round(v) })} keypadTitle="Enter height" />
             </div>
             <div className="sm:col-span-3">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Biological sex</span>
+              <span className="text-xs font-semibold text-slate-400">Biological sex</span>
               <div className="mt-1">
                 <SegmentedControl ariaLabel="Biological sex" value={patient.sex} onChange={(sex) => setPatient({ sex })}
                   options={[{ value: 'male', label: 'Male' }, { value: 'female', label: 'Female' }]} />

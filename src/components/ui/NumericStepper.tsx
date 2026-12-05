@@ -47,7 +47,7 @@ export const NumericStepper: React.FC<NumericStepperProps> = ({
 
   return (
     <div className="flex flex-col gap-1">
-      <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">{label}</span>
+      <span className="text-xs font-semibold text-slate-400">{label}</span>
       <div className="flex items-stretch gap-1.5">
         {coarseStep ? (
           <button type="button" className={`${btn} text-xs`} onClick={() => bump(-coarseStep)} disabled={value === null} aria-label={`Decrease ${label} by ${coarseStep}`}>

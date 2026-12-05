@@ -11,5 +11,5 @@ const STYLE: Record<ChipVariant, string> = {
 
 /** Status chip. Meaning is always in the text; the tint is decoration only. */
 export const Chip: React.FC<{ variant: ChipVariant; children: React.ReactNode }> = ({ variant, children }) => (
-  <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-bold ${STYLE[variant]}`}>{children}</span>
+  <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-bold ${STYLE[variant]}`}>{children}</span>
 );

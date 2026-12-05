@@ -30,7 +30,7 @@ interface UnitValueProps {
 /** Large monospaced number with an explicit unit. Tabular figures prevent visual jitter. */
 export const UnitValue: React.FC<UnitValueProps> = ({ value, unit, tone = 'neutral', size = 'md', label, align = 'start' }) => (
   <div className={`flex flex-col ${align === 'end' ? 'items-end' : 'items-start'}`}>
-    {label && <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">{label}</span>}
+    {label && <span className="text-xs font-semibold text-slate-400">{label}</span>}
     <span className="flex items-baseline gap-1">
       <span className={`font-mono font-black tabular-nums tracking-tight ${SIZE[size]} ${TONE[tone]}`}>{value}</span>
       <span className="text-xs font-semibold text-slate-400">{unit}</span>

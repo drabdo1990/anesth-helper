@@ -24,9 +24,9 @@ interface WeightScalarBadgeProps {
 export const WeightScalarBadge: React.FC<WeightScalarBadgeProps> = ({ scalar, kg, basis }) => (
   <span
     title={basis ? BASIS_TEXT[basis] : undefined}
-    className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-mono font-bold ${STYLE[scalar]}`}
+    className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-mono font-bold ${STYLE[scalar]}`}
   >
     {scalar}: {formatKg(kg)} kg
-    {basis === 'label' && <span className="text-[9px] font-sans uppercase opacity-80">label</span>}
+    {basis === 'label' && <span className="text-xs font-sans opacity-80">label</span>}
   </span>
 );

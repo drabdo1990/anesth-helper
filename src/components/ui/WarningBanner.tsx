@@ -21,7 +21,7 @@ export const WarningBanner: React.FC<WarningBannerProps> = ({ level, title, chil
     <div role={level === 'info' ? 'note' : 'alert'} className={`flex gap-2 rounded-xl border p-2.5 text-xs font-medium ${STYLE[level].box}`}>
       <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${STYLE[level].icon}`} />
       <div className="min-w-0">
-        {title && <strong className="block uppercase tracking-wide">{title}</strong>}
+        {title && <strong className="block">{title}</strong>}
         <div className="leading-relaxed">{children}</div>
       </div>
     </div>

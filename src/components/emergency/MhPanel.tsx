@@ -113,7 +113,7 @@ export const MhPanel: React.FC<{ weightKg: number | null }> = ({ weightKg }) => 
         {contact.trim() ? (
           <div className="flex items-center justify-between gap-2">
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">MH hotline / local MH contact</p>
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-400">MH hotline / local MH contact</p>
               <p className="text-xl font-black text-red-200">{contact}</p>
             </div>
             {href && (
