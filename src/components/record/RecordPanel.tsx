@@ -27,6 +27,7 @@ const EntryRow: React.FC<{ entry: RecordEntry }> = ({ entry }) => {
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState(entry.text);
   const [time, setTime] = useState(hhmm(entry.atMs));
+  const [confirming, setConfirming] = useState(false);
   const shown = hhmm(entry.atMs);
 
   if (editing) {
@@ -50,10 +51,20 @@ const EntryRow: React.FC<{ entry: RecordEntry }> = ({ entry }) => {
       <p className="whitespace-pre-wrap break-words text-sm text-slate-100">
         <span className="font-mono text-xs font-bold text-slate-400">{shown}</span>{'  '}{entry.text}
       </p>
-      <div className="flex gap-2">
-        <button type="button" aria-label={`Edit entry at ${shown}`} className={`${btn} flex-1`} onClick={() => { setText(entry.text); setTime(shown); setEditing(true); }}>Edit</button>
-        <button type="button" aria-label={`Delete entry at ${shown}`} className={`${btn} flex-1`} onClick={() => remove(entry.id)}>Delete</button>
-      </div>
+      {confirming ? (
+        <div role="group" aria-label={`Delete entry at ${shown}?`} className="flex flex-col gap-2">
+          <p className="text-sm font-bold text-slate-100">Delete this entry?</p>
+          <div className="flex gap-2">
+            <button type="button" aria-label={`Confirm delete entry at ${shown}`} className={`${btn} flex-1`} onClick={() => remove(entry.id)}>Yes, delete</button>
+            <button type="button" aria-label={`Keep entry at ${shown}`} className={`${btn} flex-1`} onClick={() => setConfirming(false)}>Keep</button>
+          </div>
+        </div>
+      ) : (
+        <div className="flex gap-2">
+          <button type="button" aria-label={`Edit entry at ${shown}`} className={`${btn} flex-1`} onClick={() => { setText(entry.text); setTime(shown); setEditing(true); }}>Edit</button>
+          <button type="button" aria-label={`Delete entry at ${shown}`} className={`${btn} flex-1`} onClick={() => setConfirming(true)}>Delete</button>
+        </div>
+      )}
     </div>
   );
 };
