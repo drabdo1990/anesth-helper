@@ -11,6 +11,7 @@ import { formatMg, formatMl } from '../../lib/calc/format';
 import { bandLabel, regimenFitsWeight } from '../../lib/calc/pedsRegimen';
 import { defaultPopulation } from '../../lib/population';
 import { DERMATOMES, aboveTarget, blockTrend, isCervical } from '../../lib/calc/blockHeight';
+import { hhmm } from '../../lib/timeOfDay';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { SourceBadge } from '../ui/SourceBadge';
 import { StepSection } from '../ui/StepFrame';
@@ -33,11 +34,6 @@ const routeInMode = (route: string, mode: Mode): boolean =>
 
 const range = (r: [number, number], unit: string): string =>
   r[0] === r[1] ? `${num(r[0])} ${unit}` : `${num(r[0])}–${num(r[1])} ${unit}`;
-
-const hhmm = (ms: number): string => {
-  const d = new Date(ms);
-  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-};
 
 const TREND = {
   rising: { label: 'Rising', Icon: ArrowUp },
