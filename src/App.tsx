@@ -16,6 +16,7 @@ import { PreopView } from './views/PreopView';
 import { PlansView } from './views/PlansView';
 import { PostopView } from './views/PostopView';
 import { ChecklistsView } from './views/ChecklistsView';
+import { RecordPanel } from './components/record/RecordPanel';
 import { ConditionsView } from './views/ConditionsView';
 import { DosingView } from './views/DosingView';
 import { ReferencesView } from './views/ReferencesView';
@@ -148,10 +149,12 @@ export const App: React.FC = () => {
         </div>
         <div className={activeTab === 'intraop' && intraopView === 'lists' ? '' : 'hidden'} aria-hidden={!(activeTab === 'intraop' && intraopView === 'lists')}>
           <ChecklistsView phaseLists={listsFor('intraop')} extras={['overview']} />
+          <RecordPanel sections={['induction', 'maintenance', 'events', 'emergence']} />
         </div>
         <div className={activeTab === 'postop' ? '' : 'hidden'} aria-hidden={activeTab !== 'postop'}>
           <PostopView />
           <ChecklistsView phaseLists={listsFor('postop')} extras={['handoff']} />
+          <RecordPanel sections={['postop']} />
         </div>
       </main>
 
