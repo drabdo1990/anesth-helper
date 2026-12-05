@@ -92,7 +92,7 @@ Stated limit (shown in the UI and kept in the README): patient numbers are never
 Pure function `buildRecordText(entries, appData)` in `src/lib/recordText.ts`:
 
 ```
---- ANESTHESIA RECORD (no identifiers) ---
+--- ANESTHESIA RECORD (identifiers must not be entered) ---
 [PRE-OP]
 <pre-op note, when weight/age etc. are entered>
 08:02  <entry>

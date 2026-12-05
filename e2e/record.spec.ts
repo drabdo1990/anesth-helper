@@ -135,7 +135,7 @@ test('REC3 Copy full record puts the whole record on the clipboard, from any pan
   await expect(page.getByRole('button', { name: 'Copied' })).toBeVisible();
 
   const text = await page.evaluate(() => (window as unknown as { __copied?: string }).__copied ?? '');
-  expect(text.startsWith('--- ANESTHESIA RECORD (no identifiers) ---')).toBe(true);
+  expect(text.startsWith('--- ANESTHESIA RECORD (identifiers must not be entered) ---')).toBe(true);
   expect(text).toContain('[PRE-OP]');
   expect(text).toContain('Anesthesia types: GA, Nerve block');
   // Bupivacaine 0.5% x 20 mL = 100 mg; plain limit min(2 x 70, 175) = 140 mg; 100/140 = 71 percent, at or above CAUTION_FRACTION 0.7, so the status is Caution.
@@ -158,7 +158,7 @@ test('REC4 a blocked clipboard shows the failure message instead of Copied', asy
   await expect(manual).toBeVisible();
   await expect(manual).toHaveAttribute('readonly', '');
   const value = await manual.inputValue();
-  expect(value.startsWith('--- ANESTHESIA RECORD (no identifiers) ---')).toBe(true);
+  expect(value.startsWith('--- ANESTHESIA RECORD (identifiers must not be entered) ---')).toBe(true);
   expect(value).toContain('[POST-OP]');
 });
 
