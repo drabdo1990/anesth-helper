@@ -78,3 +78,15 @@ test('REC2 an entry can be edited and deleted; whitespace cannot be added', asyn
   await expect(rows).toHaveCount(1);
   await expect(page.getByText('Second event')).toHaveCount(0);
 });
+
+test('REC9 unsaved drafts are cleared by New case', async ({ page }) => {
+  await page.goto('/');
+  await openLists(page);
+  await page.getByLabel('Events entry text').fill('Unsaved draft note');
+  await page.getByLabel('Events entry time').fill('09:15');
+  await page.getByRole('radio', { name: 'Dosing', exact: true }).click();
+  await page.getByRole('button', { name: /new case/i }).click();
+  await page.getByRole('radio', { name: 'Lists', exact: true }).click();
+  await expect(page.getByLabel('Events entry text')).toHaveValue('');
+  await expect(page.getByLabel('Events entry time')).toHaveValue('');
+});

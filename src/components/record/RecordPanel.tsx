@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { RECORD_SECTIONS, type RecordEntry, type RecordSection } from '../../lib/recordTypes';
 import { entryTimestamp, hhmm } from '../../lib/timeOfDay';
+import { useAppStore } from '../../store/useAppStore';
 import { useRecordStore } from '../../store/useRecordStore';
 import { WarningBanner } from '../ui/WarningBanner';
 import { EntryInput } from './EntryInput';
@@ -81,10 +82,13 @@ const SectionBlock: React.FC<{ section: RecordSection }> = ({ section }) => {
 };
 
 /** Typed, timed record entries for the given sections. Stored on the device only (see useRecordStore). */
-export const RecordPanel: React.FC<{ sections: RecordSection[] }> = ({ sections }) => (
-  <div className="mb-3 flex flex-col gap-3 rounded-2xl border border-clinical-border p-3">
-    <h3 className="text-base font-extrabold text-slate-100">Anesthesia record</h3>
-    <WarningBanner level="info">Do not enter names, hospital numbers or dates of birth.</WarningBanner>
-    {sections.map((s) => <SectionBlock key={s} section={s} />)}
-  </div>
-);
+export const RecordPanel: React.FC<{ sections: RecordSection[] }> = ({ sections }) => {
+  const epoch = useAppStore((s) => s.caseEpoch);
+  return (
+    <div className="mb-3 flex flex-col gap-3 rounded-2xl border border-clinical-border p-3">
+      <h3 className="text-base font-extrabold text-slate-100">Anesthesia record</h3>
+      <WarningBanner level="info">Do not enter names, hospital numbers or dates of birth.</WarningBanner>
+      {sections.map((s) => <SectionBlock key={`${s}-${epoch}`} section={s} />)}
+    </div>
+  );
+};
