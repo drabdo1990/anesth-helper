@@ -102,7 +102,7 @@ export const RecordPanel: React.FC<{ sections: RecordSection[] }> = ({ sections 
       <WarningBanner level="info">Do not enter names, hospital numbers or dates of birth.</WarningBanner>
       {sections.map((s) => <SectionBlock key={`${s}-${epoch}`} section={s} />)}
       <p className="text-xs text-slate-400">
-        Entries stay on this device until New case or 24 hours after the first entry. Patient numbers are never saved: after a reload the pre-op and local anesthetic lines in the copied record are blank until you re-enter the patient bar.
+        Entries stay on this device until New case, or until the app is next opened more than 24 hours after the first entry. Patient numbers are never saved: after a reload the pre-op and local anesthetic lines in the copied record are blank until you re-enter the patient bar.
       </p>
       <button
         type="button"
