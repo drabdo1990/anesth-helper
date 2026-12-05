@@ -51,12 +51,20 @@ export const BiometricHeader: React.FC = () => {
       <div className="mx-auto max-w-4xl">
         <button type="button" onClick={() => setOpen(!open)} aria-expanded={open}
           className="flex min-h-[48px] w-full items-center justify-between gap-2 text-left">
-          <span className="font-mono text-sm font-bold tabular-nums text-clinical-cyan">
-            {patient.tbwKg !== null ? `${formatKg(patient.tbwKg)} kg` : '-- kg'} ·{' '}
-            {patient.heightCm !== null ? `${patient.heightCm} cm` : '-- cm'} · {patient.sex === null ? '--' : patient.sex === 'male' ? 'M' : 'F'}
-            {patient.ageYears !== null ? ` · ${patient.ageYears} y` : ''}
+          <span className="grid flex-1 grid-cols-4 gap-2 font-mono tabular-nums">
+            {[
+              ['Weight', patient.tbwKg !== null ? `${formatKg(patient.tbwKg)} kg` : '-- kg'],
+              ['Height', patient.heightCm !== null ? `${patient.heightCm} cm` : '-- cm'],
+              ['Sex', patient.sex === null ? '--' : patient.sex === 'male' ? 'M' : 'F'],
+              ['Age', patient.ageYears !== null ? `${patient.ageYears} y` : '--'],
+            ].map(([k, v]) => (
+              <span key={k} className="flex flex-col leading-tight">
+                <span className="font-sans text-xs font-medium text-slate-400">{k}</span>
+                <span className="text-base font-bold text-slate-50">{v}</span>
+              </span>
+            ))}
           </span>
-          <span className="flex items-center gap-1 text-xs font-semibold text-slate-400">
+          <span className="flex shrink-0 items-center gap-1 text-xs font-semibold text-slate-300">
             Patient parameters {open ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
           </span>
         </button>
