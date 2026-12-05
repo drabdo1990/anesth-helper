@@ -16,7 +16,7 @@ const base: RecordAppState = {
 describe('buildRecordText', () => {
   it('prints sections in the fixed order with a dash for empty ones and the footer', () => {
     const t = buildRecordText([], EMPTY_APP_DATA).split('\n');
-    expect(t[0]).toBe('--- ANESTHESIA RECORD (no identifiers) ---');
+    expect(t[0]).toBe('--- ANESTHESIA RECORD (identifiers must not be entered) ---');
     const heads = t.filter((l) => /^\[/.test(l));
     expect(heads).toEqual(['[PRE-OP]', '[INTRA-OP SUMMARY]', '[INDUCTION / AIRWAY]', '[MAINTENANCE]', '[EVENTS]', '[EMERGENCE]', '[POST-OP]']);
     expect(t.slice(t.indexOf('[INDUCTION / AIRWAY]'), t.indexOf('[INDUCTION / AIRWAY]') + 2)).toEqual(['[INDUCTION / AIRWAY]', '—']);

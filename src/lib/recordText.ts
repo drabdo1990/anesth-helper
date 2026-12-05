@@ -91,7 +91,7 @@ const entryLines = (entries: RecordEntry[]): string[] =>
     .map((e) => `${hhmm(e.atMs)}  ${e.text.split('\n').join('\n       ')}`);
 
 export const buildRecordText = (entries: RecordEntry[], app: RecordAppData): string => {
-  const out: string[] = ['--- ANESTHESIA RECORD (no identifiers) ---'];
+  const out: string[] = ['--- ANESTHESIA RECORD (identifiers must not be entered) ---'];
   for (const { id, title } of RECORD_SECTIONS) {
     out.push(`[${title}]`);
     const mine = entryLines(entries.filter((e) => e.section === id));
