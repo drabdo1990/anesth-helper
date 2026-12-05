@@ -160,3 +160,90 @@ test('REC4 a blocked clipboard shows the failure message instead of Copied', asy
   expect(value.startsWith('--- ANESTHESIA RECORD (no identifiers) ---')).toBe(true);
   expect(value).toContain('[POST-OP]');
 });
+
+const seed = async (page: Page, hoursAgo: number) => {
+  await page.addInitScript((h) => {
+    if (sessionStorage.getItem('seeded')) return;
+    sessionStorage.setItem('seeded', '1');
+    const started = Date.now() - h * 60 * 60 * 1000;
+    localStorage.setItem('anesthassist-record', JSON.stringify({
+      state: { startedAtMs: started, entries: [{ id: 'rec-seed', section: 'events', atMs: started, text: 'Seeded event' }] },
+      version: 1,
+    }));
+  }, hoursAgo);
+};
+
+test('REC5 New case empties the record', async ({ page }) => {
+  await page.goto('/');
+  await openLists(page);
+  await addEntry(page, 'Events', 'Will be cleared', '08:00');
+  await expect(page.getByText('Will be cleared')).toBeVisible();
+  // The New case button lives in the patient header, which is only shown on the Dosing, Airway and Vent views.
+  await page.getByRole('radio', { name: 'Dosing', exact: true }).click();
+  await page.getByRole('button', { name: /new case/i }).click();
+  await openLists(page);
+  await expect(page.getByText('Will be cleared')).toHaveCount(0);
+  await page.reload();
+  await openLists(page);
+  await expect(page.getByText('Will be cleared')).toHaveCount(0);
+});
+
+test('REC6 a 25 hour old record is gone after reload, a 23 hour old one is kept', async ({ browser }) => {
+  for (const [hours, kept] of [[25, false], [23, true]] as const) {
+    const ctx = await browser.newContext();
+    const page = await ctx.newPage();
+    await seed(page, hours);
+    await page.goto('/');
+    await openLists(page);
+    await expect(page.getByText('Seeded event')).toHaveCount(kept ? 1 : 0);
+    await ctx.close();
+  }
+});
+
+test('REC7 at 320 px there is no horizontal scroll with long words, in all three panels and both themes', async ({ browser }) => {
+  for (const scheme of ['dark', 'light'] as const) {
+    const ctx = await browser.newContext({ viewport: { width: 320, height: 640 }, colorScheme: scheme });
+    const page = await ctx.newPage();
+    await page.goto('/');
+    const noScroll = () => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
+    const word = 'w'.repeat(200);
+
+    await nav(page, 'Pre-op').click();
+    await goToStep(page, 'Note');
+    await addEntry(page, 'Pre-op', word, '07:00');
+    expect(await noScroll(), `${scheme} Pre-op`).toBe(true);
+    // The app root clips horizontal overflow, so document.scrollWidth alone cannot see a long word
+    // spilling out of its box: check the entry text itself stays inside its container.
+    const noEntryOverflow = async (section: 'Pre-op' | 'Events' | 'Post-op') => {
+      const p = page.getByRole('region', { name: section }).getByTestId('record-entry').last().locator('p');
+      expect(await p.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), `${scheme} ${section} entry text`).toBe(true);
+    };
+    await noEntryOverflow('Pre-op');
+
+    await openLists(page);
+    await addEntry(page, 'Events', word, '08:00');
+    expect(await noScroll(), `${scheme} Lists`).toBe(true);
+    await noEntryOverflow('Events');
+
+    await nav(page, 'Post-op').click();
+    await addEntry(page, 'Post-op', word, '10:00');
+    expect(await noScroll(), `${scheme} Post-op`).toBe(true);
+    await noEntryOverflow('Post-op');
+    await ctx.close();
+  }
+});
+
+test('REC8 controls are at least 48 px tall', async ({ page }) => {
+  await page.goto('/');
+  await nav(page, 'Post-op').click();
+  await page.getByLabel('Post-op entry text').fill('x');
+  for (const loc of [
+    page.getByLabel('Post-op entry text'),
+    page.getByLabel('Post-op entry time'),
+    page.getByRole('button', { name: 'Add Post-op entry' }),
+    page.getByRole('button', { name: 'Copy full record' }),
+  ]) {
+    const box = await loc.boundingBox();
+    expect(box?.height ?? 0).toBeGreaterThanOrEqual(48);
+  }
+});
