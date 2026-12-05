@@ -41,7 +41,7 @@ export const LaCaseSummary: React.FC<{ population: Population; hideLimitBanner?:
         <span className="text-sm font-semibold text-slate-200">
           Case local anesthetic: {formatCasePercent(total)} of combined maximum
         </span>
-        <span className={`rounded-lg px-2 py-1 text-xs font-black ${style.badge}`}>{style.word}</span>
+        <span className={`rounded-lg px-2 py-1 text-xs font-bold ${style.badge}`}>{style.word}</span>
       </div>
       {excludedCount > 0 && (
         <WarningBanner level="red" title="Total is underestimated">

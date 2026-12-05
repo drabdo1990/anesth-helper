@@ -77,7 +77,7 @@ export const Timer: React.FC<TimerProps> = ({ id, label, alertEverySeconds = 0, 
         </button>
       </div>
       <div
-        className={`rounded-xl border py-3 text-center font-mono text-5xl font-black tabular-nums ${
+        className={`rounded-xl border py-3 text-center font-mono text-5xl font-bold tabular-nums ${
           flashing ? 'animate-pulse border-red-500 bg-red-500/20 text-red-200' : 'border-slate-800 bg-slate-950 text-cyan-300'
         }`}
         aria-live="off"
@@ -103,7 +103,7 @@ export const Timer: React.FC<TimerProps> = ({ id, label, alertEverySeconds = 0, 
       )}
       <div className="grid grid-cols-2 gap-2">
         {running ? (
-          <button type="button" onClick={() => pause(id)} className="min-h-[48px] rounded-xl bg-amber-500 font-black text-black flex items-center justify-center gap-1.5">
+          <button type="button" onClick={() => pause(id)} className="min-h-[48px] rounded-xl bg-amber-500 font-bold text-black flex items-center justify-center gap-1.5">
             <Pause className="h-5 w-5" /> Pause
           </button>
         ) : (
@@ -113,7 +113,7 @@ export const Timer: React.FC<TimerProps> = ({ id, label, alertEverySeconds = 0, 
               unlockAudio();
               start(id);
             }}
-            className="min-h-[48px] rounded-xl bg-emerald-500 font-black text-black flex items-center justify-center gap-1.5"
+            className="min-h-[48px] rounded-xl bg-emerald-500 font-bold text-black flex items-center justify-center gap-1.5"
           >
             <Play className="h-5 w-5" /> {seconds > 0 ? 'Resume' : 'Start'}
           </button>

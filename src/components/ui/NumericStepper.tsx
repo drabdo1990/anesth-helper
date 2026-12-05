@@ -67,7 +67,7 @@ export const NumericStepper: React.FC<NumericStepperProps> = ({
             <span className="self-center text-sm text-slate-400">{emptyText}</span>
           ) : (
             <>
-              <span className="text-2xl font-mono font-extrabold text-cyan-300 tabular-nums">{value.toFixed(decimals)}</span>
+              <span className="text-2xl font-mono font-bold text-cyan-300 tabular-nums">{value.toFixed(decimals)}</span>
               <span className="text-xs font-semibold text-slate-400">{unit}</span>
             </>
           )}

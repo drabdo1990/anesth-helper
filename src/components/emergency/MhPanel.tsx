@@ -44,9 +44,9 @@ const DantroleneDosing: React.FC<{ weightKg: number }> = ({ weightKg }) => {
             const isRyanodex = f.id === 'ryanodex';
             return (
               <div key={f.id} className="border-t border-slate-700 pt-2">
-                <p className={`text-sm font-black ${isRyanodex ? 'text-cyan-200' : 'text-amber-200'}`}>{isRyanodex ? 'Ryanodex' : 'Dantrium / Revonto'}</p>
+                <p className={`text-sm font-bold ${isRyanodex ? 'text-cyan-200' : 'text-amber-200'}`}>{isRyanodex ? 'Ryanodex' : 'Dantrium / Revonto'}</p>
                 <p className="text-xs text-slate-400">{f.mgPerVial} mg vial · {f.diluentMlPerVial} mL sterile water without bacteriostatic agent per vial</p>
-                <p className="mt-1 font-mono text-2xl font-black tabular-nums text-slate-100">
+                <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-slate-100">
                   {initial.vials} <span className="text-sm font-semibold text-slate-400">vial{initial.vials === 1 ? '' : 's'} · {formatMl(initial.diluentMl)} mL water</span>
                 </p>
                 <p className="mt-1 text-xs text-slate-300">
@@ -76,7 +76,7 @@ const DantroleneDosing: React.FC<{ weightKg: number }> = ({ weightKg }) => {
           </div>
         )}
         <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <button type="button" onClick={() => addDantrolene(initialMg)} className="min-h-[48px] rounded-xl bg-red-500 px-2 text-sm font-black text-white">
+          <button type="button" onClick={() => addDantrolene(initialMg)} className="min-h-[48px] rounded-xl bg-red-500 px-2 text-sm font-bold text-white">
             + Initial {formatMg(initialMg)} mg
           </button>
           <button type="button" onClick={() => addDantrolene(repeatMg)} className="min-h-[48px] rounded-xl border border-slate-600 bg-slate-800 px-2 text-sm font-bold text-slate-100">
@@ -114,10 +114,10 @@ export const MhPanel: React.FC<{ weightKg: number | null }> = ({ weightKg }) => 
           <div className="flex items-center justify-between gap-2">
             <div>
               <p className="text-sm font-semibold text-slate-300">MH hotline / local MH contact</p>
-              <p className="text-xl font-black text-red-200">{contact}</p>
+              <p className="text-xl font-bold text-red-200">{contact}</p>
             </div>
             {href && (
-              <a href={href} className="flex min-h-[48px] items-center gap-1 rounded-xl bg-red-500 px-4 font-black uppercase text-white">
+              <a href={href} className="flex min-h-[48px] items-center gap-1 rounded-xl bg-red-500 px-4 font-bold uppercase text-white">
                 <Phone className="h-5 w-5" /> Call
               </a>
             )}

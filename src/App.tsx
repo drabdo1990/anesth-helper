@@ -80,7 +80,7 @@ export const App: React.FC = () => {
               <Activity className="h-4 w-4 stroke-[2.8]" />
             </div>
             <div>
-              <h1 className="text-sm font-black uppercase leading-none tracking-wider">AnesthAssist</h1>
+              <h1 className="text-sm font-bold uppercase leading-none tracking-wider">AnesthAssist</h1>
               <p className="text-xs leading-tight text-slate-400">OR cognitive aid · works offline</p>
             </div>
           </div>

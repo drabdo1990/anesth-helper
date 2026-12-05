@@ -39,7 +39,7 @@ export const CicoPanel: React.FC = () => {
           timerStart('cico');
           if (audioEnabled) playEmergencyPulseTone();
         }}
-        className={`flex min-h-[64px] w-full items-center justify-center gap-3 rounded-2xl text-xl font-black uppercase ${
+        className={`flex min-h-[64px] w-full items-center justify-center gap-3 rounded-2xl text-xl font-bold uppercase ${
           helpCalled ? 'border-2 border-emerald-400 bg-emerald-950 text-emerald-200' : 'animate-pulse bg-red-500 text-white'
         }`}
       >
@@ -56,7 +56,7 @@ export const CicoPanel: React.FC = () => {
             role="tab"
             aria-selected={p.id === plan.id}
             onClick={() => setPlan(p.id)}
-            className={`min-h-[56px] rounded-xl border text-lg font-black ${
+            className={`min-h-[56px] rounded-xl border text-lg font-bold ${
               p.id === plan.id ? (p.id === 'D' ? 'border-red-400 bg-red-500 text-white' : 'border-amber-300 bg-amber-400 text-black') : 'border-slate-700 bg-slate-900 text-slate-300'
             }`}
           >
@@ -65,7 +65,7 @@ export const CicoPanel: React.FC = () => {
         ))}
       </div>
 
-      <h3 className="text-xl font-black text-slate-100">{plan.title}</h3>
+      <h3 className="text-xl font-bold text-slate-100">{plan.title}</h3>
 
       {plan.id === 'D' && (
         <WarningBanner level="red" title="CICO declared: perform invasive airway access without delay">
@@ -88,7 +88,7 @@ export const CicoPanel: React.FC = () => {
             ))}
           </ul>
           {next && (
-            <button type="button" onClick={() => setPlan(next.id)} className="mt-3 min-h-[56px] w-full rounded-xl bg-amber-400 text-lg font-black uppercase text-black">
+            <button type="button" onClick={() => setPlan(next.id)} className="mt-3 min-h-[56px] w-full rounded-xl bg-amber-400 text-lg font-bold uppercase text-black">
               Plan {plan.id} failed → go to Plan {next.id}
             </button>
           )}

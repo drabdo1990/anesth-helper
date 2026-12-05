@@ -32,7 +32,7 @@ export const UnitValue: React.FC<UnitValueProps> = ({ value, unit, tone = 'neutr
   <div className={`flex flex-col ${align === 'end' ? 'items-end' : 'items-start'}`}>
     {label && <span className="text-xs font-semibold text-slate-400">{label}</span>}
     <span className="flex items-baseline gap-1">
-      <span className={`font-mono font-black tabular-nums tracking-tight ${SIZE[size]} ${TONE[tone]}`}>{value}</span>
+      <span className={`font-mono font-bold tabular-nums tracking-tight ${SIZE[size]} ${TONE[tone]}`}>{value}</span>
       <span className="text-xs font-semibold text-slate-400">{unit}</span>
     </span>
   </div>

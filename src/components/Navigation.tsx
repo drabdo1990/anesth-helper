@@ -45,7 +45,7 @@ export const Navigation: React.FC = () => {
           onClick={() => openEmergency()}
           aria-haspopup="dialog"
           aria-expanded={emergencyOpen}
-          className="flex min-h-[56px] min-w-[56px] flex-col items-center justify-center gap-0.5 rounded-xl bg-red-600 text-xs font-black uppercase text-white shadow-card touch-manipulation active:bg-red-700"
+          className="flex min-h-[56px] min-w-[56px] flex-col items-center justify-center gap-0.5 rounded-xl bg-red-600 text-xs font-bold uppercase text-white shadow-card touch-manipulation active:bg-red-700"
         >
           <ShieldAlert className="h-6 w-6" />
           SOS

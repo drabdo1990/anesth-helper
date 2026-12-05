@@ -53,7 +53,7 @@ export const EmergencyOverlay: React.FC = () => {
       className="fixed inset-x-0 top-0 z-[60] flex h-screen h-[100dvh] flex-col bg-clinical-bg"
     >
       <div className="flex items-center gap-2 border-b-4 border-red-500 bg-red-950 px-3 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
-        <h2 className="flex-1 text-xl font-black uppercase tracking-wide text-red-100">Emergency</h2>
+        <h2 className="flex-1 text-xl font-bold uppercase tracking-wide text-red-100">Emergency</h2>
         <button type="button" onClick={close} aria-label="Close emergency support" className="flex min-h-[48px] min-w-[48px] items-center justify-center rounded-xl border border-red-400 bg-red-900 text-red-100">
           <X className="h-6 w-6" />
         </button>
@@ -92,7 +92,7 @@ export const EmergencyOverlay: React.FC = () => {
         <button
           type="button"
           onClick={close}
-          className="mx-auto flex min-h-[56px] w-full max-w-3xl items-center justify-center gap-2 rounded-xl border border-slate-500 bg-slate-800 text-base font-black uppercase text-slate-100 touch-manipulation active:bg-slate-700"
+          className="mx-auto flex min-h-[56px] w-full max-w-3xl items-center justify-center gap-2 rounded-xl border border-slate-500 bg-slate-800 text-base font-bold uppercase text-slate-100 touch-manipulation active:bg-slate-700"
         >
           <ArrowLeft className="h-5 w-5" /> Back to app
         </button>

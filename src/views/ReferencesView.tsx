@@ -70,7 +70,7 @@ const ProtocolRow: React.FC<{ protocol: Glp1ProtocolReference }> = ({ protocol }
   return (
     <li className="rounded-xl border border-clinical-border bg-slate-900 p-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h4 className="text-sm font-black text-slate-100">
+        <h4 className="text-sm font-bold text-slate-100">
           {protocol.label} <span className="font-normal text-slate-400">· {protocol.year}</span>
         </h4>
         {source?.url ? (
@@ -128,7 +128,7 @@ export const ReferencesView: React.FC = () => {
       className="fixed inset-x-0 top-0 z-[70] flex h-screen h-[100dvh] flex-col bg-clinical-bg"
     >
       <div className="flex items-center gap-2 border-b border-slate-800 px-3 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
-        <h2 className="flex-1 text-lg font-black text-slate-100">References & Guidelines</h2>
+        <h2 className="flex-1 text-lg font-bold text-slate-100">References & Guidelines</h2>
         <button
           type="button"
           onClick={() => setOpen(false)}
@@ -147,7 +147,7 @@ export const ReferencesView: React.FC = () => {
           </WarningBanner>
 
           <section className="flex flex-col gap-2">
-            <h3 className="text-sm font-black text-cyan-300">GLP-1 perioperative protocols</h3>
+            <h3 className="text-sm font-bold text-cyan-300">GLP-1 perioperative protocols</h3>
             <WarningBanner level="amber" title="Do not combine protocols">
               These sources give different drug-continuation and fasting instructions for the same GLP-1 patient. Each row
               is kept as stated by its own source and linked below. Use one adopted protocol rather than combining their
@@ -162,7 +162,7 @@ export const ReferencesView: React.FC = () => {
 
           {[1, 2, 3, 4].map((tier) => (
             <section key={tier} className="flex flex-col gap-2">
-              <h3 className="text-sm font-black text-cyan-300">{TIER_TITLES[tier]}</h3>
+              <h3 className="text-sm font-bold text-cyan-300">{TIER_TITLES[tier]}</h3>
               <ul className="flex flex-col gap-2">
                 {SOURCES.filter((s) => s.tier === tier).map((s) => (
                   <SourceRow key={s.id} source={s} values={derived[s.id] ?? []} />
