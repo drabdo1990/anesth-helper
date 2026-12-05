@@ -153,4 +153,10 @@ test('REC4 a blocked clipboard shows the failure message instead of Copied', asy
   await page.getByRole('button', { name: 'Copy full record' }).click();
   await expect(page.getByText('Copy was blocked by the browser.').first()).toBeVisible();
   await expect(page.getByRole('button', { name: 'Copied' })).toHaveCount(0);
+  const manual = page.getByRole('textbox', { name: 'Record text to copy manually' });
+  await expect(manual).toBeVisible();
+  await expect(manual).toHaveAttribute('readonly', '');
+  const value = await manual.inputValue();
+  expect(value.startsWith('--- ANESTHESIA RECORD (no identifiers) ---')).toBe(true);
+  expect(value).toContain('[POST-OP]');
 });

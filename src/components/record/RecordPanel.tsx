@@ -89,8 +89,12 @@ export const RecordPanel: React.FC<{ sections: RecordSection[] }> = ({ sections 
   const epoch = useAppStore((s) => s.caseEpoch);
   const build = useRecordText();
   const [copied, setCopied] = useState<'idle' | 'ok' | 'fail'>('idle');
+  const [manualText, setManualText] = useState<string | null>(null);
   const entries = useRecordStore((s) => s.entries);
-  useEffect(() => setCopied('idle'), [entries]);
+  useEffect(() => {
+    setCopied('idle');
+    setManualText(null);
+  }, [entries]);
 
   return (
     <div className="mb-3 flex flex-col gap-3 rounded-2xl border border-clinical-border p-3">
@@ -102,13 +106,31 @@ export const RecordPanel: React.FC<{ sections: RecordSection[] }> = ({ sections 
       </p>
       <button
         type="button"
-        onClick={async () => setCopied((await copyText(build())) ? 'ok' : 'fail')}
+        onClick={async () => {
+          const text = build();
+          if (await copyText(text)) {
+            setCopied('ok');
+            setManualText(null);
+          } else {
+            setCopied('fail');
+            setManualText(text);
+          }
+        }}
         className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-cyan-500 font-black uppercase text-black"
       >
         {copied === 'ok' ? <Check className="h-5 w-5" /> : <ClipboardCopy className="h-5 w-5" />}
         {copied === 'ok' ? 'Copied' : 'Copy full record'}
       </button>
-      {copied === 'fail' && <WarningBanner level="red">Copy was blocked by the browser. Select the text in the boxes above and copy it manually.</WarningBanner>}
+      {copied === 'fail' && <WarningBanner level="red">Copy was blocked by the browser. Select the text below and copy it manually.</WarningBanner>}
+      {manualText !== null && (
+        <textarea
+          readOnly
+          aria-label="Record text to copy manually"
+          rows={8}
+          value={manualText}
+          className="min-h-[48px] w-full resize-y whitespace-pre-wrap break-words rounded-xl border border-clinical-border bg-clinical-card p-3 text-sm text-slate-100 focus:border-cyan-500 focus:outline-none"
+        />
+      )}
     </div>
   );
 };
