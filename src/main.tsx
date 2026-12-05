@@ -7,6 +7,7 @@ import App from './App';
 import { setPwaUpdate } from './lib/pwaUpdate';
 import { initTheme } from './lib/theme';
 import { useAppStore } from './store/useAppStore';
+import { initRecordExpiry } from './store/useRecordStore';
 import './index.css';
 
 // A new service worker waits until the clinician taps the in-app update button.
@@ -31,6 +32,7 @@ window.addEventListener('storage', (event) => {
 });
 
 initTheme();
+initRecordExpiry();
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

@@ -1,6 +1,7 @@
 // App state. Persistence rule: ONLY non-PHI preferences and anonymous checklist ticks are saved.
 // Patient parameters, dose selections, local-anesthetic entries and emergency trackers live in
 // memory only, so a new session never opens with the previous patient's weight.
+// The anesthesia record (typed free text) is the only other stored data; it lives in its own store, useRecordStore, and New case clears it.
 
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
@@ -14,6 +15,7 @@ import { TECHNIQUES } from '../data/techniques';
 import type { Dermatome } from '../data/types';
 import type { CreatinineUnit } from '../lib/calc/units';
 import type { AsaClass, FastingStatus } from '../lib/preopNote';
+import { useRecordStore } from './useRecordStore';
 
 export type { AppTab, IntraopView };
 export type EmergencyKind = 'last' | 'mh' | 'cico';
@@ -264,7 +266,7 @@ export const useAppStore = create<AppState>()(
 
       setPatient: (updates) => set((s) => ({ patient: { ...s.patient, ...updates } })),
 
-      newCase: () =>
+      newCase: () => {
         set((s) => ({
           patient: EMPTY_PATIENT,
           anesthesiaTypes: ['ga'],
@@ -293,7 +295,9 @@ export const useAppStore = create<AppState>()(
           checks: {},
           requestedChecklistId: null,
           caseEpoch: s.caseEpoch + 1,
-        })),
+        }));
+        useRecordStore.getState().clear();
+      },
 
       toggleAnesthesiaType: (t) => {
         const wasOn = get().anesthesiaTypes.includes(t);
