@@ -29,7 +29,7 @@ const Overview: React.FC = () => {
         {tiles.map((t) => (
           <div key={t.label} className="rounded-2xl border border-clinical-border-light bg-clinical-card p-3">
             <p className="text-xs font-semibold text-slate-400">{t.label}</p>
-            <p className="font-mono text-3xl font-black text-cyan-200">{t.value}</p>
+            <p className="font-mono text-3xl font-bold text-cyan-200">{t.value}</p>
             <p className="text-xs text-slate-400">{t.sub}</p>
           </div>
         ))}
@@ -159,7 +159,7 @@ const HandoffForm: React.FC = () => {
         <button
           type="button"
           onClick={async () => setCopied((await copyText(text)) ? 'ok' : 'fail')}
-          className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-cyan-500 font-black text-black"
+          className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-cyan-500 font-bold text-black"
         >
           {copied === 'ok' ? <Check className="h-5 w-5" /> : <ClipboardCopy className="h-5 w-5" />}
           {copied === 'ok' ? 'Copied' : 'Copy summary to clipboard'}

@@ -76,7 +76,7 @@ export const TechniqueWorkflow: React.FC<{
           <StepSection key={id} id={id}>
             <div role="group" aria-label={`${phase.title} checklist`} className="flex flex-col gap-2">
               <div className="flex items-center justify-between">
-                <h3 className="text-sm font-extrabold text-slate-300">{phase.title} checklist</h3>
+                <h3 className="text-sm font-bold text-slate-300">{phase.title} checklist</h3>
                 <Chip variant={steps.length > 0 && ticked === steps.length ? 'ok' : 'info'}>{ticked}/{steps.length} ticked</Chip>
               </div>
               {steps.length === 0 ? (
@@ -91,7 +91,7 @@ export const TechniqueWorkflow: React.FC<{
               )}
               {id === 'complications' && lastTechnique && (
                 <button type="button" onClick={() => openEmergency('last')}
-                  className="flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl bg-red-500 px-3 font-black text-white touch-manipulation">
+                  className="flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl bg-red-500 px-3 font-bold text-white touch-manipulation">
                   <AlertOctagon className="h-5 w-5" /> Open LAST crisis steps
                 </button>
               )}

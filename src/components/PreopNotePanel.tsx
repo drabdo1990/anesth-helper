@@ -81,7 +81,7 @@ export const PreopNotePanel: React.FC = () => {
         <button
           type="button"
           onClick={async () => setCopied((await copyText(text)) ? 'ok' : 'fail')}
-          className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-cyan-500 font-black text-black"
+          className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-cyan-500 font-bold text-black"
         >
           {copied === 'ok' ? <Check className="h-5 w-5" /> : <ClipboardCopy className="h-5 w-5" />}
           {copied === 'ok' ? 'Copied' : 'Copy note to clipboard'}

@@ -64,7 +64,7 @@ export const SettingsSheet: React.FC = () => {
         className="flex max-h-[92vh] w-full max-w-lg flex-col gap-4 overflow-y-auto rounded-t-3xl border border-slate-700 bg-slate-900 p-4 sm:rounded-3xl"
       >
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-black text-slate-100">Settings</h2>
+          <h2 className="text-lg font-bold text-slate-100">Settings</h2>
           <button type="button" onClick={() => setOpen(false)} aria-label="Close settings" className="flex min-h-[48px] min-w-[48px] items-center justify-center rounded-xl border border-slate-700 bg-slate-800 text-slate-200">
             <X className="h-5 w-5" />
           </button>

@@ -100,7 +100,7 @@ const PedsRegimenCard: React.FC<{
         <p className="text-xs font-semibold text-slate-300">Concentration varies (diluted): mg not calculated</p>
       )}
       {above ? (
-        <p className="flex items-start gap-1 text-xs font-black text-red-300" role="status">
+        <p className="flex items-start gap-1 text-xs font-bold text-red-300" role="status">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> Above this app&apos;s {safetyPopulation} maximum ({num(maxMg)} mg)
         </p>
       ) : hasWeight && fits && !r.concentrationVaries && maxMg === null ? (
@@ -109,7 +109,7 @@ const PedsRegimenCard: React.FC<{
         </p>
       ) : null}
       {aboveVolume && (
-        <p className="flex items-start gap-1 text-xs font-black text-red-300" role="status">
+        <p className="flex items-start gap-1 text-xs font-bold text-red-300" role="status">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> Above the cited maximum volume ({num(r.maxMl!)} mL)
         </p>
       )}
@@ -249,7 +249,7 @@ export const NeuraxialPanel: React.FC<{ population: Population }> = ({ populatio
             type="button"
             disabled={level === null}
             onClick={() => level && addBlockReading(level)}
-            className="min-h-[48px] rounded-xl bg-cyan-500 font-black text-black touch-manipulation disabled:opacity-40"
+            className="min-h-[48px] rounded-xl bg-cyan-500 font-bold text-black touch-manipulation disabled:opacity-40"
           >
             Record level
           </button>
@@ -270,7 +270,7 @@ export const NeuraxialPanel: React.FC<{ population: Population }> = ({ populatio
             {readings.map((r, i) => (
               <li key={`${r.atMs}-${i}`} className="flex items-center justify-between rounded-lg bg-slate-900 px-2 py-1 text-sm text-slate-200">
                 <span className="font-mono text-xs text-slate-400">{hhmm(r.atMs)}</span>
-                <span className="font-black">{r.level}</span>
+                <span className="font-bold">{r.level}</span>
               </li>
             ))}
           </ol>

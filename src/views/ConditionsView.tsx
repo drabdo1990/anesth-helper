@@ -75,7 +75,7 @@ const Detail: React.FC<{ c: ConditionRecord; onBack: () => void }> = ({ c, onBac
               <button
                 type="button"
                 onClick={() => openEmergency(c.crisis)}
-                className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-red-500 px-3 text-sm font-black text-white touch-manipulation"
+                className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-red-500 px-3 text-sm font-bold text-white touch-manipulation"
               >
                 <ShieldAlert className="h-5 w-5" /> {c.crisis === 'mh' ? 'Open MH crisis steps' : 'Open LAST crisis steps'}
               </button>

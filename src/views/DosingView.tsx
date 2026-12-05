@@ -80,7 +80,7 @@ export const DosingView: React.FC = () => {
         return (
           <section key={cat} className="flex flex-col gap-3" aria-label={CATEGORY_LABELS[cat]}>
             {searching && (
-              <h2 className="text-sm font-black text-cyan-300">{CATEGORY_LABELS[cat]}</h2>
+              <h2 className="text-sm font-bold text-cyan-300">{CATEGORY_LABELS[cat]}</h2>
             )}
             {cat === 'local' ? (
               <>

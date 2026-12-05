@@ -69,7 +69,7 @@ const LipidDosing: React.FC<{ weightKg: number }> = ({ weightKg }) => {
           </div>
         )}
         <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <button type="button" onClick={() => addLipid(plan.bolusMl)} className="min-h-[48px] rounded-xl bg-red-500 px-2 text-sm font-black text-white">
+          <button type="button" onClick={() => addLipid(plan.bolusMl)} className="min-h-[48px] rounded-xl bg-red-500 px-2 text-sm font-bold text-white">
             + Bolus {formatMl(plan.bolusMl)}
           </button>
           <button type="button" onClick={() => addLipid(50)} className="min-h-[48px] rounded-xl border border-slate-600 bg-slate-800 px-2 text-sm font-bold text-slate-100">

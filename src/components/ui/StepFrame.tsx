@@ -64,10 +64,10 @@ export const StepFrame: React.FC<StepFrameProps> = ({ eyebrow, steps, current, o
     <StepContext.Provider value={{ current: step.id, goTo: onChange }}>
       <div className="flex min-w-0 flex-col gap-3">
         <div>
-          <p className="text-xs font-extrabold text-red-300">{eyebrow}</p>
-          <h2 ref={title} tabIndex={-1} className="text-xl font-extrabold leading-tight outline-none">{step.title}</h2>
+          <p className="text-xs font-bold text-red-300">{eyebrow}</p>
+          <h2 ref={title} tabIndex={-1} className="text-xl font-bold leading-tight outline-none">{step.title}</h2>
           <div className="mt-1 flex items-center gap-2">
-            <span className="flex h-6 w-6 items-center justify-center rounded-md bg-emerald-600 text-xs font-extrabold text-white">{index + 1}</span>
+            <span className="flex h-6 w-6 items-center justify-center rounded-md bg-emerald-600 text-xs font-bold text-white">{index + 1}</span>
             <Chip variant="ok">of {steps.length}</Chip>
             {context && <span className="text-xs text-slate-400">{context}</span>}
           </div>

@@ -279,7 +279,7 @@ export const VentilationView: React.FC = () => {
 
       {scenario.unsourced && scenario.unsourced.length > 0 && (
         <section className="flex flex-col gap-1.5" aria-label="Settings without a sourced default">
-          <h3 className="text-sm font-black text-slate-300">No sourced default for {scenario.name}</h3>
+          <h3 className="text-sm font-bold text-slate-300">No sourced default for {scenario.name}</h3>
           {scenario.unsourced.map((t) => (
             <NoSourceValue key={t} topic={t} compact />
           ))}

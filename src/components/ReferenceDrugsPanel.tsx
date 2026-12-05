@@ -114,7 +114,7 @@ export const ReferenceDrugsPanel: React.FC<Props> = ({ query, filter = 'all' }) 
 
   return (
     <section className="flex flex-col gap-3" aria-label="Secondary-sourced drug reference">
-      <h2 className="text-sm font-black text-cyan-300">Secondary-sourced drug reference</h2>
+      <h2 className="text-sm font-bold text-cyan-300">Secondary-sourced drug reference</h2>
       <WarningBanner level="amber" title="Reference only, no calculation">
         Doses and infusion rates below are quoted from textbooks in the project notebook, not from product labels. They are not scaled to the patient, and no volume or rate is calculated. Verify against the product label and your protocol.
       </WarningBanner>
@@ -123,7 +123,7 @@ export const ReferenceDrugsPanel: React.FC<Props> = ({ query, filter = 'all' }) 
         if (drugs.length === 0) return null;
         return (
           <div key={g} className="flex flex-col gap-2">
-            <h3 className="text-xs font-black text-slate-300">{GROUP_LABELS[g]}</h3>
+            <h3 className="text-xs font-bold text-slate-300">{GROUP_LABELS[g]}</h3>
             <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
               {drugs.map((d) => (
                 <DrugEntry key={d.id} drug={d} />

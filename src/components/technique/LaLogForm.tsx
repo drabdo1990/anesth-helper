@@ -196,7 +196,7 @@ export const LaLogForm: React.FC<LaLogFormProps> = ({
           });
           onLogged?.();
         }}
-        className="min-h-[48px] rounded-xl bg-cyan-500 font-black text-black touch-manipulation disabled:opacity-40"
+        className="min-h-[48px] rounded-xl bg-cyan-500 font-bold text-black touch-manipulation disabled:opacity-40"
       >
         Log injection
       </button>

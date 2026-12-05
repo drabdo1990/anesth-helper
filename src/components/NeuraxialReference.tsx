@@ -43,7 +43,7 @@ export const NeuraxialReference: React.FC = () => (
       </WarningBanner>
       {(['spinal', 'epidural'] as const).map((route) => (
         <section key={route} className="flex flex-col gap-2" aria-label={`${route} regimens`}>
-          <h3 className="text-xs font-black text-slate-300">{route}</h3>
+          <h3 className="text-xs font-bold text-slate-300">{route}</h3>
           <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
             {NEURAXIAL_REGIMENS.filter((r) => r.route === route).map((r) => (
               <Row key={r.id} r={r} />
