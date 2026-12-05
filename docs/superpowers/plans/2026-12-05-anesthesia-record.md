@@ -500,7 +500,7 @@ describe('buildAppData', () => {
     });
     expect(app.anesthesiaTypes).toEqual(['GA', 'Nerve block']);
     expect(app.laLines).toEqual(['Block: Interscalene (L): Bupivacaine 0.5% 20 mL = 100 mg']);
-    expect(app.laCaseLine).toBe('Case local anesthetic: 71% of combined maximum (Below limit)');
+    expect(app.laCaseLine).toBe('Case local anesthetic: 71% of combined maximum (Caution)');
   });
 
   it('marks epinephrine, falls back to "Injection", and has no case line without a weight', () => {
@@ -536,7 +536,7 @@ describe('intra-op summary in the full text', () => {
       '[INTRA-OP SUMMARY]',
       'Anesthesia types: GA, Nerve block',
       'Block: Interscalene (L): Bupivacaine 0.5% 20 mL = 100 mg',
-      'Case local anesthetic: 71% of combined maximum (Below limit)',
+      'Case local anesthetic: 71% of combined maximum (Caution)',
       'Block height 08:30: T10',
     ]);
     expect(lines[i + 5]).toBe('[INDUCTION / AIRWAY]');
@@ -961,9 +961,9 @@ test('REC3 Copy full record puts the whole record on the clipboard, from any pan
   expect(text.startsWith('--- ANESTHESIA RECORD (no identifiers) ---')).toBe(true);
   expect(text).toContain('[PRE-OP]');
   expect(text).toContain('Anesthesia types: GA, Nerve block');
-  // Bupivacaine 0.5% x 20 mL = 100 mg; plain limit min(2 x 70, 175) = 140 mg; 100/140 = 71 percent.
+  // Bupivacaine 0.5% x 20 mL = 100 mg; plain limit min(2 x 70, 175) = 140 mg; 100/140 = 71 percent, at or above CAUTION_FRACTION 0.7, so the status is Caution.
   expect(text).toContain('Block: Interscalene (L): Bupivacaine 0.5% 20 mL = 100 mg');
-  expect(text).toContain('Case local anesthetic: 71% of combined maximum (Below limit)');
+  expect(text).toContain('Case local anesthetic: 71% of combined maximum (Caution)');
   expect(text).toContain('08:10  Induction started');
   expect(text).toContain('10:05  To PACU');
   expect(text).toMatch(/Draft clinical data \S+\.$/);
