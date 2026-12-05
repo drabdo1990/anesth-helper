@@ -16,7 +16,7 @@ const ACTION_LABEL: Record<PeriopAction, string> = {
 };
 
 const DrugBlock: React.FC<{ drug: PeriopDrug; crcl: number | null }> = ({ drug, crcl }) => (
-  <div className="flex flex-col gap-1.5 rounded-xl border border-clinical-border bg-clinical-bg/60 p-2.5">
+  <div className="flex flex-col gap-1.5 border-t border-clinical-border pt-3">
     <h4 className="text-sm font-bold text-slate-100">{drug.name}</h4>
     {matchTimings(drug, crcl).map(({ timing, match }) => (
       <p key={timing.text} className={`text-sm ${match === 'no' ? 'text-slate-500' : 'text-slate-100'}`}>
