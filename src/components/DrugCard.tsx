@@ -361,9 +361,9 @@ export const DrugCard: React.FC<DrugCardProps> = ({ medication, biometrics, popu
         </WarningBanner>
       )}
 
-      <div className="grid grid-cols-1 gap-2 rounded-xl border border-clinical-border bg-clinical-bg p-3">
+      <div className="grid grid-cols-1 gap-3 border-t border-clinical-border pt-3">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-mono text-xs text-slate-400">
+          <span className="text-xs text-slate-400">
             Source range: {dose.min ?? dose.default}
             {dose.max !== undefined && dose.max !== dose.min ? `-${dose.max}` : ''} {dose.unit}
             {dose.ageBracket?.label ? ` • ${dose.ageBracket.label}` : ''}
@@ -434,7 +434,7 @@ export const DrugCard: React.FC<DrugCardProps> = ({ medication, biometrics, popu
         )}
 
         {computed?.kind === 'bolus' && computed.bolus && (
-          <div className="grid grid-cols-2 gap-2 border-t border-clinical-border pt-2">
+          <div className="grid grid-cols-2 gap-3">
             <BigValue
               label="Total"
               value={fmtMass(bolusMass ?? computed.bolus.mass, bolusMassUnit)}
@@ -449,7 +449,7 @@ export const DrugCard: React.FC<DrugCardProps> = ({ medication, biometrics, popu
           </div>
         )}
         {computed?.kind === 'infusion' && computed.infusion && (
-          <div className="grid grid-cols-2 gap-2 border-t border-clinical-border pt-2">
+          <div className="grid grid-cols-2 gap-3">
             <BigValue label="Rate" value={computed.infusion.mcgPerMin.toFixed(1)} unit="mcg/min" tone={effectiveMax === 'ok' ? undefined : 'red'} />
             <BigValue label={`Pump at ${conc.label}`} value={computed.infusion.mlPerHr.toFixed(1)} unit="mL/hr" />
           </div>
@@ -472,7 +472,7 @@ export const DrugCard: React.FC<DrugCardProps> = ({ medication, biometrics, popu
               <button
                 type="button"
                 onClick={() => logDose(medication.id, plannedMg ?? computed.bolus!.massMg)}
-                className="min-h-[48px] rounded-lg bg-amber-500 px-2 text-xs font-black text-black"
+                className="min-h-[48px] rounded-lg bg-amber-500 px-2 text-xs font-semibold text-black"
               >
                 Log this dose
               </button>
