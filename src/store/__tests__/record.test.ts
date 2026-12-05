@@ -124,3 +124,64 @@ describe('record store', () => {
     expect(s().startedAtMs).toBeNull();
   });
 });
+
+describe("record store: damaged saved data", () => {
+  const good = { id: "rec-ok", section: "events", atMs: 1, text: "kept" };
+  const load = async (raw: string) => {
+    mem.set("anesthassist-record", raw);
+    await useRecordStore.persist.rehydrate();
+  };
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 11, 4, 9, 0, 0));
+    s().clear();
+    mem.clear();
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it("text that is not JSON leaves an empty, usable record", async () => {
+    await load("not json {");
+    expect(s().entries).toEqual([]);
+    s().addEntry("events", "still works");
+    expect(s().entries).toHaveLength(1);
+  });
+
+  it("entries that are not a list, or a state that is not an object, leave an empty record", async () => {
+    await load(JSON.stringify({ state: { startedAtMs: Date.now(), entries: "oops" }, version: 1 }));
+    expect(s().entries).toEqual([]);
+    await load(JSON.stringify({ state: "oops", version: 1 }));
+    expect(s().entries).toEqual([]);
+    expect(s().startedAtMs).toBeNull();
+  });
+
+  it("keeps the valid entries and drops each damaged one", async () => {
+    const entries = [
+      good,
+      null,
+      "text",
+      { id: "rec-a", section: "nowhere", atMs: 1, text: "bad section" },
+      { id: "rec-b", section: "events", atMs: "soon", text: "bad time" },
+      { id: "rec-c", section: "events", atMs: Number.NaN, text: "nan time" },
+      { id: 7, section: "events", atMs: 1, text: "bad id" },
+      { id: "rec-d", section: "events", atMs: 1, text: "   " },
+      { id: "rec-e", section: "events", atMs: 1 },
+      { ...good, text: "duplicate id" },
+    ];
+    await load(JSON.stringify({ state: { startedAtMs: Date.now(), entries }, version: 1 }));
+    expect(s().entries).toEqual([good]);
+  });
+
+  it("drops entries whose age cannot be known (no valid start time), so they cannot outlive 24 h", async () => {
+    await load(JSON.stringify({ state: { startedAtMs: null, entries: [good] }, version: 1 }));
+    expect(s().entries).toEqual([]);
+    await load(JSON.stringify({ state: { startedAtMs: "yesterday", entries: [good] }, version: 1 }));
+    expect(s().entries).toEqual([]);
+    expect(s().startedAtMs).toBeNull();
+  });
+
+  it("a start time with no valid entry left is reset to null", async () => {
+    await load(JSON.stringify({ state: { startedAtMs: Date.now(), entries: [{ nope: true }] }, version: 1 }));
+    expect(s().entries).toEqual([]);
+    expect(s().startedAtMs).toBeNull();
+  });
+});
