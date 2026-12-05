@@ -4,9 +4,42 @@
 
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import type { RecordEntry, RecordSection } from '../lib/recordTypes';
+import { RECORD_SECTIONS, type RecordEntry, type RecordSection } from '../lib/recordTypes';
 
 export const RECORD_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+
+const SECTION_IDS: string[] = RECORD_SECTIONS.map((s) => s.id);
+
+const isEntry = (e: unknown): e is RecordEntry => {
+  if (typeof e !== 'object' || e === null) return false;
+  const r = e as Record<string, unknown>;
+  return (
+    typeof r.id === 'string' &&
+    typeof r.section === 'string' &&
+    SECTION_IDS.includes(r.section) &&
+    typeof r.atMs === 'number' &&
+    Number.isFinite(r.atMs) &&
+    typeof r.text === 'string' &&
+    r.text.trim() !== ''
+  );
+};
+
+/** What is read back from storage may be damaged (an old build, a manual edit, a half-written save). Keep only what the panels can safely show. */
+export const sanitizeRecord = (persisted: unknown): { startedAtMs: number | null; entries: RecordEntry[] } => {
+  const empty = { startedAtMs: null, entries: [] };
+  if (typeof persisted !== 'object' || persisted === null) return empty;
+  const p = persisted as { startedAtMs?: unknown; entries?: unknown };
+  if (!Array.isArray(p.entries)) return empty;
+  const seen = new Set<string>();
+  const entries = p.entries.filter((e): e is RecordEntry => {
+    if (!isEntry(e) || seen.has(e.id)) return false;
+    seen.add(e.id);
+    return true;
+  });
+  // Without a valid start time the 24 h limit cannot be applied, so those entries are dropped rather than kept for ever.
+  if (entries.length === 0 || typeof p.startedAtMs !== 'number' || !Number.isFinite(p.startedAtMs)) return empty;
+  return { startedAtMs: p.startedAtMs, entries };
+};
 
 export const isRecordExpired = (startedAtMs: number | null, nowMs: number): boolean =>
   startedAtMs !== null && nowMs - startedAtMs > RECORD_MAX_AGE_MS;
@@ -57,6 +90,7 @@ export const useRecordStore = create<RecordState>()(
       version: 1,
       storage: createJSONStorage(() => localStorage),
       partialize: (s) => ({ startedAtMs: s.startedAtMs, entries: s.entries }),
+      merge: (persisted, current) => ({ ...current, ...sanitizeRecord(persisted) }),
       onRehydrateStorage: () => (state) => state?.expireIfStale(),
     },
   ),

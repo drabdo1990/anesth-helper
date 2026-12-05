@@ -286,3 +286,32 @@ test('REC10 Delete asks first: Keep leaves the entry, Yes, delete removes it, at
   await expect(page.getByText('To PACU')).toHaveCount(0);
   await ctx.close();
 });
+
+test('REC11 damaged saved record data does not break the app: valid entries stay, damaged ones are dropped', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.addInitScript(() => {
+    const now = Date.now();
+    localStorage.setItem('anesthassist-record', JSON.stringify({
+      state: {
+        startedAtMs: now - 60 * 60 * 1000,
+        entries: [
+          { id: 'rec-ok', section: 'events', atMs: now - 30 * 60 * 1000, text: 'Valid event' },
+          null,
+          { id: 'rec-bad', section: 'nowhere', atMs: now, text: 'Bad section' },
+          { id: 'rec-bad2', section: 'events', text: 'No time' },
+        ],
+      },
+      version: 1,
+    }));
+  });
+  await page.goto('/');
+  await openLists(page);
+  await expect(page.getByText('Valid event')).toBeVisible();
+  await expect(page.getByText('Bad section')).toHaveCount(0);
+  await expect(page.getByText('No time')).toHaveCount(0);
+  // The record is still usable.
+  await addEntry(page, 'Events', 'Added after load', '12:00');
+  await expect(page.getByText('Added after load')).toBeVisible();
+  expect(errors).toEqual([]);
+});
