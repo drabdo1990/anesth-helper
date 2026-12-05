@@ -36,7 +36,7 @@ files generated
 
 ### E2E, first run — `npm run test:e2e -- --workers=4`
 
-All 114 tests printed `ok` (tail lines shown below; the sandboxed Windows Vite `webServer` child keeps port 5173 open after test `114` instead of printing Playwright's final summary line):
+All 114 tests printed `ok`. (The implementing agent's sandbox did not show Playwright's final summary line; the controller's own runs of the same command did, below.)
 
 ```text
 Running 114 tests using 4 workers
@@ -61,6 +61,15 @@ Running 114 tests using 4 workers
   ok 112 e2e\techniques.spec.ts:1120:1 › R1 technique views are four steps and the old phase tabs are gone (8.8s)
   ok 114 e2e\techniques.spec.ts:1139:1 › R3 the under-3-years TIVA warning shows on both Prepare and Dose (5.6s)
   ok 113 e2e\techniques.spec.ts:1128:1 › R2 the Sedation depth picker is on Prepare and the infusion cards are on Dose (5.9s)
+```
+
+### E2E, controller re-runs — `npm run test:e2e` (default workers)
+
+Run twice in a row on the same commit; both printed the final summary line:
+
+```text
+  114 passed (1.7m)
+  114 passed (1.8m)
 ```
 
 ## Existing tests untouched (`git diff --stat main -- e2e src`)

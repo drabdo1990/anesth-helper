@@ -33,7 +33,7 @@ You can erase all locally stored preferences at any time by navigating to **Sett
 
 The **Anesthesia record** panels (Pre-op Note step, Intra-op Lists, and Post-op) store only what you type—each entry's section, timestamp, and free text—on this device only under a separate `localStorage` key (`anesthassist-record`).
 
-* **Never Sent Anywhere:** Entries stay on this physical device until copied by you using **Copy full record**. There is no cloud backup or sync.
+* **Never Sent Anywhere:** Entries stay on this physical device, and leave it only when you copy them with **Copy full record** and paste them yourself. Copying does not remove them. There is no cloud backup or sync.
 * **Automatic & On-Demand Wipe:** Tapping **New case** clears both stored entries and any unsaved draft text/times; stored records are also wiped automatically **24 hours** after the first entry is added. Clearing browser site data also deletes the record.
 * **No Encryption & No Identifier Filter:** The record is stored unencrypted in this version—a lost or shared device exposes typed text for up to 24 hours. Because the app cannot detect names, hospital numbers, or dates of birth in free text, keeping identifiers out of the record is the user's responsibility.
 * **Reload Limit:** Patient numbers in the patient bar are never saved, so after a reload the pre-op and local anesthetic lines in **Copy full record** remain blank until you re-enter the patient bar (typed record entries survive).
