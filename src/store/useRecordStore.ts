@@ -1,5 +1,5 @@
 // Anesthesia record store. This is the ONE place the app stores free text, on purpose (see PRIVACY.md).
-// Own storage key; wiped by New case and 24 hours after the first entry. Never import useAppStore here:
+// Own storage key; wiped by New case, and when the app is next opened or shown more than 24 hours after the first entry. Never import useAppStore here:
 // useAppStore.newCase() calls clear(), so the dependency runs one way only.
 
 import { create } from 'zustand';
