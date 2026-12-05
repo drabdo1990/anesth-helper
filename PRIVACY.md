@@ -5,14 +5,14 @@
 
 ---
 
-## 1. Zero-PHI Architecture (Patient Privacy)
+## 1. Local-Only Storage Architecture (Patient Privacy)
 
-AnesthAssist is purposefully built with a **Zero-PHI (Protected Health Information)** architecture:
+AnesthAssist stores no patient numbers and sends nothing to any server:
 
-* **Ephemeral Calculation Only:** Any clinical inputs entered during a clinical case—including patient weight, height, age, biological sex, serum creatinine, airway classification, and checklist selections—are retained solely in volatile browser memory (RAM).
-* **Automatic Discard:** Navigating away from the application, closing the browser tab, or tapping **"New Case"** clears all clinical inputs from memory.
-* **No Persistent Patient Storage:** The app never saves patient identifiers, notes, or calculation outputs to disk (`localStorage`, `sessionStorage`, `IndexedDB`, or cookies).
-* **Zero Network Transmission:** Calculations run 100% locally on the device using bundled client-side JavaScript. No patient data or calculation queries are sent to any remote server or third-party service.
+* **Ephemeral Patient Parameters Only:** Clinical numbers entered during a case—including patient weight, height, age, biological sex, serum creatinine, airway classification, local anesthetic logs, and checklist selections—are retained solely in volatile browser memory (RAM).
+* **Automatic Discard:** Navigating away from the application, closing the browser tab, or tapping **"New Case"** clears all clinical numbers and calculated outputs from memory.
+* **No Saved Patient Numbers:** The app never saves patient numbers or calculation outputs to disk (`localStorage`, `sessionStorage`, `IndexedDB`, or cookies). The only clinical text saved on this device is what you explicitly type into the optional **Anesthesia record** (described in Section 2).
+* **Zero Network Transmission:** Calculations and the anesthesia record run 100% locally on the device using bundled client-side JavaScript. Neither patient numbers nor typed anesthesia record entries are ever sent to any remote server or third-party service.
 
 ---
 
@@ -28,6 +28,15 @@ To support an optimal user experience across shifts, the application stores only
 * **Anonymous Checklist Status:** Routine workflow checklist tick marks.
 
 You can erase all locally stored preferences at any time by navigating to **Settings (gear icon) → Erase saved settings and reload**.
+
+### Optional Anesthesia Record (`anesthassist-record`)
+
+The **Anesthesia record** panels (Pre-op Note step, Intra-op Lists, and Post-op) store only what you type—each entry's section, timestamp, and free text—on this device only under a separate `localStorage` key (`anesthassist-record`).
+
+* **Never Sent Anywhere:** Entries stay on this physical device until copied by you using **Copy full record**. There is no cloud backup or sync.
+* **Automatic & On-Demand Wipe:** Tapping **New case** clears both stored entries and any unsaved draft text/times; stored records are also wiped automatically **24 hours** after the first entry is added. Clearing browser site data also deletes the record.
+* **No Encryption & No Identifier Filter:** The record is stored unencrypted in this version—a lost or shared device exposes typed text for up to 24 hours. Because the app cannot detect names, hospital numbers, or dates of birth in free text, keeping identifiers out of the record is the user's responsibility.
+* **Reload Limit:** Patient numbers in the patient bar are never saved, so after a reload the pre-op and local anesthetic lines in **Copy full record** remain blank until you re-enter the patient bar (typed record entries survive).
 
 ---
 
@@ -48,9 +57,9 @@ AnesthAssist uses a standard PWA Service Worker (`vite-plugin-pwa`) to cache app
 
 ---
 
-## 5. Regulatory Alignment (HIPAA & GDPR)
+## 5. Data Responsibility & Regulatory Posture
 
-Because AnesthAssist neither collects, stores, processes, nor transmits identifiable health data or personal identifiers, using the application in clinical environments does not generate Protected Health Information (PHI) under HIPAA or personal data under GDPR.
+AnesthAssist stores no patient numbers and never transmits user inputs over the network. Because the optional **Anesthesia record** stores free text you type on this device for up to 24 hours without encryption, clinicians must not enter names, hospital numbers, dates of birth, or other identifiers if institutional policy prohibits storing Protected Health Information (PHI) or personal data on local browser storage.
 
 ---
 

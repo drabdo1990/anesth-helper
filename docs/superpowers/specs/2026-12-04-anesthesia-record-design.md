@@ -155,3 +155,15 @@ Gate: `npx tsc -b`, `npm test`, `npm run build`, and `npm run test:e2e` twice in
 - Free text can contain identifiers despite the banner; that is a conscious policy change the user accepted.
 - A lost or shared phone exposes the record for up to 24 hours (no encryption in this version).
 - The record is per browser profile; clearing site data deletes it, and there is no sync.
+
+## Change log
+
+Decisions made while planning and building Project 1 (the typed anesthesia record):
+
+- **Export `[INTRA-OP SUMMARY]` section:** Appended as a distinct `[INTRA-OP SUMMARY]` block directly between `[PRE-OP]` and `[INDUCTION / AIRWAY]`, always printing `Anesthesia types:` (`—` if empty) and printing logged local anesthetic lines, the combined case local anesthetic summary line, and block-height lines only when present.
+- **`[PRE-OP]` export note behavior:** `[PRE-OP]` always prints the pre-op note from `buildPreopNote` (which outputs `"not entered"` for missing biometrics), followed by any typed pre-op entries, and never prints a lone dash.
+- **Time input prefill and fallback:** Focusing the entry text box prefills the time input with current local `HH:MM` when empty; submitting with an empty or invalid time falls back to `Date.now()`.
+- **Expiry anchor (`startedAtMs`):** Anchored to real wall-clock `Date.now()` at the time the first entry is added, not a back-dated entry's timestamp.
+- **Unsaved draft clearing:** `SectionBlock` components are keyed by `caseEpoch`, so tapping **New case** also clears unsaved draft text and time fields in addition to stored entries.
+- **Blocked clipboard manual fallback:** When `copyText` is blocked, the built record string is stored in component state and rendered inside a read-only `<textarea aria-label="Record text to copy manually" rows={8}>` below the failure banner so the user can select and copy it manually.
+- **Combined local anesthetic threshold wording:** `100 mg` out of `140 mg` (`71%`) is `>= CAUTION_FRACTION` (`0.7`), so its status word is `Caution` (not `Below limit`, which applies strictly below `0.7`).
