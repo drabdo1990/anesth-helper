@@ -59,7 +59,7 @@ export const BiometricHeader: React.FC = () => {
               ['Age', patient.ageYears !== null ? `${patient.ageYears} y` : '--'],
             ].map(([k, v]) => (
               <span key={k} className="flex flex-col leading-tight">
-                <span className="font-sans text-xs font-medium text-slate-400">{k}</span>
+                <span className="font-sans text-xs font-normal text-slate-400">{k}</span>
                 <span className="text-base font-bold text-slate-50">{v}</span>
               </span>
             ))}
