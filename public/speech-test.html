@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Speech device test</title>
+<style>
+  body{font:16px system-ui;margin:12px;max-width:640px}
+  button,select{min-height:48px;font-size:16px;margin:4px 4px 4px 0}
+  pre{white-space:pre-wrap;background:#eee;padding:8px;font-size:13px}
+  li{margin:6px 0}
+</style></head><body>
+<h1>Whisper device test</h1>
+<p id="env"></p>
+<label>Model <select id="model">
+  <option value="onnx-community/whisper-tiny.en">tiny.en</option>
+  <option value="onnx-community/whisper-base.en">base.en</option>
+</select></label>
+<label>Device <select id="device"><option value="wasm">wasm</option><option value="webgpu">webgpu</option></select></label><br>
+<button id="load">1. Load model</button>
+<button id="rec" disabled>2. Start recording</button>
+<span id="timer"></span>
+<p>Read one phrase per clip (test phrases only, not dosing statements):</p>
+<ol id="phrases"></ol>
+<pre id="log">Ready.</pre>
+<button id="files">3. List downloaded files</button>
+<button id="copy">4. Copy results</button>
+<script type="module">
+import { pipeline } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3/+esm';
+
+const PHRASES = [
+  'Bupivacaine zero point five percent, twenty millilitres.',
+  'Rocuronium fifty milligrams.',
+  'Fentanyl one hundred micrograms.',
+  'At oh eight fifteen.',
+  'Induction started.',
+  'Dexmedetomidine.',
+];
+const $ = (id) => document.getElementById(id);
+const log = (s) => { $('log').textContent += '\n' + s; };
+PHRASES.forEach((p) => { const li = document.createElement('li'); li.textContent = p; $('phrases').appendChild(li); });
+$('env').textContent = `UA: ${navigator.userAgent} | webgpu: ${!!navigator.gpu} | cores: ${navigator.hardwareConcurrency} | memory(GB): ${navigator.deviceMemory ?? 'n/a'}`;
+window.addEventListener('error', (e) => log('PAGE ERROR: ' + e.message));
+window.addEventListener('unhandledrejection', (e) => log('PROMISE ERROR: ' + (e.reason?.message ?? e.reason)));
+
+let asr = null; let loaded = null;
+$('load').onclick = async () => {
+  const id = $('model').value; const device = $('device').value;
+  log(`Loading ${id} on ${device} ...`);
+  const t0 = performance.now();
+  try {
+    asr = await pipeline('automatic-speech-recognition', id, {
+      device,
+      dtype: device === 'webgpu' ? { encoder_model: 'fp32', decoder_model_merged: 'q4' } : 'q8',
+    });
+    loaded = `${id} | ${device}`;
+    log(`LOADED ${loaded} in ${((performance.now() - t0) / 1000).toFixed(1)} s`);
+    $('rec').disabled = false;
+  } catch (e) { log('LOAD FAILED: ' + e.message); }
+};
+
+const resample = async (buf) => {
+  const ctx = new AudioContext(); const dec = await ctx.decodeAudioData(buf); await ctx.close();
+  const len = Math.ceil(dec.duration * 16000);
+  const off = new OfflineAudioContext(1, len, 16000);
+  const src = off.createBufferSource(); src.buffer = dec; src.connect(off.destination); src.start();
+  return { audio: (await off.startRendering()).getChannelData(0), seconds: dec.duration };
+};
+
+let mr = null; let chunks = []; let stream = null; let tick = null; let t0 = 0;
+$('rec').onclick = async () => {
+  if (mr && mr.state === 'recording') { mr.stop(); return; }
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    chunks = []; mr = new MediaRecorder(stream);
+    mr.ondataavailable = (e) => chunks.push(e.data);
+    mr.onstop = async () => {
+      clearInterval(tick); $('timer').textContent = ''; $('rec').textContent = '2. Start recording';
+      stream.getTracks().forEach((t) => t.stop());
+      try {
+        const { audio, seconds } = await resample(await new Blob(chunks).arrayBuffer());
+        const t1 = performance.now();
+        const out = await asr(audio);
+        const took = (performance.now() - t1) / 1000;
+        log(`CLIP ${seconds.toFixed(1)} s | ${loaded} | transcribe ${took.toFixed(1)} s | "${out.text.trim()}"`);
+      } catch (e) { log('TRANSCRIBE FAILED: ' + e.message); }
+    };
+    mr.start(); t0 = Date.now(); $('rec').textContent = '2. Stop recording';
+    tick = setInterval(() => { $('timer').textContent = ((Date.now() - t0) / 1000).toFixed(0) + ' s'; }, 500);
+  } catch (e) { log('MIC FAILED: ' + e.name + ' ' + e.message); }
+};
+
+$('files').onclick = () => {
+  const rows = performance.getEntriesByType('resource')
+    .filter((r) => /huggingface|hf\.co|jsdelivr/.test(r.name) && /\.(onnx|json|wasm|mjs|txt)(\?|$)/.test(r.name))
+    .map((r) => `${r.name} | ${r.encodedBodySize || r.transferSize} bytes`);
+  log('FILES:\n' + rows.join('\n'));
+};
+$('copy').onclick = () => navigator.clipboard.writeText($('env').textContent + '\n' + $('log').textContent).then(() => log('Copied.'));
+</script></body></html>
