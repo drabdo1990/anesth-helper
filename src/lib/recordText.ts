@@ -44,8 +44,11 @@ const STATUS_WORD = { safe: 'Below limit', caution: 'Caution', toxic: 'At or ove
 /** Display rounding only; never fed back into a calculation. */
 const show = (n: number): string => `${Number(n.toFixed(2))}`;
 
+// The standalone note ends with this sentence, but a record holds typed free text, so the claim would be false here.
+const NO_ID_LINE = 'No patient identifiers included.';
+
 export const buildAppData = (s: RecordAppState): RecordAppData => {
-  const preopNote = buildPreopNote({
+  const note = buildPreopNote({
     ageYears: s.patient.ageYears,
     sex: s.patient.sex,
     tbwKg: s.patient.tbwKg,
@@ -57,6 +60,7 @@ export const buildAppData = (s: RecordAppState): RecordAppData => {
     scoreAnswers: s.scoreAnswers,
     medsTaken: s.medsTaken,
   });
+  const preopNote = note.endsWith(`\n${NO_ID_LINE}`) ? note.slice(0, -(NO_ID_LINE.length + 1)) : note;
 
   const laLines = s.laAdmins.map((a) => {
     const agent = LOCAL_ANESTHETICS.find((x) => x.id === a.anestheticId)?.name ?? a.anestheticId;

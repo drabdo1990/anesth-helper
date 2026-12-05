@@ -84,6 +84,13 @@ describe('buildAppData', () => {
   it('includes the pre-op note text from buildPreopNote', () => {
     expect(buildAppData(base).preopNote).toContain('PRE-OP ASSESSMENT NOTE');
   });
+
+  it('drops the note\'s "No patient identifiers included." line, which is false for a record that holds typed text', () => {
+    const lines = buildAppData(base).preopNote.split('\n');
+    expect(lines).not.toContain('No patient identifiers included.');
+    // Everything else is kept: the note now ends with its data-version line.
+    expect(lines[lines.length - 1]).toBe(`App data version: ${DATA_VERSION}`);
+  });
 });
 
 describe('intra-op summary in the full text', () => {
