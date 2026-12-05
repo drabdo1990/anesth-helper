@@ -80,7 +80,7 @@ const SectionBlock: React.FC<{ section: RecordSection }> = ({ section }) => {
 
   return (
     <section aria-label={label} className="flex flex-col gap-2">
-      <h4 className="text-sm font-extrabold uppercase tracking-wide text-slate-300">{title}</h4>
+      <h4 className="text-sm font-extrabold text-slate-300">{title}</h4>
       {mine.map((e) => <EntryRow key={e.id} entry={e} />)}
       <EntryInput label={`${label} entry text`} value={text} onChange={setText} onFocus={() => setTime((t) => (t === '' ? hhmm(Date.now()) : t))} />
       <input type="time" aria-label={`${label} entry time`} value={time} onChange={(e) => setTime(e.target.value)} className={timeCls} />
@@ -127,7 +127,7 @@ export const RecordPanel: React.FC<{ sections: RecordSection[] }> = ({ sections 
             setManualText(text);
           }
         }}
-        className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-cyan-500 font-black uppercase text-black"
+        className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-cyan-500 font-black text-black"
       >
         {copied === 'ok' ? <Check className="h-5 w-5" /> : <ClipboardCopy className="h-5 w-5" />}
         {copied === 'ok' ? 'Copied' : 'Copy full record'}

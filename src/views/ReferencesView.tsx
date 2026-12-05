@@ -34,8 +34,8 @@ const SourceRow: React.FC<{ source: ClinicalSource; values: string[] }> = ({ sou
             {source.tag} <span className="font-normal text-slate-400">· {source.year}{source.version ? ` · ${source.version}` : ''}</span>
           </span>
           <span className="block text-xs text-slate-300">{source.name}</span>
-          <span className={`mt-1 inline-block rounded border px-1.5 py-0.5 text-[10px] font-bold uppercase ${v.cls}`}>{v.text}</span>
-          <span className="ml-1 text-[10px] text-slate-500">{values.length} derived value{values.length === 1 ? '' : 's'}</span>
+          <span className={`mt-1 inline-block rounded border px-1.5 py-0.5 text-xs font-bold ${v.cls}`}>{v.text}</span>
+          <span className="ml-1 text-xs text-slate-500">{values.length} derived value{values.length === 1 ? '' : 's'}</span>
         </span>
         {open ? <ChevronUp className="mt-1 h-4 w-4 shrink-0" /> : <ChevronDown className="mt-1 h-4 w-4 shrink-0" />}
       </button>
@@ -88,17 +88,17 @@ const ProtocolRow: React.FC<{ protocol: Glp1ProtocolReference }> = ({ protocol }
         )}
       </div>
       {source && (
-        <span className={`inline-block rounded border px-1.5 py-0.5 text-[10px] font-bold uppercase ${VERIFICATION[source.verification].cls}`}>
+        <span className={`inline-block rounded border px-1.5 py-0.5 text-xs font-bold ${VERIFICATION[source.verification].cls}`}>
           {VERIFICATION[source.verification].text}
         </span>
       )}
       <dl className="mt-1 grid gap-2 text-xs text-slate-300">
         <div>
-          <dt className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Medication</dt>
+          <dt className="text-xs font-bold text-slate-500">Medication</dt>
           <dd>{protocol.drugRule}</dd>
         </div>
         <div>
-          <dt className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Fasting</dt>
+          <dt className="text-xs font-bold text-slate-500">Fasting</dt>
           <dd>{protocol.fastingRule}</dd>
         </div>
       </dl>
@@ -128,7 +128,7 @@ export const ReferencesView: React.FC = () => {
       className="fixed inset-x-0 top-0 z-[70] flex h-screen h-[100dvh] flex-col bg-clinical-bg"
     >
       <div className="flex items-center gap-2 border-b border-slate-800 px-3 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
-        <h2 className="flex-1 text-lg font-black uppercase text-slate-100">References & Guidelines</h2>
+        <h2 className="flex-1 text-lg font-black text-slate-100">References & Guidelines</h2>
         <button
           type="button"
           onClick={() => setOpen(false)}
@@ -147,7 +147,7 @@ export const ReferencesView: React.FC = () => {
           </WarningBanner>
 
           <section className="flex flex-col gap-2">
-            <h3 className="text-sm font-black uppercase tracking-wider text-cyan-300">GLP-1 perioperative protocols</h3>
+            <h3 className="text-sm font-black text-cyan-300">GLP-1 perioperative protocols</h3>
             <WarningBanner level="amber" title="Do not combine protocols">
               These sources give different drug-continuation and fasting instructions for the same GLP-1 patient. Each row
               is kept as stated by its own source and linked below. Use one adopted protocol rather than combining their
@@ -162,7 +162,7 @@ export const ReferencesView: React.FC = () => {
 
           {[1, 2, 3, 4].map((tier) => (
             <section key={tier} className="flex flex-col gap-2">
-              <h3 className="text-sm font-black uppercase tracking-wider text-cyan-300">{TIER_TITLES[tier]}</h3>
+              <h3 className="text-sm font-black text-cyan-300">{TIER_TITLES[tier]}</h3>
               <ul className="flex flex-col gap-2">
                 {SOURCES.filter((s) => s.tier === tier).map((s) => (
                   <SourceRow key={s.id} source={s} values={derived[s.id] ?? []} />

@@ -295,7 +295,7 @@ export const DrugCard: React.FC<DrugCardProps> = ({ medication, biometrics, popu
                   <span>
                     {d.indication}
                     {d.ageBracket?.label && (
-                      <span className="ml-1.5 text-[11px] font-normal text-slate-400">
+                      <span className="ml-1.5 text-xs font-normal text-slate-400">
                         ({d.ageBracket.label})
                       </span>
                     )}
@@ -405,7 +405,7 @@ export const DrugCard: React.FC<DrugCardProps> = ({ medication, biometrics, popu
 
         {weightBased && (
           <div>
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Weight scalar</span>
+            <span className="text-xs font-semibold text-slate-400">Weight scalar</span>
             {population === 'pediatric' ? (
               <div className="mt-1 flex items-center">
                 <span className="inline-flex items-center rounded-lg border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-semibold text-slate-300">
@@ -498,7 +498,7 @@ export const DrugCard: React.FC<DrugCardProps> = ({ medication, biometrics, popu
 
         {computed?.companion && (
           <div className="flex items-center justify-between gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-2 text-xs">
-            <span className="flex items-center gap-1 font-bold uppercase text-emerald-300">
+            <span className="flex items-center gap-1 font-bold text-emerald-300">
               <ShieldCheck className="h-4 w-4" /> {computed.companion.name}
             </span>
             <span className="font-mono font-bold tabular-nums text-emerald-200">

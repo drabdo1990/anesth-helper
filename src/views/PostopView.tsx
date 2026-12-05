@@ -36,7 +36,7 @@ export const PostopView: React.FC = () => {
         ) : (
           <>
             <p className="text-sm font-semibold text-slate-100">{PONV_PLAN.adults.headline}</p>
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Reduce baseline risk</p>
+            <p className="text-xs font-semibold text-slate-400">Reduce baseline risk</p>
             <ul className="list-disc pl-5 text-sm text-slate-200">
               {PONV_PLAN.adults.riskReduction.map((r) => (
                 <li key={r}>{r}</li>

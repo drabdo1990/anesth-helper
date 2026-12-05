@@ -28,7 +28,7 @@ const NotebookLink: React.FC = () => (
     >
       <ExternalLink className="h-4 w-4" /> Open my NotebookLM notebook
     </a>
-    <p className="text-[11px] text-slate-400">Opens NotebookLM in your browser and needs the internet. It works only for accounts the notebook is shared with. The app sends nothing.</p>
+    <p className="text-xs text-slate-400">Opens NotebookLM in your browser and needs the internet. It works only for accounts the notebook is shared with. The app sends nothing.</p>
   </div>
 );
 
@@ -75,7 +75,7 @@ const Detail: React.FC<{ c: ConditionRecord; onBack: () => void }> = ({ c, onBac
               <button
                 type="button"
                 onClick={() => openEmergency(c.crisis)}
-                className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-red-500 px-3 text-sm font-black uppercase text-white touch-manipulation"
+                className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-red-500 px-3 text-sm font-black text-white touch-manipulation"
               >
                 <ShieldAlert className="h-5 w-5" /> {c.crisis === 'mh' ? 'Open MH crisis steps' : 'Open LAST crisis steps'}
               </button>
@@ -148,7 +148,7 @@ export const ConditionsView: React.FC = () => {
               >
                 <span>{c.name}</span>
                 <span
-                  className={`shrink-0 rounded-md border px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase ${
+                  className={`shrink-0 rounded-md border px-1.5 py-0.5 font-mono text-xs font-bold ${
                     c.category === 'Acute Intraoperative Emergencies'
                       ? 'border-amber-500/60 text-amber-300'
                       : c.plan

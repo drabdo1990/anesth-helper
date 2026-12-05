@@ -118,7 +118,7 @@ export const LaLogForm: React.FC<LaLogFormProps> = ({
               p === percent ? 'border-cyan-400 bg-cyan-500/20 text-cyan-100' : 'border-slate-700 bg-slate-900 text-slate-300'
             }`}
           >
-            {p}% <span className="text-[10px] text-slate-400">({num(p * 10)} mg/mL)</span>
+            {p}% <span className="text-xs text-slate-400">({num(p * 10)} mg/mL)</span>
           </button>
         ))}
       </div>
@@ -196,7 +196,7 @@ export const LaLogForm: React.FC<LaLogFormProps> = ({
           });
           onLogged?.();
         }}
-        className="min-h-[48px] rounded-xl bg-cyan-500 font-black uppercase text-black touch-manipulation disabled:opacity-40"
+        className="min-h-[48px] rounded-xl bg-cyan-500 font-black text-black touch-manipulation disabled:opacity-40"
       >
         Log injection
       </button>

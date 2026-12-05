@@ -180,7 +180,7 @@ export const AirwayView: React.FC = () => {
       <button
         type="button"
         onClick={() => openEmergency('cico')}
-        className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-red-500 bg-red-500/15 px-3 text-sm font-black uppercase text-red-200"
+        className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-red-500 bg-red-500/15 px-3 text-sm font-black text-red-200"
       >
         <AlertOctagon className="h-5 w-5" /> CICO / failed airway pathway
       </button>
@@ -216,7 +216,7 @@ export const AirwayView: React.FC = () => {
                   }
                   return (
                     <div key={fid} className="rounded-xl bg-slate-950 p-2">
-                      <p className="text-xs font-semibold uppercase text-slate-400">{formula?.label}</p>
+                      <p className="text-xs font-semibold text-slate-400">{formula?.label}</p>
                       <div className="grid grid-cols-2 gap-2">
                         <UnitValue label={formula?.cuffed ? 'ETT cuffed' : 'ETT uncuffed'} value={r.idRoundedMm.toFixed(1)} unit="mm ID" size="lg" tone="cyan" />
                         <UnitValue label="Oral depth (3 x ID)" value={r.depthCm.toFixed(1)} unit="cm" size="lg" align="end" />
@@ -345,7 +345,7 @@ export const AirwayView: React.FC = () => {
       </button>
 
       <section className="flex flex-col gap-2" aria-label="Items without a sourced value">
-        <h3 className="text-sm font-black uppercase tracking-wider text-slate-300">No sourced value in this build</h3>
+        <h3 className="text-sm font-black text-slate-300">No sourced value in this build</h3>
         {AIRWAY_UNSOURCED.map((t) => (
           <NoSourceValue key={t} topic={t} compact />
         ))}

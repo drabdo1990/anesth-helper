@@ -64,7 +64,7 @@ export const StepFrame: React.FC<StepFrameProps> = ({ eyebrow, steps, current, o
     <StepContext.Provider value={{ current: step.id, goTo: onChange }}>
       <div className="flex min-w-0 flex-col gap-3">
         <div>
-          <p className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-red-300">{eyebrow}</p>
+          <p className="text-xs font-extrabold text-red-300">{eyebrow}</p>
           <h2 ref={title} tabIndex={-1} className="text-xl font-extrabold leading-tight outline-none">{step.title}</h2>
           <div className="mt-1 flex items-center gap-2">
             <span className="flex h-6 w-6 items-center justify-center rounded-md bg-emerald-600 text-xs font-extrabold text-white">{index + 1}</span>

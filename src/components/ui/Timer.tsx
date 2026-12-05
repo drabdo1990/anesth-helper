@@ -66,7 +66,7 @@ export const Timer: React.FC<TimerProps> = ({ id, label, alertEverySeconds = 0, 
   return (
     <div className="flex flex-col gap-2 rounded-2xl border border-clinical-border bg-clinical-card p-3">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-bold uppercase tracking-wider text-slate-300">{label}</span>
+        <span className="text-xs font-bold text-slate-300">{label}</span>
         <button
           type="button"
           onClick={() => setAudioEnabled(!audioEnabled)}
@@ -86,7 +86,7 @@ export const Timer: React.FC<TimerProps> = ({ id, label, alertEverySeconds = 0, 
       </div>
       {alertOptions && onAlertChange && (
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[11px] text-slate-400">Alert every</span>
+          <span className="text-xs text-slate-400">Alert every</span>
           {[0, ...alertOptions].map((opt) => (
             <button
               key={opt}
@@ -103,7 +103,7 @@ export const Timer: React.FC<TimerProps> = ({ id, label, alertEverySeconds = 0, 
       )}
       <div className="grid grid-cols-2 gap-2">
         {running ? (
-          <button type="button" onClick={() => pause(id)} className="min-h-[48px] rounded-xl bg-amber-500 font-black uppercase text-black flex items-center justify-center gap-1.5">
+          <button type="button" onClick={() => pause(id)} className="min-h-[48px] rounded-xl bg-amber-500 font-black text-black flex items-center justify-center gap-1.5">
             <Pause className="h-5 w-5" /> Pause
           </button>
         ) : (
@@ -113,12 +113,12 @@ export const Timer: React.FC<TimerProps> = ({ id, label, alertEverySeconds = 0, 
               unlockAudio();
               start(id);
             }}
-            className="min-h-[48px] rounded-xl bg-emerald-500 font-black uppercase text-black flex items-center justify-center gap-1.5"
+            className="min-h-[48px] rounded-xl bg-emerald-500 font-black text-black flex items-center justify-center gap-1.5"
           >
             <Play className="h-5 w-5" /> {seconds > 0 ? 'Resume' : 'Start'}
           </button>
         )}
-        <button type="button" onClick={() => reset(id)} className="min-h-[48px] rounded-xl border border-slate-700 bg-slate-800 font-bold uppercase text-slate-300 flex items-center justify-center gap-1.5">
+        <button type="button" onClick={() => reset(id)} className="min-h-[48px] rounded-xl border border-slate-700 bg-slate-800 font-bold text-slate-300 flex items-center justify-center gap-1.5">
           <RotateCcw className="h-4 w-4" /> Reset
         </button>
       </div>

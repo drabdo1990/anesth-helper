@@ -155,7 +155,7 @@ export const VentilationView: React.FC = () => {
 
       {/* Patient parameters the recommendation is built from */}
       <section className="rounded-2xl border border-violet-500/40 bg-violet-950/20 p-3" aria-label="Parameters used">
-        <p className="text-[10px] font-bold uppercase tracking-wider text-violet-300">Parameters used (Devine predicted body weight)</p>
+        <p className="text-xs font-bold text-violet-300">Parameters used (Devine predicted body weight)</p>
         {pbw !== null && patient.heightCm !== null ? (
           <div className="mt-1 grid grid-cols-2 gap-2">
             <UnitValue label="PBW" value={pbw.toFixed(1)} unit="kg PBW" size="lg" tone="neutral" />
@@ -232,7 +232,7 @@ export const VentilationView: React.FC = () => {
           <p className="self-end text-right font-mono text-xs text-slate-400">= VT x RR / 1000</p>
         </div>
         <div>
-          <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">I:E ratio</span>
+          <span className="text-xs font-semibold text-slate-400">I:E ratio</span>
           <div className="mt-1 flex flex-wrap gap-1.5" role="radiogroup" aria-label="I:E ratio">
             {IE_OPTIONS.map((o) => (
               <button
@@ -279,7 +279,7 @@ export const VentilationView: React.FC = () => {
 
       {scenario.unsourced && scenario.unsourced.length > 0 && (
         <section className="flex flex-col gap-1.5" aria-label="Settings without a sourced default">
-          <h3 className="text-sm font-black uppercase tracking-wider text-slate-300">No sourced default for {scenario.name}</h3>
+          <h3 className="text-sm font-black text-slate-300">No sourced default for {scenario.name}</h3>
           {scenario.unsourced.map((t) => (
             <NoSourceValue key={t} topic={t} compact />
           ))}

@@ -29,8 +29,8 @@ export const Panel: React.FC<PanelProps> = ({ title, basis, sourceIds, tone, chi
     <span aria-hidden="true" className={`${TICK} -bottom-px -left-px rounded-bl-2xl border-b-2 border-l-2`} />
     <span aria-hidden="true" className={`${TICK} -bottom-px -right-px rounded-br-2xl border-b-2 border-r-2`} />
     <div className="flex items-start justify-between gap-2">
-      <h3 className="font-mono text-xs font-bold uppercase tracking-widest text-clinical-cyan">{title}</h3>
-      {basis && <span className="shrink-0 rounded-md border border-clinical-border-light px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase text-slate-300">Basis: {basis}</span>}
+      <h3 className="font-mono text-xs font-bold text-clinical-cyan">{title}</h3>
+      {basis && <span className="shrink-0 rounded-md border border-clinical-border-light px-1.5 py-0.5 font-mono text-xs font-bold text-slate-300">Basis: {basis}</span>}
     </div>
     {children}
     {sourceIds && <SourceBadge sourceIds={sourceIds} />}

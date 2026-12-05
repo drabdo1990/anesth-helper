@@ -54,7 +54,7 @@ export const StepFlow: React.FC<StepFlowProps> = ({ steps }) => {
                 <p className="mt-0.5 text-xs opacity-90">{step.hint}</p>
               )}
             </div>
-            <span className="shrink-0 font-mono text-[10px] font-bold uppercase tracking-widest">{state}</span>
+            <span className="shrink-0 font-mono text-xs font-bold">{state}</span>
           </li>
         );
       })}

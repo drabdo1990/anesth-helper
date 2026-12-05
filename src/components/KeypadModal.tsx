@@ -128,8 +128,8 @@ export const KeypadModal: React.FC<KeypadModalProps> = ({
         {/* Header */}
         <div className="flex items-start justify-between">
           <div>
-            <span className="text-sm font-semibold tracking-wider text-slate-200 uppercase block">{title}</span>
-            <span className="text-[10px] text-slate-400 font-mono">Range: {min} – {max} {unit}</span>
+            <span className="text-sm font-semibold text-slate-200 block">{title}</span>
+            <span className="text-xs text-slate-400 font-mono">Range: {min} – {max} {unit}</span>
           </div>
           <button
             onClick={onClose}
