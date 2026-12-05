@@ -118,8 +118,9 @@ export const App: React.FC = () => {
 
       <main className="mx-auto w-full max-w-4xl flex-1 p-3 sm:p-4">
         {activeTab === 'intraop' && (
-          <div className="mb-3">
-            <div role="group" aria-label="Anesthesia type" className="mb-2 flex gap-1.5 overflow-x-auto pb-1">
+          <div className="mb-4">
+            <p className="mb-1 text-xs font-medium text-slate-400">Anesthesia type</p>
+            <div role="group" aria-label="Anesthesia type" className="mb-3 flex gap-1.5 overflow-x-auto pb-1">
               {TYPE_CHIPS.map(({ type, label }) => {
                 const on = anesthesiaTypes.includes(type);
                 return (
@@ -132,7 +133,7 @@ export const App: React.FC = () => {
             </div>
             <div className="overflow-x-auto">
               <div className="min-w-max">
-                <SegmentedControl<IntraopView> ariaLabel="Intra-op tools" value={intraopView} options={viewsFor(anesthesiaTypes).map((v) => ({ value: v, label: VIEW_LABEL[v] }))} onChange={setIntraopView} />
+                <SegmentedControl<IntraopView> ariaLabel="Intra-op tools" variant="tabs" value={intraopView} options={viewsFor(anesthesiaTypes).map((v) => ({ value: v, label: VIEW_LABEL[v] }))} onChange={setIntraopView} />
               </div>
             </div>
           </div>

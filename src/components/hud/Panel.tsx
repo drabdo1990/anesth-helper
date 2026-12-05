@@ -19,18 +19,12 @@ const TONE: Record<PanelTone, string> = {
   red: 'border-clinical-red shadow-card',
 };
 
-const TICK = 'pointer-events-none absolute h-2.5 w-2.5 border-clinical-cyan/70';
-
-/** HUD card: hairline cyan frame with corner ticks and a mono caps title. */
+/** Flat instrument card: one hairline frame, a plain title, no decoration. */
 export const Panel: React.FC<PanelProps> = ({ title, basis, sourceIds, tone, children }) => (
-  <section className={`relative flex flex-col gap-2 rounded-2xl border bg-clinical-card p-3 ${tone ? TONE[tone] : 'border-clinical-cyan/25'}`}>
-    <span aria-hidden="true" className={`${TICK} -left-px -top-px rounded-tl-2xl border-l-2 border-t-2`} />
-    <span aria-hidden="true" className={`${TICK} -right-px -top-px rounded-tr-2xl border-r-2 border-t-2`} />
-    <span aria-hidden="true" className={`${TICK} -bottom-px -left-px rounded-bl-2xl border-b-2 border-l-2`} />
-    <span aria-hidden="true" className={`${TICK} -bottom-px -right-px rounded-br-2xl border-b-2 border-r-2`} />
+  <section className={`relative flex flex-col gap-2 rounded-xl border bg-clinical-card p-4 ${tone ? TONE[tone] : 'border-clinical-border-light'}`}>
     <div className="flex items-start justify-between gap-2">
-      <h3 className="font-mono text-xs font-bold text-clinical-cyan">{title}</h3>
-      {basis && <span className="shrink-0 rounded-md border border-clinical-border-light px-1.5 py-0.5 font-mono text-xs font-bold text-slate-300">Basis: {basis}</span>}
+      <h3 className="text-sm font-semibold text-slate-100">{title}</h3>
+      {basis && <span className="shrink-0 rounded-md border border-clinical-border-light px-1.5 py-0.5 text-xs font-semibold text-slate-300">Basis: {basis}</span>}
     </div>
     {children}
     {sourceIds && <SourceBadge sourceIds={sourceIds} />}
