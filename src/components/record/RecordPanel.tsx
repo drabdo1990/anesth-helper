@@ -1,10 +1,13 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { Check, ClipboardCopy } from 'lucide-react';
+import { copyText } from '../../lib/copyText';
 import { RECORD_SECTIONS, type RecordEntry, type RecordSection } from '../../lib/recordTypes';
 import { entryTimestamp, hhmm } from '../../lib/timeOfDay';
 import { useAppStore } from '../../store/useAppStore';
 import { useRecordStore } from '../../store/useRecordStore';
 import { WarningBanner } from '../ui/WarningBanner';
 import { EntryInput } from './EntryInput';
+import { useRecordText } from './useRecordText';
 
 const LABEL: Record<RecordSection, string> = {
   preop: 'Pre-op',
@@ -84,11 +87,28 @@ const SectionBlock: React.FC<{ section: RecordSection }> = ({ section }) => {
 /** Typed, timed record entries for the given sections. Stored on the device only (see useRecordStore). */
 export const RecordPanel: React.FC<{ sections: RecordSection[] }> = ({ sections }) => {
   const epoch = useAppStore((s) => s.caseEpoch);
+  const build = useRecordText();
+  const [copied, setCopied] = useState<'idle' | 'ok' | 'fail'>('idle');
+  const entries = useRecordStore((s) => s.entries);
+  useEffect(() => setCopied('idle'), [entries]);
+
   return (
     <div className="mb-3 flex flex-col gap-3 rounded-2xl border border-clinical-border p-3">
       <h3 className="text-base font-extrabold text-slate-100">Anesthesia record</h3>
       <WarningBanner level="info">Do not enter names, hospital numbers or dates of birth.</WarningBanner>
       {sections.map((s) => <SectionBlock key={`${s}-${epoch}`} section={s} />)}
+      <p className="text-xs text-slate-400">
+        Entries stay on this device until New case or 24 hours after the first entry. Patient numbers are never saved: after a reload the pre-op and local anesthetic lines in the copied record are blank until you re-enter the patient bar.
+      </p>
+      <button
+        type="button"
+        onClick={async () => setCopied((await copyText(build())) ? 'ok' : 'fail')}
+        className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-cyan-500 font-black uppercase text-black"
+      >
+        {copied === 'ok' ? <Check className="h-5 w-5" /> : <ClipboardCopy className="h-5 w-5" />}
+        {copied === 'ok' ? 'Copied' : 'Copy full record'}
+      </button>
+      {copied === 'fail' && <WarningBanner level="red">Copy was blocked by the browser. Select the text in the boxes above and copy it manually.</WarningBanner>}
     </div>
   );
 };
