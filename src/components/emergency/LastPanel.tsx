@@ -22,7 +22,7 @@ const LipidDosing: React.FC<{ weightKg: number }> = ({ weightKg }) => {
   return (
     <>
       <section className="rounded-2xl border border-red-500/60 bg-slate-950 p-3" aria-label="Lipid emulsion dosing">
-        <p className="text-xs font-bold uppercase tracking-wider text-red-300">
+        <p className="text-sm font-semibold text-red-300">
           20% lipid emulsion · actual weight {weightKg.toFixed(1)} kg · {over70 ? '70 kg or more' : 'under 70 kg'}
         </p>
         <div className="mt-2 grid grid-cols-2 gap-3">

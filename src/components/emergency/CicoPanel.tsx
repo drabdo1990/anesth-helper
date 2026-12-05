@@ -81,7 +81,7 @@ export const CicoPanel: React.FC = () => {
 
       {plan.failureCriteria.length > 0 && (
         <section className="rounded-2xl border border-amber-500/50 bg-amber-500/10 p-3">
-          <p className="text-xs font-black uppercase tracking-wider text-amber-300">This plan has failed if</p>
+          <p className="text-sm font-bold text-amber-200">This plan has failed if</p>
           <ul className="mt-1 list-disc pl-5 text-base text-amber-100">
             {plan.failureCriteria.map((f) => (
               <li key={f}>{f}</li>
