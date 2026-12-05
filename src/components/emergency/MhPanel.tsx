@@ -33,7 +33,7 @@ const DantroleneDosing: React.FC<{ weightKg: number }> = ({ weightKg }) => {
   return (
     <>
       <section className="rounded-2xl border border-red-500/60 bg-slate-950 p-3" aria-label="Dantrolene dosing">
-        <p className="text-xs font-bold uppercase tracking-wider text-red-300">Dantrolene · actual body weight {weightKg.toFixed(1)} kg</p>
+        <p className="text-sm font-semibold text-red-300">Dantrolene · actual body weight {weightKg.toFixed(1)} kg</p>
         <div className="mt-2 grid grid-cols-2 gap-3">
           <UnitValue label="Initial dose 2.5 mg/kg" value={formatMg(initialMg)} unit="mg IV" size="xl" tone="red" />
           <UnitValue label="Repeat (label min. 1 mg/kg)" value={formatMg(repeatMg)} unit="mg IV" size="lg" align="end" />
@@ -43,8 +43,8 @@ const DantroleneDosing: React.FC<{ weightKg: number }> = ({ weightKg }) => {
             const initial = vialsFor(initialMg, f);
             const isRyanodex = f.id === 'ryanodex';
             return (
-              <div key={f.id} className={`rounded-xl border p-2 ${isRyanodex ? 'border-cyan-500/40 bg-cyan-950/20' : 'border-amber-500/40 bg-amber-950/20'}`}>
-                <p className="text-sm font-black text-slate-100">{isRyanodex ? 'Ryanodex' : 'Dantrium / Revonto'}</p>
+              <div key={f.id} className="border-t border-slate-700 pt-2">
+                <p className={`text-sm font-black ${isRyanodex ? 'text-cyan-200' : 'text-amber-200'}`}>{isRyanodex ? 'Ryanodex' : 'Dantrium / Revonto'}</p>
                 <p className="text-xs text-slate-400">{f.mgPerVial} mg vial · {f.diluentMlPerVial} mL sterile water without bacteriostatic agent per vial</p>
                 <p className="mt-1 font-mono text-2xl font-black tabular-nums text-slate-100">
                   {initial.vials} <span className="text-sm font-semibold text-slate-400">vial{initial.vials === 1 ? '' : 's'} · {formatMl(initial.diluentMl)} mL water</span>
@@ -113,7 +113,7 @@ export const MhPanel: React.FC<{ weightKg: number | null }> = ({ weightKg }) => 
         {contact.trim() ? (
           <div className="flex items-center justify-between gap-2">
             <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-slate-400">MH hotline / local MH contact</p>
+              <p className="text-sm font-semibold text-slate-300">MH hotline / local MH contact</p>
               <p className="text-xl font-black text-red-200">{contact}</p>
             </div>
             {href && (
