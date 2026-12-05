@@ -72,4 +72,14 @@ Transcripts (verbatim):
 
 ## Decision
 
-Open. The user chose to test a bigger model before deciding; the `small.en` run on the iPhone is in and the Android run is not. Options for the user: (a) stop and keep the phone keyboard's own microphone; (b) build with `base.en` or `small.en` as a **draft helper only**, with a plain on-screen warning that drug names, units and times must be read and corrected before adding; (c) first test `small.en` on Android. Whichever is chosen is recorded here and in the spec before Task B1.
+**Stop: Project 2 is not built in this version.** Decided on 2026-12-05 after the results above, without the Android `small.en` run.
+
+Reasons:
+1. The accuracy bar failed on every model and device. Drug names were wrong in nearly every run, and "millilitres" became "mm" or "millimeters" every time. In a clinical record, text that looks plausible but has a wrong drug, unit or dose is worse than no text.
+2. The only model that came close, `small.en`, is a 249 MB download, double the spec's ceiling, and was already at the speed limit on the iPhone (11.1 s for 15.4 s of speech); Android was expected, not measured, to miss it.
+3. A draft helper would still need every drug name, unit and time re-checked by the user, which is the work dictation is meant to save. It also adds a download manager, two relaxed security headers and a service-worker exception to a cognitive aid whose main promise is safe, offline, no-surprise behaviour.
+4. The phone keyboard's own microphone already works in the record's text box today. It is not on-device by guarantee, which is why the record's banner forbids identifiers, but it is more accurate than these models.
+
+Reversible: this can be reopened. A future round would start by testing a larger or purpose-built model, or one biased toward the app's drug vocabulary, with the same six phrases and the same pass bar. The spec and plan stay in the repository as the starting point; nothing from Stage B was built.
+
+Cleanup after this decision: close draft PR #22 and delete `spike/whisper-device-test`; switch Vercel Deployment Protection back on.

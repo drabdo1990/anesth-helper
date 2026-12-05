@@ -1,6 +1,6 @@
 # On-device speech dictation (Project 2 of 2): design
 
-Date: 2026-12-05. Status: design approved by the user in brainstorming; this written spec awaits the user's review.
+Date: 2026-12-05. Status: **not built.** Stage A (the device test) ran on 2026-12-05 and the accuracy bar failed on every model and device; the decision to stop is recorded in `docs/speech-device-test-results.md`. This spec stays as the starting point if the project is reopened.
 
 ## Purpose
 
