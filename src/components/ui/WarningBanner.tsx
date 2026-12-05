@@ -18,7 +18,7 @@ interface WarningBannerProps {
 export const WarningBanner: React.FC<WarningBannerProps> = ({ level, title, children }) => {
   const Icon = level === 'red' ? AlertOctagon : level === 'amber' ? AlertTriangle : Info;
   return (
-    <div role={level === 'info' ? 'note' : 'alert'} className={`flex gap-2 rounded-xl border p-2.5 text-xs font-medium ${STYLE[level].box}`}>
+    <div role={level === 'info' ? 'note' : 'alert'} className={`flex gap-2 rounded-xl border p-2.5 text-xs font-normal ${STYLE[level].box}`}>
       <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${STYLE[level].icon}`} />
       <div className="min-w-0">
         {title && <strong className="block">{title}</strong>}

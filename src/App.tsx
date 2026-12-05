@@ -119,7 +119,7 @@ export const App: React.FC = () => {
       <main className="mx-auto w-full max-w-4xl flex-1 p-3 sm:p-4">
         {activeTab === 'intraop' && (
           <div className="mb-4">
-            <p className="mb-1 text-xs font-medium text-slate-400">Anesthesia type</p>
+            <p className="mb-1 text-xs font-normal text-slate-400">Anesthesia type</p>
             <div role="group" aria-label="Anesthesia type" className="mb-3 flex gap-1.5 overflow-x-auto pb-1">
               {TYPE_CHIPS.map(({ type, label }) => {
                 const on = anesthesiaTypes.includes(type);

@@ -25,7 +25,7 @@ const doseText = (d: ReferenceDoseLine): string =>
 
 const InfusionRow: React.FC<{ i: ReferenceInfusionLine }> = ({ i }) => (
   <li className="rounded-lg bg-slate-950 p-2 text-xs">
-    <div className="flex justify-between gap-2 font-medium text-slate-200">
+    <div className="flex justify-between gap-2 font-normal text-slate-200">
       <span>{i.indication}</span>
       <span className="shrink-0 font-mono text-sky-300">
         {range(i.rateMin, i.rateMax)} {i.unit}
