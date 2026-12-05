@@ -34,8 +34,8 @@ You can erase all locally stored preferences at any time by navigating to **Sett
 The **Anesthesia record** panels (Pre-op Note step, Intra-op Lists, and Post-op) store only what you type—each entry's section, timestamp, and free text—on this device only under a separate `localStorage` key (`anesthassist-record`).
 
 * **Never Sent Anywhere:** Entries stay on this physical device, and leave it only when you copy them with **Copy full record** and paste them yourself. Copying does not remove them. There is no cloud backup or sync.
-* **Automatic & On-Demand Wipe:** Tapping **New case** clears both stored entries and any unsaved draft text/times; stored records are also wiped automatically **24 hours** after the first entry is added. Clearing browser site data also deletes the record.
-* **No Encryption & No Identifier Filter:** The record is stored unencrypted in this version—a lost or shared device exposes typed text for up to 24 hours. Because the app cannot detect names, hospital numbers, or dates of birth in free text, keeping identifiers out of the record is the user's responsibility.
+* **Automatic & On-Demand Wipe:** Tapping **New case** clears both stored entries and any unsaved draft text/times; stored records are also wiped automatically the next time the app is opened or brought to the front more than **24 hours** after the first entry was added (until then the text stays in browser storage). Clearing browser site data also deletes the record.
+* **No Encryption & No Identifier Filter:** The record is stored unencrypted in this version—a lost or shared device exposes typed text until it is wiped, which is at least 24 hours if the app is not reopened. Because the app cannot detect names, hospital numbers, or dates of birth in free text, keeping identifiers out of the record is the user's responsibility.
 * **Reload Limit:** Patient numbers in the patient bar are never saved, so after a reload the pre-op and local anesthetic lines in **Copy full record** remain blank until you re-enter the patient bar (typed record entries survive).
 
 ---
@@ -59,7 +59,7 @@ AnesthAssist uses a standard PWA Service Worker (`vite-plugin-pwa`) to cache app
 
 ## 5. Data Responsibility & Regulatory Posture
 
-AnesthAssist stores no patient numbers and never transmits user inputs over the network. Because the optional **Anesthesia record** stores free text you type on this device for up to 24 hours without encryption, clinicians must not enter names, hospital numbers, dates of birth, or other identifiers if institutional policy prohibits storing Protected Health Information (PHI) or personal data on local browser storage.
+AnesthAssist stores no patient numbers and never transmits user inputs over the network. Because the optional **Anesthesia record** stores free text you type on this device until it is wiped (at least 24 hours if the app is not reopened) without encryption, clinicians must not enter names, hospital numbers, dates of birth, or other identifiers if institutional policy prohibits storing Protected Health Information (PHI) or personal data on local browser storage.
 
 ---
 
