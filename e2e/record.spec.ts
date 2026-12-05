@@ -76,6 +76,7 @@ test('REC2 an entry can be edited and deleted; whitespace cannot be added', asyn
   await expect(page.getByText('First event')).toBeVisible();
 
   await page.getByRole('button', { name: 'Delete entry at 09:00' }).click();
+  await page.getByRole('button', { name: 'Confirm delete entry at 09:00' }).click();
   await expect(rows).toHaveCount(1);
   await expect(page.getByText('Second event')).toHaveCount(0);
 });
@@ -246,4 +247,42 @@ test('REC8 controls are at least 48 px tall', async ({ page }) => {
     const box = await loc.boundingBox();
     expect(box?.height ?? 0).toBeGreaterThanOrEqual(48);
   }
+});
+
+test('REC10 Delete asks first: Keep leaves the entry, Yes, delete removes it, at 320 px', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 320, height: 640 } });
+  const page = await ctx.newPage();
+  await page.goto('/');
+  await nav(page, 'Post-op').click();
+  await addEntry(page, 'Post-op', 'To PACU', '10:05');
+  const rows = page.getByRole('region', { name: 'Post-op' }).getByTestId('record-entry');
+  await expect(rows).toHaveCount(1);
+
+  // Delete only asks: the entry is still there and Edit / Delete are replaced by the question.
+  await page.getByRole('button', { name: 'Delete entry at 10:05' }).click();
+  await expect(page.getByText('Delete this entry?')).toBeVisible();
+  await expect(rows).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Edit entry at 10:05' })).toHaveCount(0);
+
+  // The confirm buttons are real touch targets and stay inside the 320 px screen.
+  for (const name of ['Confirm delete entry at 10:05', 'Keep entry at 10:05']) {
+    const box = await page.getByRole('button', { name }).boundingBox();
+    expect(box?.height ?? 0, name).toBeGreaterThanOrEqual(48);
+    expect((box?.x ?? 0) + (box?.width ?? 0), name).toBeLessThanOrEqual(320);
+  }
+
+  // Keep brings the normal buttons back and the entry is untouched.
+  await page.getByRole('button', { name: 'Keep entry at 10:05' }).click();
+  await expect(page.getByText('Delete this entry?')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Edit entry at 10:05' })).toBeVisible();
+  await expect(page.getByText('To PACU')).toBeVisible();
+
+  // Ask again and confirm: the entry is gone, including after a reload.
+  await page.getByRole('button', { name: 'Delete entry at 10:05' }).click();
+  await page.getByRole('button', { name: 'Confirm delete entry at 10:05' }).click();
+  await expect(rows).toHaveCount(0);
+  await page.reload();
+  await nav(page, 'Post-op').click();
+  await expect(page.getByText('To PACU')).toHaveCount(0);
+  await ctx.close();
 });
