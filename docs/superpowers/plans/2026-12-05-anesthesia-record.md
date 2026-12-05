@@ -1066,6 +1066,8 @@ test('REC5 New case empties the record', async ({ page }) => {
   await openLists(page);
   await addEntry(page, 'Events', 'Will be cleared', '08:00');
   await expect(page.getByText('Will be cleared')).toBeVisible();
+  // The New case button lives in the patient header, which is only shown on the Dosing, Airway and Vent views.
+  await page.getByRole('radio', { name: 'Dosing', exact: true }).click();
   await page.getByRole('button', { name: /new case/i }).click();
   await openLists(page);
   await expect(page.getByText('Will be cleared')).toHaveCount(0);
