@@ -1,5 +1,5 @@
 // Anonymous handoff summary. Only fixed pick-lists and short numeric parameters are included.
-// There are deliberately no free-text fields: names cannot be detected reliably.
+// There are deliberately no free-text fields: names cannot be detected reliably (the separate anesthesia record stores typed free text; the handoff does not read it).
 
 export interface HandoffInput {
   procedureCategory: string;

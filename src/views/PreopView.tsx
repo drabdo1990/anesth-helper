@@ -5,6 +5,7 @@ import { MedsPanel } from '../components/MedsPanel';
 import { PreopNotePanel } from '../components/PreopNotePanel';
 import { AssessView } from './AssessView';
 import { ChecklistsView } from './ChecklistsView';
+import { RecordPanel } from '../components/record/RecordPanel';
 
 const STEPS = [
   { id: 'assess', title: 'Assess' },
@@ -21,7 +22,7 @@ export const PreopView: React.FC = () => {
       <StepSection id="assess"><AssessView /></StepSection>
       <StepSection id="meds"><MedsPanel /></StepSection>
       <StepSection id="fasting"><ChecklistsView phaseLists={listsFor('preop')} /></StepSection>
-      <StepSection id="note"><PreopNotePanel /></StepSection>
+      <StepSection id="note"><PreopNotePanel /><RecordPanel sections={['preop']} /></StepSection>
     </StepFrame>
   );
 };
