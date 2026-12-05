@@ -17,7 +17,9 @@ export const ChecklistItem: React.FC<ChecklistItemProps> = ({ checked, onToggle,
     role="checkbox"
     aria-checked={checked}
     onClick={onToggle}
-    className={`flex w-full items-start gap-3 rounded-xl border p-3 text-left select-none touch-manipulation min-h-[48px] transition-colors ${
+    className={`flex w-full items-start gap-3 text-left select-none touch-manipulation min-h-[48px] transition-colors ${
+      large ? 'rounded-xl border p-3' : 'rounded-lg border-b px-2 py-3'
+    } ${
       checked
         ? 'border-clinical-emerald/50 bg-emerald-950/40 text-emerald-100'
         : critical
