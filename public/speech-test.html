@@ -13,6 +13,7 @@
 <label>Model <select id="model">
   <option value="onnx-community/whisper-tiny.en">tiny.en</option>
   <option value="onnx-community/whisper-base.en">base.en</option>
+  <option value="onnx-community/whisper-small.en">small.en</option>
 </select></label>
 <label>Device <select id="device"><option value="wasm">wasm</option><option value="webgpu">webgpu</option></select></label><br>
 <button id="load">1. Load model</button>
@@ -43,6 +44,7 @@ window.addEventListener('unhandledrejection', (e) => log('PROMISE ERROR: ' + (e.
 
 let asr = null; let loaded = null;
 $('load').onclick = async () => {
+  $('load').disabled = true;
   const id = $('model').value; const device = $('device').value;
   log(`Loading ${id} on ${device} ...`);
   const t0 = performance.now();
@@ -54,7 +56,7 @@ $('load').onclick = async () => {
     loaded = `${id} | ${device}`;
     log(`LOADED ${loaded} in ${((performance.now() - t0) / 1000).toFixed(1)} s`);
     $('rec').disabled = false;
-  } catch (e) { log('LOAD FAILED: ' + e.message); }
+  } catch (e) { log('LOAD FAILED: ' + e.message); } finally { $('load').disabled = false; }
 };
 
 const resample = async (buf) => {
