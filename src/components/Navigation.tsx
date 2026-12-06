@@ -17,9 +17,21 @@ export const Navigation: React.FC = () => {
   const setActiveTab = useAppStore((s) => s.setActiveTab);
   const openEmergency = useAppStore((s) => s.openEmergency);
   const emergencyOpen = useAppStore((s) => s.emergencyOpen);
+  const barRef = React.useRef<HTMLDivElement>(null);
+
+  // The disclaimer wraps and the safe-area inset varies, so publish the bar's real height for the page spacer in App.tsx.
+  React.useEffect(() => {
+    const bar = barRef.current;
+    if (!bar || typeof ResizeObserver === 'undefined') return;
+    const publish = () => document.documentElement.style.setProperty('--bottom-bar-h', `${bar.offsetHeight}px`);
+    publish();
+    const ro = new ResizeObserver(publish);
+    ro.observe(bar);
+    return () => ro.disconnect();
+  }, []);
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-50 transform-gpu border-t border-clinical-border bg-clinical-bg/95 pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] backdrop-blur-md">
+    <div ref={barRef} className="fixed inset-x-0 bottom-0 z-50 transform-gpu border-t border-clinical-border bg-clinical-bg/95 pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] backdrop-blur-md">
       {/* Permanent disclaimer: pinned directly above the nav so it is visible on every screen. */}
       <DisclaimerBanner />
       <nav aria-label="Main" className="mx-auto flex max-w-4xl items-stretch gap-0.5 px-1 py-1.5">
