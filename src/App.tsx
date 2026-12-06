@@ -160,7 +160,7 @@ export const App: React.FC = () => {
       </main>
 
       {/* Spacer so content clears the fixed disclaimer + navigation strip. */}
-      <div className="h-[128px]" aria-hidden="true" />
+      <div className="h-[var(--bottom-bar-h,190px)]" aria-hidden="true" />
 
       <Navigation />
       <EmergencyOverlay />
