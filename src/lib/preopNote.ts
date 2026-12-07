@@ -6,7 +6,7 @@ import { RISK_SCORES } from '../data/riskScores';
 import { DATA_VERSION, SOURCE_BY_ID } from '../data/sources';
 import { calculateBmi, type Sex } from './calc/biometrics';
 import { creatinineClearance } from './calc/crcl';
-import { matchTimings } from './calc/periopMeds';
+import { isDrugPickable, matchTimings, shownDrugs } from './calc/periopMeds';
 import { scoreResult } from './calc/scores';
 import { creatinineFromUmol } from './calc/units';
 
@@ -27,6 +27,7 @@ export interface PreopNoteInput {
   fasting: FastingStatus | null;
   scoreAnswers: Record<string, boolean>;
   medsTaken: Record<string, boolean>;
+  medsDrugsPicked: Record<string, boolean>;
 }
 
 const ACTION_LABEL: Record<PeriopAction, string> = {
@@ -90,7 +91,9 @@ export const buildPreopNote = (input: PreopNoteInput): string => {
     for (const rule of taken) {
       lines.push(`- ${rule.drugClass}: ${ACTION_LABEL[rule.action]}. ${rule.summary} ${tags(rule.sourceIds)}`);
       for (const c of rule.cautions ?? []) lines.push(`  Caution: ${c}`);
-      for (const d of rule.drugs) {
+      const drugs = shownDrugs(rule, input.medsDrugsPicked);
+      if (isDrugPickable(rule) && drugs.length === 0) lines.push('  No drug chosen in this class.');
+      for (const d of drugs) {
         const timing = matchTimings(d, crclMl)
           .filter((m) => m.match !== 'no')
           .map(({ timing: t, match }) => {

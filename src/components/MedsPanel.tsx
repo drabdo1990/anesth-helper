@@ -1,7 +1,7 @@
 import React from 'react';
 import { PERIOP_RULES, type PeriopAction, type PeriopDrug, type PeriopMedRule } from '../data/periopMeds';
 import { creatinineClearance } from '../lib/calc/crcl';
-import { matchTimings } from '../lib/calc/periopMeds';
+import { isDrugPickable, matchTimings, medDrugKey, shownDrugs } from '../lib/calc/periopMeds';
 import { useAppStore } from '../store/useAppStore';
 import { Panel } from './hud/Panel';
 import { ScoreItem } from './ScorePanel';
@@ -43,7 +43,28 @@ const DrugBlock: React.FC<{ drug: PeriopDrug; crcl: number | null }> = ({ drug, 
   </div>
 );
 
-const RuleCard: React.FC<{ rule: PeriopMedRule; crcl: number | null }> = ({ rule, crcl }) => (
+const DrugPicker: React.FC<{ rule: PeriopMedRule }> = ({ rule }) => {
+  const picked = useAppStore((s) => s.medsDrugsPicked);
+  const toggle = useAppStore((s) => s.toggleMedDrug);
+  return (
+    <div role="group" aria-label={`Drugs taken: ${rule.drugClass}`} className="flex flex-col gap-1.5">
+      <p className="text-xs text-slate-400">Which drugs does the patient take?</p>
+      <div className="flex flex-wrap gap-1.5">
+        {rule.drugs.map((d) => {
+          const on = picked[medDrugKey(rule.id, d.id)] === true;
+          return (
+            <button key={d.id} type="button" aria-pressed={on} onClick={() => toggle(rule.id, d.id)}
+              className={`min-h-[48px] rounded-xl border px-3 py-1.5 text-left text-sm font-bold touch-manipulation ${on ? 'border-cyan-400 bg-cyan-500/15 text-cyan-200' : 'border-clinical-border bg-clinical-card text-slate-400'}`}>
+              {on && <span aria-hidden="true">✓ </span>}{d.name}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+
+const RuleCard: React.FC<{ rule: PeriopMedRule; crcl: number | null; picked: Record<string, boolean> }> = ({ rule, crcl, picked }) => (
   <Panel title={rule.drugClass} sourceIds={rule.sourceIds}>
     <p className="text-sm text-slate-200">
       <span className="font-bold text-amber-300">{ACTION_LABEL[rule.action]}.</span> {rule.summary}
@@ -53,7 +74,11 @@ const RuleCard: React.FC<{ rule: PeriopMedRule; crcl: number | null }> = ({ rule
         {c}
       </WarningBanner>
     ))}
-    {rule.drugs.map((d) => (
+    {isDrugPickable(rule) && <DrugPicker rule={rule} />}
+    {isDrugPickable(rule) && shownDrugs(rule, picked).length === 0 && (
+      <p className="text-sm text-amber-300">Choose the drugs above to see their instructions.</p>
+    )}
+    {shownDrugs(rule, picked).map((d) => (
       <DrugBlock key={d.id} drug={d} crcl={crcl} />
     ))}
     {rule.why && <p className="text-xs text-slate-400">Why: {rule.why}</p>}
@@ -65,6 +90,7 @@ export const MedsPanel: React.FC = () => {
   const taken = useAppStore((s) => s.medsTaken);
   const toggle = useAppStore((s) => s.toggleMedTaken);
   const patient = useAppStore((s) => s.patient);
+  const picked = useAppStore((s) => s.medsDrugsPicked);
   const clearance = creatinineClearance({
     ageYears: patient.ageYears,
     tbwKg: patient.tbwKg,
@@ -91,7 +117,7 @@ export const MedsPanel: React.FC = () => {
         </div>
       </Panel>
       {PERIOP_RULES.filter((r) => taken[r.id]).map((r) => (
-        <RuleCard key={r.id} rule={r} crcl={crcl} />
+        <RuleCard key={r.id} rule={r} crcl={crcl} picked={picked} />
       ))}
     </div>
   );

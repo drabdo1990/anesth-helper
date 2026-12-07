@@ -15,11 +15,15 @@ const EMPTY: PreopNoteInput = {
   fasting: null,
   scoreAnswers: {},
   medsTaken: {},
+  medsDrugsPicked: {},
 };
 // A man, 70 y, 70 kg, 170 cm, creatinine 1.0 mg/dL: CrCl 68 mL/min.
 const MAN: PreopNoteInput = { ...EMPTY, ageYears: 70, sex: 'male', tbwKg: 70, heightCm: 170, creatinineUmolL: 88.4 };
 
 const lines = (note: string) => note.split('\n');
+
+// Every drug of every class picked, for the cases that check a class's drug lines.
+const ALL_PICKED = Object.fromEntries(PERIOP_RULES.flatMap((r) => r.drugs.map((d) => [`${r.id}:${d.id}`, true])));
 
 describe('buildPreopNote: the fixed lines', () => {
   it('gives the expected lines for a fixed input', () => {
@@ -79,7 +83,7 @@ describe('buildPreopNote: medications', () => {
   });
 
   it('SGLT2: each drug carries its own label timing, ertugliflozin 4 days, and the restart line', () => {
-    const note = buildPreopNote({ ...MAN, medsTaken: { sglt2i: true } });
+    const note = buildPreopNote({ ...MAN, medsTaken: { sglt2i: true }, medsDrugsPicked: ALL_PICKED });
     expect(note).toContain('- SGLT2 inhibitors: Hold.');
     for (const d of SGLT2_RULE.drugs) {
       expect(note).toContain(d.timings[0].text);
@@ -89,7 +93,7 @@ describe('buildPreopNote: medications', () => {
   });
 
   it('DOAC: always carries the not-ASRA caution, and apixaban keeps both its lines', () => {
-    const note = buildPreopNote({ ...MAN, medsTaken: { doac: true } });
+    const note = buildPreopNote({ ...MAN, medsTaken: { doac: true }, medsDrugsPicked: ALL_PICKED });
     expect(note).toContain(`Caution: ${DOAC_RULE.cautions![0]}`);
     const apixaban = lines(note).find((x) => x.includes('Apixaban'))!;
     expect(apixaban).toContain('at least 48 hours');
@@ -97,17 +101,17 @@ describe('buildPreopNote: medications', () => {
   });
 
   it('dabigatran shows the line that fits the CrCl: 68 mL/min is 1 to 2 days, 34 mL/min is 3 to 5 days', () => {
-    const at68 = lines(buildPreopNote({ ...MAN, medsTaken: { doac: true } })).find((x) => x.includes('Dabigatran'))!;
+    const at68 = lines(buildPreopNote({ ...MAN, medsTaken: { doac: true }, medsDrugsPicked: ALL_PICKED })).find((x) => x.includes('Dabigatran'))!;
     expect(at68).toContain('1 to 2 days');
     expect(at68).not.toContain('3 to 5 days');
     expect(at68).toContain('this patient: CrCl 68.1 mL/min');
-    const at34 = lines(buildPreopNote({ ...MAN, creatinineUmolL: 176.8, medsTaken: { doac: true } })).find((x) => x.includes('Dabigatran'))!;
+    const at34 = lines(buildPreopNote({ ...MAN, creatinineUmolL: 176.8, medsTaken: { doac: true }, medsDrugsPicked: ALL_PICKED })).find((x) => x.includes('Dabigatran'))!;
     expect(at34).toContain('3 to 5 days');
     expect(at34).not.toContain('1 to 2 days');
   });
 
   it('dabigatran shows both lines, marked, when there is no CrCl', () => {
-    const line = lines(buildPreopNote({ ...EMPTY, medsTaken: { doac: true } })).find((x) => x.includes('Dabigatran'))!;
+    const line = lines(buildPreopNote({ ...EMPTY, medsTaken: { doac: true }, medsDrugsPicked: ALL_PICKED })).find((x) => x.includes('Dabigatran'))!;
     expect(line).toContain('1 to 2 days');
     expect(line).toContain('3 to 5 days');
     expect(line).toContain('(CrCl not available)');
@@ -128,13 +132,33 @@ describe('buildPreopNote: medications', () => {
   });
 
   it('tags the CrCl to one decimal, so 49.6 is not shown as 50 beside the 30 to 49 line', () => {
-    const input = { ...MAN, creatinineUmolL: 121.3, medsTaken: { 'asra-doac': true } };
+    const input = { ...MAN, creatinineUmolL: 121.3, medsTaken: { 'asra-doac': true }, medsDrugsPicked: ALL_PICKED };
     const crcl = creatinineClearance({ ageYears: 70, tbwKg: 70, sex: 'male', creatinineUmolL: 121.3 });
     expect(crcl.kind === 'ok' && crcl.mlPerMin > 49.5 && crcl.mlPerMin < 50).toBe(true);
     const note = buildPreopNote(input);
     const line = lines(note).find((x) => x.includes('Dabigatran') && x.includes('120 hours'))!;
     expect(line).toContain('(this patient: CrCl 49.');
     expect(note).not.toContain('CrCl 50 mL/min)');
+  });
+
+  it('a pickable class lists only the picked drugs', () => {
+    const note = buildPreopNote({ ...MAN, medsTaken: { 'asra-antiplatelet': true }, medsDrugsPicked: { 'asra-antiplatelet:ticagrelor': true } });
+    expect(note).toContain('  Ticagrelor:');
+    expect(note).not.toContain('  Cilostazol:');
+    expect(note).not.toContain('No drug chosen');
+  });
+
+  it('a pickable class with nothing picked says so and prints no drug line', () => {
+    const note = buildPreopNote({ ...MAN, medsTaken: { 'asra-antiplatelet': true } });
+    expect(note).toContain('  No drug chosen in this class.');
+    expect(note).not.toContain('  Ticagrelor:');
+  });
+
+  it('single-drug and cardiac classes need no pick', () => {
+    const note = buildPreopNote({ ...MAN, medsTaken: { 'asra-warfarin': true, statin: true } });
+    expect(note).toContain('  Warfarin:');
+    expect(note).toContain('  AHA/ACC 2024:');
+    expect(note).not.toContain('No drug chosen');
   });
 
   it('ticking every card at once builds a note without errors', () => {

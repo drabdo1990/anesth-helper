@@ -233,3 +233,32 @@ test('BS7 progress segments are at least 8 px apart', async ({ browser }) => {
   for (let i = 1; i < boxes.length; i++) expect(boxes[i].left - boxes[i - 1].right).toBeGreaterThanOrEqual(8);
   await ctx.close();
 });
+
+test('P4 a medication class lists only the drugs picked for the patient, in the card and the note', async ({ page }) => {
+  await openPreop(page);
+  await goToStep(page, 'Medications');
+  const drugClass = 'Antiplatelet drugs: spinal, epidural or deep block (ASRA)';
+  await page.getByText(drugClass).first().click();
+  const picker = page.getByRole('group', { name: `Drugs taken: ${drugClass}` });
+  await expect(page.getByText('Choose the drugs above to see their instructions.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Ticagrelor', level: 4 })).toHaveCount(0);
+  await picker.getByRole('button', { name: 'Ticagrelor' }).click();
+  await expect(page.getByRole('heading', { name: 'Ticagrelor', level: 4 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Cilostazol', level: 4 })).toHaveCount(0);
+  await picker.getByRole('button', { name: 'Cilostazol' }).click();
+  await expect(page.getByRole('heading', { name: 'Cilostazol', level: 4 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Ticagrelor', level: 4 })).toBeVisible();
+  await goToStep(page, 'Note');
+  const note = page.locator('pre').first();
+  await expect(note).toContainText('Ticagrelor:');
+  await expect(note).toContainText('Cilostazol:');
+  await expect(note).not.toContainText('Cangrelor:');
+
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Intra-op' }).click();
+  await page.getByRole('radio', { name: 'Dosing', exact: true }).click();
+  await page.getByRole('button', { name: /new case/i }).click();
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Pre-op' }).click();
+  await goToStep(page, 'Medications');
+  await page.getByText(drugClass).first().click();
+  await expect(picker.getByRole('button', { name: 'Ticagrelor' })).toHaveAttribute('aria-pressed', 'false');
+});

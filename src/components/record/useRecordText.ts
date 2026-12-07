@@ -12,6 +12,7 @@ export const useRecordText = (): (() => string) => () => {
     fastingStatus: a.fastingStatus,
     scoreAnswers: a.scoreAnswers,
     medsTaken: a.medsTaken,
+    medsDrugsPicked: a.medsDrugsPicked,
     anesthesiaTypes: a.anesthesiaTypes,
     laAdmins: a.laAdmins,
     blockReadings: a.blockReadings,

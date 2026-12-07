@@ -16,6 +16,7 @@ import type { Dermatome } from '../data/types';
 import type { CreatinineUnit } from '../lib/calc/units';
 import type { AsaClass, FastingStatus } from '../lib/preopNote';
 import { useRecordStore } from './useRecordStore';
+import { medDrugKey } from '../lib/calc/periopMeds';
 
 export type { AppTab, IntraopView };
 export type EmergencyKind = 'last' | 'mh' | 'cico';
@@ -93,6 +94,8 @@ interface AppState extends PersistedPrefs {
   intraopView: IntraopView;
   scoreAnswers: Record<string, boolean>;
   medsTaken: Record<string, boolean>;
+  /** Drugs picked inside a medication class, keyed `ruleId:drugId`. Memory only, like medsTaken. */
+  medsDrugsPicked: Record<string, boolean>;
   choiceAnswers: Record<string, number>;
   asaClass: AsaClass | null;
   asaEmergency: boolean;
@@ -151,6 +154,7 @@ interface AppState extends PersistedPrefs {
   setCreatinineUnit: (unit: CreatinineUnit) => void;
   toggleScoreItem: (id: string) => void;
   toggleMedTaken: (id: string) => void;
+  toggleMedDrug: (ruleId: string, drugId: string) => void;
   setChoiceAnswer: (itemId: string, optionIndex: number) => void;
   setAsaClass: (value: AsaClass | null) => void;
   setAsaEmergency: (value: boolean) => void;
@@ -234,6 +238,7 @@ export const useAppStore = create<AppState>()(
       intraopView: 'dosing',
       scoreAnswers: {},
       medsTaken: {},
+      medsDrugsPicked: {},
       choiceAnswers: {},
       asaClass: null,
       asaEmergency: false,
@@ -288,6 +293,7 @@ export const useAppStore = create<AppState>()(
           vent: { ...DEFAULT_VENT, scenarioId: get().ventScenarioId },
           scoreAnswers: {},
           medsTaken: {},
+          medsDrugsPicked: {},
           choiceAnswers: {},
           asaClass: null,
           asaEmergency: false,
@@ -339,6 +345,11 @@ export const useAppStore = create<AppState>()(
       setCreatinineUnit: (creatinineUnit) => set({ creatinineUnit }),
       toggleScoreItem: (id) => set((s) => ({ scoreAnswers: { ...s.scoreAnswers, [id]: !s.scoreAnswers[id] } })),
       toggleMedTaken: (id) => set((s) => ({ medsTaken: { ...s.medsTaken, [id]: !s.medsTaken[id] } })),
+      toggleMedDrug: (ruleId, drugId) =>
+        set((s) => {
+          const key = medDrugKey(ruleId, drugId);
+          return { medsDrugsPicked: { ...s.medsDrugsPicked, [key]: !s.medsDrugsPicked[key] } };
+        }),
       setChoiceAnswer: (itemId, optionIndex) => set((s) => ({ choiceAnswers: { ...s.choiceAnswers, [itemId]: optionIndex } })),
       setAsaClass: (asaClass) => set({ asaClass }),
       setAsaEmergency: (asaEmergency) => set({ asaEmergency }),

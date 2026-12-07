@@ -15,6 +15,7 @@ export const PreopNotePanel: React.FC = () => {
   const patient = useAppStore((s) => s.patient);
   const scoreAnswers = useAppStore((s) => s.scoreAnswers);
   const medsTaken = useAppStore((s) => s.medsTaken);
+  const medsDrugsPicked = useAppStore((s) => s.medsDrugsPicked);
   const asaClass = useAppStore((s) => s.asaClass);
   const asaEmergency = useAppStore((s) => s.asaEmergency);
   const fastingStatus = useAppStore((s) => s.fastingStatus);
@@ -36,8 +37,9 @@ export const PreopNotePanel: React.FC = () => {
         fasting: fastingStatus,
         scoreAnswers,
         medsTaken,
+        medsDrugsPicked,
       }),
-    [patient, scoreAnswers, medsTaken, asaClass, asaEmergency, fastingStatus],
+    [patient, scoreAnswers, medsTaken, medsDrugsPicked, asaClass, asaEmergency, fastingStatus],
   );
 
   // A note that changed after it was copied is no longer the copied note.

@@ -8,7 +8,7 @@ const e = (id: string, section: RecordEntry['section'], h: number, m: number, te
 
 const base: RecordAppState = {
   patient: { ageYears: 40, sex: 'male', tbwKg: 70, heightCm: 175, creatinineUmolL: null },
-  asaClass: null, asaEmergency: false, fastingStatus: null, scoreAnswers: {}, medsTaken: {},
+  asaClass: null, asaEmergency: false, fastingStatus: null, scoreAnswers: {}, medsTaken: {}, medsDrugsPicked: {},
   anesthesiaTypes: ['ga', 'block'],
   laAdmins: [], blockReadings: [], guidelineSet: 'international',
 };
