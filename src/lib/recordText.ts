@@ -30,6 +30,7 @@ export interface RecordAppState {
   fastingStatus: FastingStatus | null;
   scoreAnswers: Record<string, boolean>;
   medsTaken: Record<string, boolean>;
+  medsDrugsPicked: Record<string, boolean>;
   anesthesiaTypes: AnesthesiaType[];
   laAdmins: LaAdmin[];
   blockReadings: BlockReading[];
@@ -59,6 +60,7 @@ export const buildAppData = (s: RecordAppState): RecordAppData => {
     fasting: s.fastingStatus,
     scoreAnswers: s.scoreAnswers,
     medsTaken: s.medsTaken,
+    medsDrugsPicked: s.medsDrugsPicked,
   });
   const preopNote = note.endsWith(`\n${NO_ID_LINE}`) ? note.slice(0, -(NO_ID_LINE.length + 1)) : note;
 
