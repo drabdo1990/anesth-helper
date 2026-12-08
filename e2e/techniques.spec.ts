@@ -1091,6 +1091,8 @@ test('G3 logging an entry with no sourced maximum hides room calculation and ove
   await expect(page.getByText(/Room left before combined maximum:/)).toHaveCount(0);
   await expect(page.getByText(/Planned dose exceeds the remaining combined maximum/)).toHaveCount(0);
   await expect(page.getByText('Total is underestimated', { exact: true })).toBeVisible();
+  await expect(page.getByText('Incomplete total', { exact: true })).toBeVisible();
+  await expect(page.getByText('Below limit', { exact: true })).toHaveCount(0);
 });
 
 test('G4 Sedation and TIVA show infusion-specific population mismatch banner when view differs from entered age', async ({ page }) => {

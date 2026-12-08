@@ -6,6 +6,7 @@ import { RISK_SCORES } from '../data/riskScores';
 import { DATA_VERSION, SOURCE_BY_ID } from '../data/sources';
 import { calculateBmi, type Sex } from './calc/biometrics';
 import { creatinineClearance } from './calc/crcl';
+import { formatCrcl } from './calc/format';
 import { isDrugPickable, matchTimings, shownDrugs } from './calc/periopMeds';
 import { scoreResult } from './calc/scores';
 import { creatinineFromUmol } from './calc/units';
@@ -43,7 +44,7 @@ const tags = (ids: string[]): string => `[${[...new Set(ids.map((id) => SOURCE_B
 
 export const buildPreopNote = (input: PreopNoteInput): string => {
   const age = finite(input.ageYears) ? input.ageYears : null;
-  const weight = finite(input.tbwKg) ? input.tbwKg : null;
+  const weight = finite(input.tbwKg) && input.tbwKg > 0 ? input.tbwKg : null;
   const height = finite(input.heightCm) && input.heightCm > 0 ? input.heightCm : null;
   const creatinine = finite(input.creatinineUmolL) && input.creatinineUmolL > 0 ? input.creatinineUmolL : null;
   const bmi = weight !== null && height !== null ? calculateBmi(weight, height) : null;
@@ -70,7 +71,7 @@ export const buildPreopNote = (input: PreopNoteInput): string => {
   );
   lines.push(
     crcl.kind === 'ok'
-      ? `Creatinine clearance: ${Math.round(crcl.mlPerMin)} mL/min (Cockcroft-Gault, actual body weight) ${tags(['cockcroft-gault-1976', 'app-generic'])}`
+      ? `Creatinine clearance: ${formatCrcl(crcl.mlPerMin)} mL/min (Cockcroft-Gault, actual body weight) ${tags(['cockcroft-gault-1976', 'app-generic'])}`
       : `Creatinine clearance: incomplete (needs ${crcl.missing.join(', ')})`,
   );
   lines.push(input.asaClass === null ? 'ASA: not recorded' : `ASA: ${input.asaClass}${input.asaEmergency ? '-E' : ''}`);
@@ -97,7 +98,7 @@ export const buildPreopNote = (input: PreopNoteInput): string => {
         const timing = matchTimings(d, crclMl)
           .filter((m) => m.match !== 'no')
           .map(({ timing: t, match }) => {
-            const note = match === 'unknown' ? ' (CrCl not available)' : match === 'yes' && crclMl !== null ? ` (this patient: CrCl ${crclMl.toFixed(1)} mL/min)` : '';
+            const note = match === 'unknown' ? ' (CrCl not available)' : match === 'yes' && crclMl !== null ? ` (this patient: CrCl ${formatCrcl(crclMl)} mL/min)` : '';
             return `${t.when ? `${t.when}: ` : ''}${t.text}${note}`;
           })
           .join(' ');

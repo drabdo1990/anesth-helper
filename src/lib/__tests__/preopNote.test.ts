@@ -17,7 +17,7 @@ const EMPTY: PreopNoteInput = {
   medsTaken: {},
   medsDrugsPicked: {},
 };
-// A man, 70 y, 70 kg, 170 cm, creatinine 1.0 mg/dL: CrCl 68 mL/min.
+// A man, 70 y, 70 kg, 170 cm, creatinine 1.0 mg/dL: CrCl 68.1 mL/min.
 const MAN: PreopNoteInput = { ...EMPTY, ageYears: 70, sex: 'male', tbwKg: 70, heightCm: 170, creatinineUmolL: 88.4 };
 
 const lines = (note: string) => note.split('\n');
@@ -32,7 +32,7 @@ describe('buildPreopNote: the fixed lines', () => {
     expect(l[0]).toBe('--- PRE-OP ASSESSMENT NOTE (anonymous) ---');
     expect(l).toContain('Age: 70 y; Sex: male; Weight: 70.0 kg; Height: 170 cm; BMI: 24.2 kg/m²');
     expect(l).toContain('Creatinine: 1.0 mg/dL (88 µmol/L)');
-    expect(l).toContain('Creatinine clearance: 68 mL/min (Cockcroft-Gault, actual body weight) [Cockcroft-Gault, App generic]');
+    expect(l).toContain('Creatinine clearance: 68.1 mL/min (Cockcroft-Gault, actual body weight) [Cockcroft-Gault, App generic]');
     expect(l).toContain('ASA: III-E');
     expect(l).toContain('Fasting: Meets local fasting protocol');
     expect(l).toContain(`App data version: ${DATA_VERSION}`);
@@ -63,6 +63,13 @@ describe('buildPreopNote: missing values', () => {
     const note = buildPreopNote({ ...MAN, tbwKg: Number.NaN });
     expect(lines(note)).toContain('Age: 70 y; Sex: male; Weight: not entered; Height: 170 cm; BMI: not entered');
     expect(note).not.toMatch(/NaN/);
+  });
+
+  it.each([0, -10])('treats non-positive weight (%s) as not entered', (badWeight) => {
+    const note = buildPreopNote({ ...MAN, tbwKg: badWeight });
+    const l = lines(note);
+    expect(l).toContain('Age: 70 y; Sex: male; Weight: not entered; Height: 170 cm; BMI: not entered');
+    expect(l).toContain('Creatinine clearance: incomplete (needs actual weight)');
   });
 });
 
@@ -131,14 +138,16 @@ describe('buildPreopNote: medications', () => {
     expect(note).toContain('The catheter should be removed 12 hours after the last dose of LMWH');
   });
 
-  it('tags the CrCl to one decimal, so 49.6 is not shown as 50 beside the 30 to 49 line', () => {
+  it('tags the CrCl to one decimal on both header and drug lines, so 49.6 is not shown as 50 beside the 30 to 49 line', () => {
     const input = { ...MAN, creatinineUmolL: 121.3, medsTaken: { 'asra-doac': true }, medsDrugsPicked: ALL_PICKED };
     const crcl = creatinineClearance({ ageYears: 70, tbwKg: 70, sex: 'male', creatinineUmolL: 121.3 });
     expect(crcl.kind === 'ok' && crcl.mlPerMin > 49.5 && crcl.mlPerMin < 50).toBe(true);
     const note = buildPreopNote(input);
+    const crclLine = lines(note).find((x) => x.startsWith('Creatinine clearance:'))!;
+    expect(crclLine).toContain('Creatinine clearance: 49.6 mL/min');
     const line = lines(note).find((x) => x.includes('Dabigatran') && x.includes('120 hours'))!;
-    expect(line).toContain('(this patient: CrCl 49.');
-    expect(note).not.toContain('CrCl 50 mL/min)');
+    expect(line).toContain('(this patient: CrCl 49.6 mL/min)');
+    expect(note).not.toContain('50 mL/min');
   });
 
   it('a pickable class lists only the picked drugs', () => {

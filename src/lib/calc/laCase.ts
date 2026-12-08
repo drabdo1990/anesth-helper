@@ -1,11 +1,19 @@
 import { LOCAL_ANESTHETICS } from '../../data/medications';
+import type { LocalOverrideEntry } from '../../data/localOverrides';
 import { resolveWithOverrides } from '../../data/resolve';
 import type { Population } from '../../data/techniques/types';
-import type { LocalAnesthetic } from '../../data/types';
+import type { GuidelineSet, LocalAnesthetic } from '../../data/types';
 import type { LaAdmin } from '../../store/useAppStore';
 import { combinedToxicityFraction, localAnestheticDoseMg, maxAllowedMg, type ToxicityStatus } from './localAnesthetic';
 
-type GuidelineSet = 'international' | 'local';
+export type LaCaseStatusKind = ToxicityStatus | 'incomplete';
+
+export const LA_STATUS_WORD: Record<LaCaseStatusKind, string> = {
+  safe: 'Below limit',
+  incomplete: 'Incomplete total',
+  caution: 'Caution',
+  toxic: 'At or over 1.0',
+};
 
 /** 28 days as a fraction of a year. The standard neonate definition; the app's source text gives no age cut-off. */
 const NEONATE_MAX_AGE_YEARS = 28 / 365;
@@ -25,6 +33,7 @@ export const laMaxMg = (
   population: Population,
   guidelineSet: GuidelineSet,
   ageYears?: number | null,
+  overrides?: Record<string, LocalOverrideEntry>,
 ): number | null => {
   const agent = LOCAL_ANESTHETICS.find((a) => a.id === agentId);
   if (!agent) return null;
@@ -33,14 +42,20 @@ export const laMaxMg = (
     if (withEpi) return null;
     const perKg = pedsPerKgLimit(agent, ageYears);
     if (perKg === undefined) return null;
+    const resolvedPerKg = resolveWithOverrides(`la:${agent.id}:peds:plain:mgPerKg`, perKg, guidelineSet, overrides).value;
     // The pediatric ceiling is the Dosing caution's single-dose cap; fall back to the adult absolute figure
     // only for agents whose caution prints no pediatric cap, so this is never looser than before.
-    return maxAllowedMg({ mgPerKg: perKg, absoluteMaxMg: agent.pedsAbsoluteMaxMg ?? agent.plain?.absoluteMaxMg }, weightKg);
+    const baseAbs = agent.pedsAbsoluteMaxMg ?? agent.plain?.absoluteMaxMg;
+    const resolvedAbs =
+      baseAbs !== undefined
+        ? resolveWithOverrides(`la:${agent.id}:peds:plain:absoluteMaxMg`, baseAbs, guidelineSet, overrides).value
+        : undefined;
+    return maxAllowedMg({ mgPerKg: resolvedPerKg, absoluteMaxMg: resolvedAbs }, weightKg);
   }
   if (!record) return null;
   const which = withEpi ? 'epi' : 'plain';
-  const abs = record.absoluteMaxMg !== undefined ? resolveWithOverrides(`la:${agent.id}:${which}:absoluteMaxMg`, record.absoluteMaxMg, guidelineSet).value : undefined;
-  const perKg = record.mgPerKg !== undefined ? resolveWithOverrides(`la:${agent.id}:${which}:mgPerKg`, record.mgPerKg, guidelineSet).value : undefined;
+  const abs = record.absoluteMaxMg !== undefined ? resolveWithOverrides(`la:${agent.id}:${which}:absoluteMaxMg`, record.absoluteMaxMg, guidelineSet, overrides).value : undefined;
+  const perKg = record.mgPerKg !== undefined ? resolveWithOverrides(`la:${agent.id}:${which}:mgPerKg`, record.mgPerKg, guidelineSet, overrides).value : undefined;
   return maxAllowedMg({ mgPerKg: perKg, absoluteMaxMg: abs }, weightKg);
 };
 
@@ -50,15 +65,22 @@ export const laCaseStatus = (
   population: Population,
   guidelineSet: GuidelineSet,
   ageYears?: number | null,
-): { total: number; status: ToxicityStatus; excludedCount: number } => {
+): { total: number; status: LaCaseStatusKind; excludedCount: number } => {
   const rows = admins
     .map((a) => ({ doseMg: localAnestheticDoseMg(a.volumeMl, a.percent), maxMg: laMaxMg(a.anestheticId, a.withEpi, weightKg, population, guidelineSet, ageYears) }))
     .filter((r) => r.doseMg > 0);
   const countable = rows.filter((r): r is { doseMg: number; maxMg: number } => r.maxMg !== null);
-  const { total, status } = combinedToxicityFraction(countable);
-  return { total, status, excludedCount: rows.length - countable.length };
+  const { total, status: rawStatus } = combinedToxicityFraction(countable);
+  const excludedCount = rows.length - countable.length;
+  const status: LaCaseStatusKind = rawStatus === 'safe' && excludedCount > 0 ? 'incomplete' : rawStatus;
+  return { total, status, excludedCount };
 };
 
+/**
+ * Remaining dose capacity (mg) for `agentId` before the case combined maximum reaches 1.0.
+ * Intentionally returns null whenever `excludedCount > 0` so partial totals never overstate
+ * remaining room when any logged entry lacks a sourced maximum (paired with LaLogForm's notice).
+ */
 export const laRoomMg = (
   agentId: string,
   withEpi: boolean,

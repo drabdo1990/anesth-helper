@@ -20,7 +20,7 @@ export const creatinineClearance = (i: CrclInput): CrclResult => {
   const missing: string[] = [];
   if (i.ageYears === null) missing.push('age');
   else if (i.ageYears < MIN_CG_AGE) missing.push(`age ${MIN_CG_AGE} or over`);
-  if (i.tbwKg === null) missing.push('actual weight');
+  if (i.tbwKg === null || i.tbwKg <= 0) missing.push('actual weight');
   if (i.sex === null) missing.push('biological sex');
   if (i.creatinineUmolL === null || i.creatinineUmolL <= 0) missing.push('serum creatinine');
   if (missing.length > 0 || i.ageYears === null || i.tbwKg === null || i.sex === null || i.creatinineUmolL === null) {

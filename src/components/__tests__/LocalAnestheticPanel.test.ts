@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LaAdmin } from '../../store/useAppStore';
 
 let mockAgeYears: number | null = 5;
+let mockWeightKg: number | null = 20;
 let mockAdmins: LaAdmin[] = [];
 
 vi.mock('../../store/useAppStore', async (importOriginal) => {
@@ -14,7 +15,7 @@ vi.mock('../../store/useAppStore', async (importOriginal) => {
       const state = actual.useAppStore.getState();
       return selector({
         ...state,
-        patient: { ...state.patient, ageYears: mockAgeYears, tbwKg: 20 },
+        patient: { ...state.patient, ageYears: mockAgeYears, tbwKg: mockWeightKg },
         laAdmins: mockAdmins,
       });
     },
@@ -28,6 +29,7 @@ import { LOCAL_ANESTHETICS } from '../../data/medications';
 describe('LocalAnestheticPanel pediatric row isolation (G6c)', () => {
   beforeEach(() => {
     mockAgeYears = 5;
+    mockWeightKg = 20;
     mockAdmins = [
       { id: 'ropi-1', anestheticId: 'ropivacaine', percent: 0.2, volumeMl: 5, withEpi: false, label: 'test' },
     ];
@@ -38,6 +40,34 @@ describe('LocalAnestheticPanel pediatric row isolation (G6c)', () => {
     expect(html).toContain('No high-quality source value specified');
     expect(html).not.toContain('Fixed adult total, not weight-scaled');
     expect(html).not.toContain('225 mg');
+  });
+});
+
+describe('LocalAnestheticPanel incomplete total badge', () => {
+  it('shows Incomplete total in amber and not Below limit when all entries are excluded', () => {
+    mockAgeYears = 5;
+    mockWeightKg = 20;
+    mockAdmins = [
+      { id: 'ropi-1', anestheticId: 'ropivacaine', percent: 0.2, volumeMl: 5, withEpi: false, label: 'test' },
+    ];
+    const html = renderToStaticMarkup(createElement(LocalAnestheticPanel, { weightKg: 20 }));
+    expect(html).toContain('Incomplete total');
+    expect(html).toContain('Total is underestimated');
+    expect(html).toContain('bg-amber-500');
+    expect(html).not.toContain('Below limit');
+    expect(html).not.toContain('bg-emerald-500');
+  });
+
+  it('shows Below limit when entries are counted and none are excluded', () => {
+    mockAgeYears = 40;
+    mockWeightKg = 70;
+    mockAdmins = [
+      { id: 'lido-1', anestheticId: 'lidocaine', percent: 1, volumeMl: 10, withEpi: false, label: 'test' },
+    ];
+    const html = renderToStaticMarkup(createElement(LocalAnestheticPanel, { weightKg: 70 }));
+    expect(html).toContain('Below limit');
+    expect(html).not.toContain('Incomplete total');
+    expect(html).not.toContain('Total is underestimated');
   });
 });
 

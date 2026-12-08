@@ -34,6 +34,10 @@ export interface ToxicityFractionResult {
   status: ToxicityStatus;
 }
 
+/**
+ * Conservative internal warning threshold (70% of combined maximum).
+ * Not a guideline-mandated cutoff; chosen to alert clinicians early before reaching 1.0.
+ */
 export const CAUTION_FRACTION = 0.7;
 
 export const combinedToxicityFraction = (admins: LocalAdministration[]): ToxicityFractionResult => {

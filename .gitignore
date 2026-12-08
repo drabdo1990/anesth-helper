@@ -43,3 +43,6 @@ skills-lock.json
 e2e-results.json
 e2e-artifacts/
 playwright-report/
+
+# Coverage
+coverage/

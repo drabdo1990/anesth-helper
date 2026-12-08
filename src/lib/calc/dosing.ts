@@ -1,7 +1,6 @@
 // Pure dose/volume calculations and absolute-maximum checks. All checks use unrounded values.
 
-export type DoseUnit = 'mg/kg' | 'mcg/kg' | 'mg' | 'mcg';
-export type MassUnit = 'mg' | 'mcg';
+import type { AbsoluteMax, BolusDoseUnit, MassUnit, RateUnit } from '../../data/types';
 
 export const calculateVolumeMl = (doseMg: number, concentrationMgPerMl: number): number =>
   doseMg / concentrationMgPerMl;
@@ -17,10 +16,20 @@ export interface DoseResult {
   volumeMl: number;
 }
 
-/** Compute mass and volume for a dose. `weightKg` is ignored for fixed (non per-kg) units. */
-export const calculateDose = (
+export const LIMIT_EPSILON = 1e-9;
+
+export type MaxDoseStatus = 'ok' | 'at-limit' | 'exceeds';
+
+export const compareToLimit = (actual: number, limit: number): MaxDoseStatus => {
+  if (actual > limit + LIMIT_EPSILON) return 'exceeds';
+  if (actual >= limit - LIMIT_EPSILON) return 'at-limit';
+  return 'ok';
+};
+
+/** Compute mass and volume for a bolus dose. `weightKg` is ignored for fixed (non per-kg) units. */
+export const calculateBolus = (
   dosePerUnit: number,
-  unit: DoseUnit,
+  unit: BolusDoseUnit,
   weightKg: number,
   concentrationMgPerMl: number,
 ): DoseResult => {
@@ -30,8 +39,6 @@ export const calculateDose = (
   const massMg = massUnit === 'mcg' ? mcgToMg(mass) : mass;
   return { mass, massUnit, massMg, volumeMl: calculateVolumeMl(massMg, concentrationMgPerMl) };
 };
-
-export type RateUnit = 'mcg/kg/min' | 'mcg/min';
 
 export interface InfusionResult {
   mcgPerMin: number;
@@ -52,23 +59,17 @@ export const calculateInfusion = (
 
 /** Compare an unrounded infusion rate against a ceiling in mcg/min. */
 export const checkRateMax = (result: InfusionResult, maxMcgPerMin: number): MaxDoseStatus =>
-  result.mcgPerMin > maxMcgPerMin ? 'exceeds' : result.mcgPerMin === maxMcgPerMin ? 'at-limit' : 'ok';
-
-export type MaxDoseStatus = 'ok' | 'at-limit' | 'exceeds';
-
-export interface AbsoluteMax {
-  value: number;
-  unit: 'mg' | 'mcg' | 'mL';
-}
+  compareToLimit(result.mcgPerMin, maxMcgPerMin);
 
 /** Compare an unrounded calculated dose against an absolute ceiling expressed in mg, mcg or mL. */
 export const checkAbsoluteMax = (
   result: Pick<DoseResult, 'massMg' | 'volumeMl'>,
   max: AbsoluteMax,
 ): MaxDoseStatus => {
+  if (max.unit === 'mcg/min') {
+    throw new Error('Unsupported absoluteMax unit "mcg/min" for bolus dose');
+  }
   const actual =
     max.unit === 'mL' ? result.volumeMl : max.unit === 'mcg' ? mgToMcg(result.massMg) : result.massMg;
-  if (actual > max.value) return 'exceeds';
-  if (actual === max.value) return 'at-limit';
-  return 'ok';
+  return compareToLimit(actual, max.value);
 };

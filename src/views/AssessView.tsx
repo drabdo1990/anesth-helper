@@ -2,6 +2,7 @@ import React from 'react';
 import { RISK_SCORES } from '../data/riskScores';
 import { calculateBmi } from '../lib/calc/biometrics';
 import { creatinineClearance } from '../lib/calc/crcl';
+import { formatCrcl } from '../lib/calc/format';
 import { creatinineFromUmol, creatinineToUmol, type CreatinineUnit } from '../lib/calc/units';
 import { useAppStore } from '../store/useAppStore';
 import { Panel } from '../components/hud/Panel';
@@ -55,7 +56,7 @@ export const AssessView: React.FC = () => {
       <Panel title="Creatinine clearance" basis="Cockcroft-Gault, actual body weight" sourceIds={['cockcroft-gault-1976', 'app-generic']}>
         {crcl.kind === 'ok' ? (
           <>
-            <p className="font-mono text-2xl font-bold text-cyan-300">{Math.round(crcl.mlPerMin)} mL/min</p>
+            <p className="font-mono text-2xl font-bold text-cyan-300">{formatCrcl(crcl.mlPerMin)} mL/min</p>
             <p className="text-xs text-slate-400">
               An estimate for adults. It is less reliable at extremes of body weight and while creatinine is changing.
             </p>

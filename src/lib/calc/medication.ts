@@ -1,13 +1,19 @@
 // Turns a sourced MedicationDose + a chosen value + patient biometrics into mass, volume/rate and
 // maximum-dose status. Pure. All limit checks use unrounded numbers.
 
-import type { AbsoluteMax, DoseUnit, MedicationDose, WeightScalar } from '../../data/types';
+import type { AbsoluteMax, DoseUnit, MassUnit, MedicationDose, WeightScalar } from '../../data/types';
+import { matchesAgeBracket } from '../population';
 import type { Biometrics } from './biometrics';
 import {
-  calculateDose as calculateRawDose,
+  LIMIT_EPSILON,
+  calculateBolus,
   calculateInfusion,
+  calculateVolumeMl,
   checkAbsoluteMax,
   checkRateMax,
+  compareToLimit,
+  mcgToMg,
+  mgToMcg,
   type DoseResult,
   type InfusionResult,
   type MaxDoseStatus,
@@ -56,24 +62,33 @@ export const doseAppliesToWeight = (dose: MedicationDose, tbwKg: number): boolea
 };
 
 /** Compare a planned dose plus the already-logged total against a cumulative ceiling. */
-export const cumulativeDoseStatus = (givenMg: number, plannedMg: number, limitMg: number): MaxDoseStatus => {
-  const total = givenMg + plannedMg;
-  if (total > limitMg) return 'exceeds';
-  return total === limitMg ? 'at-limit' : 'ok';
-};
+export const cumulativeDoseStatus = (givenMg: number, plannedMg: number, limitMg: number): MaxDoseStatus =>
+  compareToLimit(givenMg + plannedMg, limitMg);
 
 export interface DoseComputation {
   kind: 'bolus' | 'infusion';
   value: number;
-  unit: MedicationDose['unit'];
+  unit: DoseUnit;
   scalar?: WeightScalar;
   scalarKg?: number;
+  /** Uncapped/unfloored bolus calculation (used for limit checks). */
   bolus?: DoseResult;
+  /** Bolus after applying absoluteMax cap and minimumFloor (dose to draw up). */
+  finalBolus?: DoseResult;
+  /** Uncapped infusion calculation (used for limit checks). */
   infusion?: InfusionResult;
+  /** Infusion after applying absoluteMax rate cap (when capped). */
+  finalInfusion?: InfusionResult;
   max: MaxDoseStatus;
   /** Percent of the absolute maximum reached (unrounded), if a maximum applies. */
   percentOfMax?: number;
   absoluteMax?: AbsoluteMax;
+  isCapped: boolean;
+  cappedMessage?: string;
+  isFloorEnforced: boolean;
+  floorMessage?: string;
+  ageBracketMatched?: boolean;
+  /** Companion drug computed from finalBolus (after cap/floor). */
   companion?: { name: string; massMg: number; volumeMl: number };
 }
 
@@ -83,7 +98,26 @@ export interface ComputeOptions {
   /** Resolved absolute maximum (after local-protocol resolution); defaults to the dose's own. */
   absoluteMax?: AbsoluteMax;
   companion?: { name: string; ratioMgPerMg: number; concentrationMgPerMl: number };
+  patientAgeYears?: number | null;
 }
+
+const bolusCapInMassUnit = (cap: AbsoluteMax, massUnit: MassUnit, concentrationMgPerMl: number): number => {
+  switch (cap.unit) {
+    case 'mg':
+      return massUnit === 'mcg' ? mgToMcg(cap.value) : cap.value;
+    case 'mcg':
+      return massUnit === 'mg' ? mcgToMg(cap.value) : cap.value;
+    case 'mL': {
+      if (!Number.isFinite(concentrationMgPerMl) || concentrationMgPerMl <= 0) {
+        throw new Error('Cannot apply mL cap without a positive concentration');
+      }
+      const maxMg = cap.value * concentrationMgPerMl;
+      return massUnit === 'mcg' ? mgToMcg(maxMg) : maxMg;
+    }
+    case 'mcg/min':
+      throw new Error('Unsupported absoluteMax unit "mcg/min" for bolus dose');
+  }
+};
 
 export const computeMedicationDose = (
   dose: MedicationDose,
@@ -101,10 +135,22 @@ export const computeMedicationDose = (
   const weight = dose.population === 'pediatric' ? biometrics.tbw : (scalarKg ?? biometrics.tbw);
   const absoluteMax = options.absoluteMax ?? dose.absoluteMax;
 
+  const ageBracketMatched = matchesAgeBracket(dose.ageBracket, options.patientAgeYears);
+
   if (dose.unit === 'mcg/kg/min' || dose.unit === 'mcg/min') {
+    if (absoluteMax && absoluteMax.unit !== 'mcg/min') {
+      throw new Error(`Unsupported absoluteMax unit "${absoluteMax.unit}" for infusion dose`);
+    }
     const infusion = calculateInfusion(value, dose.unit, weight, concentrationMgPerMl);
-    const max: MaxDoseStatus =
-      absoluteMax?.unit === 'mcg/min' ? checkRateMax(infusion, absoluteMax.value) : 'ok';
+    const max: MaxDoseStatus = absoluteMax ? checkRateMax(infusion, absoluteMax.value) : 'ok';
+    const percentOfMax = absoluteMax ? (infusion.mcgPerMin / absoluteMax.value) * 100 : undefined;
+    const isCapped = Boolean(absoluteMax && infusion.mcgPerMin > absoluteMax.value + LIMIT_EPSILON);
+    const cappedMessage = isCapped && absoluteMax ? formatCapMessage(dose, absoluteMax) : undefined;
+    const finalInfusion: InfusionResult =
+      isCapped && absoluteMax
+        ? { mcgPerMin: absoluteMax.value, mlPerHr: ((absoluteMax.value * 60) / 1000) / concentrationMgPerMl }
+        : infusion;
+
     return {
       kind: 'infusion',
       value,
@@ -112,26 +158,72 @@ export const computeMedicationDose = (
       scalar,
       scalarKg,
       infusion,
+      finalInfusion,
       max,
-      percentOfMax:
-        absoluteMax?.unit === 'mcg/min' ? (infusion.mcgPerMin / absoluteMax.value) * 100 : undefined,
+      percentOfMax,
       absoluteMax,
+      isCapped,
+      cappedMessage,
+      isFloorEnforced: false,
+      ageBracketMatched,
     };
   }
 
-  const bolus = calculateRawDose(value, dose.unit, weight, concentrationMgPerMl);
+  const bolus = calculateBolus(value, dose.unit, weight, concentrationMgPerMl);
   let max: MaxDoseStatus = 'ok';
   let percentOfMax: number | undefined;
-  if (absoluteMax && absoluteMax.unit !== 'mcg/min') {
-    max = checkAbsoluteMax(bolus, { value: absoluteMax.value, unit: absoluteMax.unit });
+  if (absoluteMax) {
+    max = checkAbsoluteMax(bolus, absoluteMax);
     const actual =
-      absoluteMax.unit === 'mL' ? bolus.volumeMl : absoluteMax.unit === 'mcg' ? bolus.massMg * 1000 : bolus.massMg;
+      absoluteMax.unit === 'mL'
+        ? bolus.volumeMl
+        : absoluteMax.unit === 'mcg'
+          ? mgToMcg(bolus.massMg)
+          : bolus.massMg;
     percentOfMax = (actual / absoluteMax.value) * 100;
   }
 
+  let finalMass = bolus.mass;
+  let isCapped = false;
+  let cappedMessage: string | undefined;
+  if (absoluteMax) {
+    const capInUnit = bolusCapInMassUnit(absoluteMax, bolus.massUnit, concentrationMgPerMl);
+    if (bolus.mass > capInUnit + LIMIT_EPSILON) {
+      finalMass = capInUnit;
+      isCapped = true;
+      cappedMessage = formatCapMessage(dose, absoluteMax);
+    }
+  }
+
+  let isFloorEnforced = false;
+  let floorMessage: string | undefined;
+  if (dose.minimumFloor) {
+    const floorInUnit =
+      dose.minimumFloor.unit === 'mg' && bolus.massUnit === 'mcg'
+        ? mgToMcg(dose.minimumFloor.value)
+        : dose.minimumFloor.unit === 'mcg' && bolus.massUnit === 'mg'
+          ? mcgToMg(dose.minimumFloor.value)
+          : dose.minimumFloor.value;
+    if (finalMass < floorInUnit - LIMIT_EPSILON) {
+      finalMass = floorInUnit;
+      isFloorEnforced = true;
+      floorMessage = `Minimum floor applied (${dose.minimumFloor.value} ${dose.minimumFloor.unit})`;
+    }
+  }
+
+  const finalMassMg = bolus.massUnit === 'mcg' ? mcgToMg(finalMass) : finalMass;
+  const finalVolumeMl =
+    concentrationMgPerMl > 0 ? calculateVolumeMl(finalMassMg, concentrationMgPerMl) : 0;
+  const finalBolus: DoseResult = {
+    mass: finalMass,
+    massUnit: bolus.massUnit,
+    massMg: finalMassMg,
+    volumeMl: finalVolumeMl,
+  };
+
   const companion = options.companion
     ? (() => {
-        const massMg = bolus.massMg * options.companion.ratioMgPerMg;
+        const massMg = finalBolus.massMg * options.companion.ratioMgPerMg;
         return {
           name: options.companion.name,
           massMg,
@@ -140,129 +232,30 @@ export const computeMedicationDose = (
       })()
     : undefined;
 
-  return { kind: 'bolus', value, unit: dose.unit, scalar, scalarKg, bolus, max, percentOfMax, absoluteMax, companion };
-};
-
-export interface DoseCalculationResult {
-  scalar: WeightScalar;
-  scalarWeightKg: number;
-  calculatedMass: number;
-  unit: DoseUnit;
-  volumeMl: number | null;
-  concentrationMgPerMl: number | null;
-  isCapped: boolean;
-  cappedMessage?: string;
-  isFloorEnforced: boolean;
-  floorMessage?: string;
-  ageBracketMatched?: boolean;
-}
-
-export interface CalculateDoseParams {
-  dose: MedicationDose;
-  tbwKg: number;
-  ibwKg?: number | null;
-  lbwKg?: number | null;
-  abw40Kg?: number | null;
-  selectedScalar?: WeightScalar;
-  doseValue?: number;
-  concentrationMgPerMl?: number | null;
-  patientAgeYears?: number | null;
-}
-
-export const calculateDose = (params: CalculateDoseParams): DoseCalculationResult => {
-  const { dose, tbwKg, ibwKg, lbwKg, abw40Kg, selectedScalar, doseValue, concentrationMgPerMl, patientAgeYears } =
-    params;
-
-  let scalar: WeightScalar;
-  let scalarWeightKg: number;
-
-  if (dose.population === 'pediatric') {
-    scalar = 'TBW';
-    scalarWeightKg = tbwKg;
-  } else {
-    scalar = selectedScalar ?? dose.scalar ?? 'TBW';
-    switch (scalar) {
-      case 'TBW':
-        scalarWeightKg = tbwKg;
-        break;
-      case 'IBW':
-        scalarWeightKg = ibwKg ?? tbwKg;
-        break;
-      case 'LBW':
-        scalarWeightKg = lbwKg ?? tbwKg;
-        break;
-      case 'ABW40':
-        scalarWeightKg = abw40Kg ?? tbwKg;
-        break;
-    }
-  }
-
-  const doseVal = doseValue ?? dose.default ?? dose.min ?? 0;
-  const isMcg = dose.unit === 'mcg' || dose.unit === 'mcg/kg';
-  const weightBased = isWeightBased(dose);
-  const rawMass = weightBased ? doseVal * scalarWeightKg : doseVal;
-
-  let calculatedMass = rawMass;
-  let isCapped = false;
-  let cappedMessage: string | undefined;
-
-  if (dose.absoluteMax) {
-    const maxValInDoseUnit =
-      dose.absoluteMax.unit === 'mg' && isMcg
-        ? dose.absoluteMax.value * 1000
-        : dose.absoluteMax.unit === 'mcg' && !isMcg
-          ? dose.absoluteMax.value / 1000
-          : dose.absoluteMax.value;
-
-    if (rawMass > maxValInDoseUnit) {
-      calculatedMass = maxValInDoseUnit;
-      isCapped = true;
-      cappedMessage = `Capped at adult max (${dose.absoluteMax.value} ${dose.absoluteMax.unit})`;
-    }
-  }
-
-  let isFloorEnforced = false;
-  let floorMessage: string | undefined;
-
-  if (dose.minimumFloor) {
-    const floorValInDoseUnit =
-      dose.minimumFloor.unit === 'mg' && isMcg
-        ? dose.minimumFloor.value * 1000
-        : dose.minimumFloor.unit === 'mcg' && !isMcg
-          ? dose.minimumFloor.value / 1000
-          : dose.minimumFloor.value;
-
-    if (calculatedMass < floorValInDoseUnit) {
-      calculatedMass = floorValInDoseUnit;
-      isFloorEnforced = true;
-      floorMessage = `Minimum floor applied (${dose.minimumFloor.value} ${dose.minimumFloor.unit})`;
-    }
-  }
-
-  let volumeMl: number | null = null;
-  if (concentrationMgPerMl !== undefined && concentrationMgPerMl !== null && concentrationMgPerMl > 0) {
-    const massMg = isMcg ? calculatedMass / 1000 : calculatedMass;
-    volumeMl = massMg / concentrationMgPerMl;
-  }
-
-  let ageBracketMatched: boolean | undefined = undefined;
-  if (patientAgeYears !== undefined && patientAgeYears !== null && dose.ageBracket) {
-    const minOk = dose.ageBracket.minYears === undefined || patientAgeYears >= dose.ageBracket.minYears;
-    const maxOk = dose.ageBracket.maxYears === undefined || patientAgeYears < dose.ageBracket.maxYears;
-    ageBracketMatched = minOk && maxOk;
-  }
-
   return {
-    scalar,
-    scalarWeightKg,
-    calculatedMass,
+    kind: 'bolus',
+    value,
     unit: dose.unit,
-    volumeMl,
-    concentrationMgPerMl: concentrationMgPerMl ?? null,
+    scalar,
+    scalarKg,
+    bolus,
+    finalBolus,
+    max,
+    percentOfMax,
+    absoluteMax,
     isCapped,
     cappedMessage,
     isFloorEnforced,
     floorMessage,
     ageBracketMatched,
+    companion,
   };
+};
+
+const formatCapMessage = (dose: MedicationDose, cap: AbsoluteMax): string => {
+  const amount = `${cap.value} ${cap.unit}${cap.scope ? `, ${cap.scope}` : ''}`;
+  if (dose.cappedAtAdultMax) return `Capped at adult max (${amount})`;
+  if (dose.population === 'pediatric') return `Capped at pediatric max (${amount})`;
+  if (dose.population === 'both') return `Capped at max (${amount})`;
+  return `Capped at adult max (${amount})`;
 };
