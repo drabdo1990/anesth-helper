@@ -24,7 +24,7 @@ export const BLOCK_CATALOG: BlockRecord[] = [
       { weightKg: 60, ml: 27.5 },
       { weightKg: 70, ml: 30 },
     ],
-    typicalAgents: ['ropivacaine', 'bupivacaine', 'mepivacaine', 'lidocaine'],
+    typicalAgents: ['ropivacaine', 'bupivacaine', 'lidocaine'],
     cautions: [
       'Phrenic nerve block / diaphragmatic paresis (27% reduction in FVC and FEV1); even low volumes (<=5 mL) reduce but do not eliminate risk.',
       'Bezold-Jarisch reflex (hypotension/bradycardia) in awake sitting shoulder surgery; direct needle caudad to avoid epidural or intrathecal injection.',
@@ -51,7 +51,7 @@ export const BLOCK_CATALOG: BlockRecord[] = [
       { weightKg: 60, ml: 27.5 },
       { weightKg: 70, ml: 30 },
     ],
-    typicalAgents: ['ropivacaine', 'bupivacaine', 'lidocaine', 'mepivacaine'],
+    typicalAgents: ['ropivacaine', 'bupivacaine', 'lidocaine'],
     cautions: [
       'Pneumothorax (0.5%–6%, onset may be delayed up to 24 hours); not recommended for routine use in children <10 years.',
       'Frequent phrenic nerve block (40%–60%, 27%–30% respiratory function decrease) and Horner syndrome; avoid if diaphragmatic paresis cannot be tolerated.',
@@ -78,7 +78,7 @@ export const BLOCK_CATALOG: BlockRecord[] = [
       { weightKg: 60, ml: 22.5 },
       { weightKg: 70, ml: 25 },
     ],
-    typicalAgents: ['ropivacaine', 'bupivacaine', 'mepivacaine', 'lidocaine'],
+    typicalAgents: ['ropivacaine', 'bupivacaine', 'lidocaine'],
     cautions: [
       'Never angle the needle medially (increases pneumothorax risk); risk of vascular puncture around axillary vessels.',
       'Target the 5 o’clock position relative to the axillary artery while avoiding injury to the lateral, posterior, and medial cords.',
@@ -104,7 +104,7 @@ export const BLOCK_CATALOG: BlockRecord[] = [
       { weightKg: 60, ml: 22.5 },
       { weightKg: 70, ml: 25 },
     ],
-    typicalAgents: ['mepivacaine', 'lidocaine', 'ropivacaine', 'bupivacaine'],
+    typicalAgents: ['lidocaine', 'ropivacaine', 'bupivacaine'],
     cautions: [
       'Accidental intravascular injection is the most common complication; aspirate frequently, inject slowly, and compress for 5 min if arterial puncture occurs.',
       'Musculocutaneous nerve may be spared and requires a separate injection.',
@@ -173,7 +173,7 @@ export const BLOCK_CATALOG: BlockRecord[] = [
       { weightKg: 60, ml: 10 },
       { weightKg: 70, ml: 10 },
     ],
-    typicalAgents: ['ropivacaine', 'bupivacaine', 'mepivacaine'],
+    typicalAgents: ['ropivacaine', 'bupivacaine'],
     cautions: [
       'Common peroneal nerve has large fascicles with higher risk of intrafascicular injury; exclude intraneural injection by absence of nerve expansion.',
       'Protect insensate heel with padding and frequent repositioning to prevent pressure necrosis.',

@@ -14,7 +14,6 @@ export const NEURAXIAL_REGIMENS: NeuraxialRegimen[] = [
   { id: 'sp-lido', agent: 'Lidocaine', route: 'spinal', concLabel: '1.5% or 5.0%', concPercent: [1.5, 5], volumeMl: [1, 2], totalDoseMg: [30, 100], baricity: 'Hyperbaric', glucosePercent: 7.5, durationMin: [30, 90], sourceIds: MILLER_OXFORD },
   { id: 'sp-bupi-iso', agent: 'Bupivacaine', route: 'spinal', concLabel: '0.5%', concPercent: [0.5, 0.5], volumeMl: [3, 4], totalDoseMg: [15, 20], baricity: 'Isobaric', glucosePercent: 0, durationMin: [75, 150], sourceIds: MILLER_OXFORD },
   { id: 'sp-bupi-hyper', agent: 'Bupivacaine', route: 'spinal', concLabel: '0.75%', concPercent: [0.75, 0.75], volumeMl: [2, 3], totalDoseMg: [15, 22.5], baricity: 'Hyperbaric', glucosePercent: 8.25, durationMin: [75, 150], sourceIds: MILLER_OXFORD },
-  { id: 'sp-mepi', agent: 'Mepivacaine', route: 'spinal', concLabel: '4.0%', concPercent: [4, 4], volumeMl: [1, 2], totalDoseMg: [40, 80], baricity: 'Hyperbaric', glucosePercent: 9, durationMin: [30, 90], sourceIds: MILLER },
   { id: 'sp-tetra-hyper', agent: 'Tetracaine', route: 'spinal', concLabel: '0.25-1.0%', concPercent: [0.25, 1], volumeMl: [1, 4], totalDoseMg: [5, 20], baricity: 'Hyperbaric', glucosePercent: 5, durationMin: [75, 150], sourceIds: MILLER },
   {
     id: 'sp-tetra-hypo', agent: 'Tetracaine', route: 'spinal', concLabel: '0.25%', concPercent: [0.25, 0.25], volumeMl: [2, 6], totalDoseMg: [5, 20], baricity: 'Hypobaric', glucosePercent: 0, durationMin: [75, 150], sourceIds: MILLER,
@@ -30,9 +29,7 @@ export const NEURAXIAL_REGIMENS: NeuraxialRegimen[] = [
     discrepancy: '0.75% x 20 mL = 150 mg, below the printed 225 mg upper total.',
   },
   { id: 'ep-ropi', agent: 'Ropivacaine', route: 'epidural', concLabel: '0.75-1.0%', concPercent: [0.75, 1], volumeMl: [15, 20], totalDoseMg: [140, 180], durationMin: [150, 200], sourceIds: MILLER },
-  { id: 'ep-mepi', agent: 'Mepivacaine', route: 'epidural', concLabel: '1.0-2.0%', concPercent: [1, 2], volumeMl: [15, 30], totalDoseMg: [150, 500], onsetMin: [5, 15], durationMin: [60, 180], sourceIds: MILLER },
   { id: 'ep-prilo', agent: 'Prilocaine', route: 'epidural', concLabel: '1.0-3.0%', concPercent: [1, 3], volumeMl: [15, 30], totalDoseMg: [150, 600], onsetMin: [5, 15], sourceIds: MILLER },
-  { id: 'ep-chloro', agent: 'Chloroprocaine', route: 'epidural', concLabel: '2.0-3.0%', concPercent: [2, 3], volumeMl: [15, 30], totalDoseMg: [300, 900], onsetMin: [5, 15], durationMin: [30, 90], sourceIds: MILLER },
 ];
 
 /** Most drug the stated concentration and volume can deliver (1% = 10 mg/mL). */

@@ -47,6 +47,9 @@ export const Timer: React.FC<TimerProps> = ({ id, label, alertEverySeconds = 0, 
     };
   }, []);
 
+  // Elapsed time is the device-clock difference on purpose:
+  // interval ticks are throttled in the background, and performance.now() can stop while the device sleeps.
+  // Changing the device clock mid-case shifts the timer; after a long background period only one alert sounds, by design.
   const elapsedMs = (timer?.accumulatedMs ?? 0) + (running && timer ? now - timer.startedAtMs : 0);
   const seconds = Math.max(0, Math.floor(elapsedMs / 1000));
   const bucket = alertEverySeconds > 0 ? Math.floor(seconds / alertEverySeconds) : 0;

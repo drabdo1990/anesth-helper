@@ -18,7 +18,7 @@ export const REFERENCE_GROUP_FILTER: Record<ReferenceDrugGroup, MedicationCatego
   nmba: 'nmba',
   vasoactive: 'vasoactive',
   antiemetic: 'postoperative',
-  'analgesic-adjunct': 'local',
+  'analgesic-adjunct': 'opioids',
   'electrolyte-metabolic': OTHER_REFERENCE_FILTER,
   emergency: OTHER_REFERENCE_FILTER,
 };

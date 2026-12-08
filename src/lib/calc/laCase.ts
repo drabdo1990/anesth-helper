@@ -18,12 +18,14 @@ export const LA_STATUS_WORD: Record<LaCaseStatusKind, string> = {
 /** 28 days as a fraction of a year. The standard neonate definition; the app's source text gives no age cut-off. */
 const NEONATE_MAX_AGE_YEARS = 28 / 365;
 
-/** Pediatric plain per-kg ceiling, using the neonatal figure before 28 days when one is printed. */
-export const pedsPerKgLimit = (agent: LocalAnesthetic, ageYears?: number | null): number | undefined => {
-  if (agent.pedsPlainMaxMgPerKg === undefined) return undefined;
-  return ageYears !== null && ageYears !== undefined && ageYears < NEONATE_MAX_AGE_YEARS && agent.neonatePlainMaxMgPerKg !== undefined
-    ? agent.neonatePlainMaxMgPerKg
-    : agent.pedsPlainMaxMgPerKg;
+/** Pediatric per-kg ceiling for the chosen formulation, using the neonatal figure before 28 days when one is printed. */
+export const pedsPerKgLimit = (agent: LocalAnesthetic, withEpi: boolean, ageYears?: number | null): number | undefined => {
+  const child = withEpi ? agent.pedsEpiMaxMgPerKg : agent.pedsPlainMaxMgPerKg;
+  const neonate = withEpi ? agent.neonateEpiMaxMgPerKg : agent.neonatePlainMaxMgPerKg;
+  if (child === undefined) return undefined;
+  return ageYears !== null && ageYears !== undefined && ageYears < NEONATE_MAX_AGE_YEARS && neonate !== undefined
+    ? neonate
+    : child;
 };
 
 export const laMaxMg = (
@@ -39,16 +41,16 @@ export const laMaxMg = (
   if (!agent) return null;
   const record = withEpi ? agent.withEpinephrine : agent.plain;
   if (population === 'pediatric') {
-    if (withEpi) return null;
-    const perKg = pedsPerKgLimit(agent, ageYears);
+    const perKg = pedsPerKgLimit(agent, withEpi, ageYears);
     if (perKg === undefined) return null;
-    const resolvedPerKg = resolveWithOverrides(`la:${agent.id}:peds:plain:mgPerKg`, perKg, guidelineSet, overrides).value;
+    const which = withEpi ? 'epi' : 'plain';
+    const resolvedPerKg = resolveWithOverrides(`la:${agent.id}:peds:${which}:mgPerKg`, perKg, guidelineSet, overrides).value;
     // The pediatric ceiling is the Dosing caution's single-dose cap; fall back to the adult absolute figure
     // only for agents whose caution prints no pediatric cap, so this is never looser than before.
     const baseAbs = agent.pedsAbsoluteMaxMg ?? agent.plain?.absoluteMaxMg;
     const resolvedAbs =
       baseAbs !== undefined
-        ? resolveWithOverrides(`la:${agent.id}:peds:plain:absoluteMaxMg`, baseAbs, guidelineSet, overrides).value
+        ? resolveWithOverrides(`la:${agent.id}:peds:${which}:absoluteMaxMg`, baseAbs, guidelineSet, overrides).value
         : undefined;
     return maxAllowedMg({ mgPerKg: resolvedPerKg, absoluteMaxMg: resolvedAbs }, weightKg);
   }

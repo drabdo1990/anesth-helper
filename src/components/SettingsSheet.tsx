@@ -137,7 +137,7 @@ export const SettingsSheet: React.FC = () => {
             autoComplete="off"
             className="min-h-[48px] rounded-xl border border-slate-700 bg-slate-950 px-3 text-base text-slate-100 focus:border-cyan-500 focus:outline-none"
           />
-          <p className="text-xs text-slate-400">Left empty on purpose: no number is supplied by this app. It is saved on this device only.</p>
+          <p className="text-xs text-slate-400">Left empty on purpose: no number is supplied by this app. It is not saved: enter it again after the app is reloaded.</p>
         </section>
 
         <label className="flex min-h-[48px] items-center gap-3 rounded-xl border border-slate-700 bg-slate-800 px-3 text-sm font-semibold text-slate-200">

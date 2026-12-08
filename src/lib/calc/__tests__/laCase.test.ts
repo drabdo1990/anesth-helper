@@ -44,12 +44,13 @@ describe('laMaxMg', () => {
     expect(laMaxMg('bupivacaine', false, 70, 'adult', 'international')).toBeCloseTo(140, 6);
     expect(laMaxMg('lidocaine', false, 70, 'adult', 'international')).toBe(300);
   });
-  it('pediatric with epinephrine has no sourced maximum', () => {
-    expect(laMaxMg('bupivacaine', true, 20, 'pediatric', 'international', 5)).toBeNull();
-    expect(laMaxMg('lidocaine', true, 20, 'pediatric', 'international', 5)).toBeNull();
+  it('pediatric with epinephrine uses the epinephrine figure where one is printed', () => {
+    expect(laMaxMg('bupivacaine', true, 20, 'pediatric', 'international', 5)).toBeCloseTo(40, 6);
+    expect(laMaxMg('lidocaine', true, 20, 'pediatric', 'international', 5)).toBeCloseTo(140, 6);
   });
-  it('pediatric ropivacaine has no sourced maximum', () => {
-    expect(laMaxMg('ropivacaine', false, 20, 'pediatric', 'international', 5)).toBeNull();
+  it('pediatric ropivacaine plain is 2 mg/kg; with epinephrine there is no sourced maximum', () => {
+    expect(laMaxMg('ropivacaine', false, 20, 'pediatric', 'international', 5)).toBeCloseTo(40, 6);
+    expect(laMaxMg('ropivacaine', true, 20, 'pediatric', 'international', 5)).toBeNull();
   });
   it('routes pediatric per-kg and absolute caps through resolveWithOverrides', () => {
     // Restrictive local override (1.5 mg/kg) governs even in international mode: 1.5 x 20 = 30 mg.
@@ -88,29 +89,29 @@ describe('laCaseStatus', () => {
     expect(r.total).toBeCloseTo(100 / 100, 6);
     expect(r.status).toBe('toxic');
   });
-  it('an epinephrine entry with no pediatric maximum is excluded from the total', () => {
-    const r = laCaseStatus([entry('lidocaine', 1, 10, true)], 20, 'pediatric', 'international', 5);
+  it('an entry with no pediatric maximum (ropivacaine with epinephrine) is excluded from the total', () => {
+    const r = laCaseStatus([entry('ropivacaine', 0.2, 5, true)], 20, 'pediatric', 'international', 5);
     expect(r.excludedCount).toBe(1);
     expect(r.total).toBe(0);
     expect(r.status).toBe('incomplete');
   });
   it('mixed counted safe entry and excluded entry marks status incomplete', () => {
-    // 20 kg age 5: plain bupivacaine 0.25% 2 mL = 5 mg / 40 mg = 0.125; ropivacaine plain has no peds max.
-    const r = laCaseStatus([entry('bupivacaine', 0.25, 2), entry('ropivacaine', 0.2, 5)], 20, 'pediatric', 'international', 5);
+    // 20 kg age 5: plain bupivacaine 0.25% 2 mL = 5 mg / 40 mg = 0.125; ropivacaine with epinephrine has no peds max.
+    const r = laCaseStatus([entry('bupivacaine', 0.25, 2), entry('ropivacaine', 0.2, 5, true)], 20, 'pediatric', 'international', 5);
     expect(r.total).toBeCloseTo(5 / 40, 6);
     expect(r.excludedCount).toBe(1);
     expect(r.status).toBe('incomplete');
   });
   it('mixed counted caution entry and excluded entry keeps caution status', () => {
-    // 20 kg age 5: plain lidocaine 1% 8 mL = 80 mg / 100 mg = 0.8 (caution); ropivacaine plain is excluded.
-    const r = laCaseStatus([entry('lidocaine', 1, 8), entry('ropivacaine', 0.2, 5)], 20, 'pediatric', 'international', 5);
+    // 20 kg age 5: plain lidocaine 1% 8 mL = 80 mg / 100 mg = 0.8 (caution); ropivacaine with epinephrine is excluded.
+    const r = laCaseStatus([entry('lidocaine', 1, 8), entry('ropivacaine', 0.2, 5, true)], 20, 'pediatric', 'international', 5);
     expect(r.total).toBeCloseTo(0.8, 6);
     expect(r.excludedCount).toBe(1);
     expect(r.status).toBe('caution');
   });
   it('mixed counted toxic entry and excluded entry keeps toxic status', () => {
-    // 20 kg age 5: plain lidocaine 1% 10 mL = 100 mg / 100 mg = 1.0 (toxic); ropivacaine plain is excluded.
-    const r = laCaseStatus([entry('lidocaine', 1, 10), entry('ropivacaine', 0.2, 5)], 20, 'pediatric', 'international', 5);
+    // 20 kg age 5: plain lidocaine 1% 10 mL = 100 mg / 100 mg = 1.0 (toxic); ropivacaine with epinephrine is excluded.
+    const r = laCaseStatus([entry('lidocaine', 1, 10), entry('ropivacaine', 0.2, 5, true)], 20, 'pediatric', 'international', 5);
     expect(r.total).toBeCloseTo(1.0, 6);
     expect(r.excludedCount).toBe(1);
     expect(r.status).toBe('toxic');
@@ -125,13 +126,13 @@ describe('laRoomMg', () => {
     expect(laRoomMg('lidocaine', false, [entry('lidocaine', 2, 40)], 70, 'adult', 'international')).toBe(0);
   });
   it('returns null when any logged entry has no sourced maximum (excludedCount > 0)', () => {
-    // 20 kg age 5: lidocaine 1% 10 mL with epinephrine has no pediatric max -> excludedCount = 1.
-    const admins = [entry('lidocaine', 1, 10, true)];
+    // 20 kg age 5: ropivacaine with epinephrine has no pediatric max -> excludedCount = 1.
+    const admins = [entry('ropivacaine', 0.2, 5, true)];
     expect(laRoomMg('bupivacaine', false, admins, 20, 'pediatric', 'international', 5)).toBeNull();
   });
   it('returns null even when countable entries leave room, if any co-logged entry is excluded', () => {
-    // 20 kg age 5: plain lidocaine 1% 5 mL = 50% of 100 mg max, plus excluded ropivacaine -> refuses to compute remaining room.
-    const admins = [entry('lidocaine', 1, 5, false), entry('ropivacaine', 0.2, 5, false)];
+    // 20 kg age 5: plain lidocaine 1% 5 mL = 50% of 100 mg max, plus excluded ropivacaine+epi -> refuses to compute remaining room.
+    const admins = [entry('lidocaine', 1, 5, false), entry('ropivacaine', 0.2, 5, true)];
     expect(laRoomMg('bupivacaine', false, admins, 20, 'pediatric', 'international', 5)).toBeNull();
   });
 });
@@ -176,5 +177,91 @@ describe('formatCasePercent (G6a)', () => {
     expect(fmt(0.8214)).toBe('82%');
     expect(fmt(1.0)).toBe('100%');
     expect(fmt(1.0625)).toBe('106%');
+  });
+});
+
+// C2 pediatric ceilings. Table (mg/kg): child plain/epi, neonate plain/epi, absolute cap.
+//   bupivacaine 2 / 2 / 1 / 1 / 100
+//   ropivacaine 2 / none / 1 / none / 225
+//   lidocaine   5 / 7 / 2.5 / 3.5 / 200
+describe('pediatric local anesthetic ceilings (C2)', () => {
+  const NEONATE_AGE = 0.05; // ~18 days: inside the 28-day neonate window
+  const CHILD_AGE = 5;
+
+  it('child plain limits are the per-kg figures times weight', () => {
+    expect(laMaxMg('bupivacaine', false, 20, 'pediatric', 'international', CHILD_AGE)).toBeCloseTo(40, 6);
+    expect(laMaxMg('lidocaine', false, 20, 'pediatric', 'international', CHILD_AGE)).toBeCloseTo(100, 6);
+    expect(laMaxMg('ropivacaine', false, 20, 'pediatric', 'international', CHILD_AGE)).toBeCloseTo(40, 6);
+  });
+
+  it('child with epinephrine uses the epinephrine figure where one is printed', () => {
+    // bupivacaine: 2 mg/kg with epinephrine is the same as plain.
+    expect(laMaxMg('bupivacaine', true, 20, 'pediatric', 'international', CHILD_AGE)).toBeCloseTo(40, 6);
+    // lidocaine: 7 mg/kg with epinephrine -> 7 x 20 = 140 (under the 200 mg cap).
+    expect(laMaxMg('lidocaine', true, 20, 'pediatric', 'international', CHILD_AGE)).toBeCloseTo(140, 6);
+  });
+
+  it('pediatric ropivacaine with epinephrine has no sourced maximum', () => {
+    expect(laMaxMg('ropivacaine', true, 20, 'pediatric', 'international', CHILD_AGE)).toBeNull();
+    expect(laMaxMg('ropivacaine', true, 3, 'pediatric', 'international', NEONATE_AGE)).toBeNull();
+  });
+
+  it('neonate plain limits use the neonatal figure before 28 days', () => {
+    expect(laMaxMg('bupivacaine', false, 3, 'pediatric', 'international', NEONATE_AGE)).toBeCloseTo(3, 6);
+    expect(laMaxMg('lidocaine', false, 3, 'pediatric', 'international', NEONATE_AGE)).toBeCloseTo(7.5, 6);
+    expect(laMaxMg('ropivacaine', false, 3, 'pediatric', 'international', NEONATE_AGE)).toBeCloseTo(3, 6);
+  });
+
+  it('neonate with epinephrine uses the neonatal epinephrine figure', () => {
+    expect(laMaxMg('bupivacaine', true, 3, 'pediatric', 'international', NEONATE_AGE)).toBeCloseTo(3, 6);
+    expect(laMaxMg('lidocaine', true, 3, 'pediatric', 'international', NEONATE_AGE)).toBeCloseTo(10.5, 6);
+  });
+
+  it('the same weights after the neonatal window use the child figure', () => {
+    expect(laMaxMg('bupivacaine', false, 3, 'pediatric', 'international', 0.5)).toBeCloseTo(6, 6);
+    expect(laMaxMg('lidocaine', false, 3, 'pediatric', 'international', 0.5)).toBeCloseTo(15, 6);
+    expect(laMaxMg('ropivacaine', false, 3, 'pediatric', 'international', 0.5)).toBeCloseTo(6, 6);
+  });
+
+  it('absolute caps bind at a heavy weight', () => {
+    // bupivacaine 100 kg: 2 x 100 = 200 -> capped at 100, with or without epinephrine.
+    expect(laMaxMg('bupivacaine', false, 100, 'pediatric', 'international', 15)).toBeCloseTo(100, 6);
+    expect(laMaxMg('bupivacaine', true, 100, 'pediatric', 'international', 15)).toBeCloseTo(100, 6);
+    // lidocaine 100 kg: 5 x 100 = 500 and 7 x 100 = 700 -> both capped at 200.
+    expect(laMaxMg('lidocaine', false, 100, 'pediatric', 'international', 15)).toBeCloseTo(200, 6);
+    expect(laMaxMg('lidocaine', true, 100, 'pediatric', 'international', 15)).toBeCloseTo(200, 6);
+    // ropivacaine 150 kg: 2 x 150 = 300 -> capped at 225.
+    expect(laMaxMg('ropivacaine', false, 150, 'pediatric', 'international', 15)).toBeCloseTo(225, 6);
+  });
+
+  it('adult ropivacaine is 3 mg/kg capped at 225 mg, with and without epinephrine', () => {
+    expect(laMaxMg('ropivacaine', false, 70, 'adult', 'international')).toBeCloseTo(210, 6);
+    expect(laMaxMg('ropivacaine', true, 70, 'adult', 'international')).toBeCloseTo(210, 6);
+    expect(laMaxMg('ropivacaine', false, 100, 'adult', 'international')).toBeCloseTo(225, 6);
+    expect(laMaxMg('ropivacaine', true, 100, 'adult', 'international')).toBeCloseTo(225, 6);
+    // Epinephrine must never raise the limit for this agent.
+    for (const kg of [40, 70, 100, 150]) {
+      expect(laMaxMg('ropivacaine', true, kg, 'adult', 'international') ?? 0).toBeLessThanOrEqual(
+        laMaxMg('ropivacaine', false, kg, 'adult', 'international') ?? 0,
+      );
+    }
+  });
+
+  it('epinephrine never raises the limit above plain for bupivacaine and ropivacaine in the pediatric limits', () => {
+    // Pediatric only: the adult bupivacaine figures keep PDR 2004's sourced 175 mg plain / 225 mg with
+    // epinephrine pair, so the adult epinephrine cap can exceed plain there (unchanged by this task).
+    const failures: string[] = [];
+    for (const id of ['bupivacaine', 'ropivacaine']) {
+      for (const kg of [2, 3, 5, 10, 20, 40, 70, 100, 150]) {
+        for (const age of [NEONATE_AGE, 0.5, CHILD_AGE, 15]) {
+          const plain = laMaxMg(id, false, kg, 'pediatric', 'international', age);
+          const epi = laMaxMg(id, true, kg, 'pediatric', 'international', age);
+          if (epi !== null && (plain === null || epi > plain)) {
+            failures.push(`${id} ${kg}kg pediatric age=${age}: plain=${plain} epi=${epi}`);
+          }
+        }
+      }
+    }
+    expect(failures).toEqual([]);
   });
 });

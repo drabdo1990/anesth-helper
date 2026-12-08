@@ -183,6 +183,68 @@ describe('medication data invariants', () => {
     expect(find('ephedrine-bolus')?.absoluteMax).toMatchObject({ value: 50, unit: 'mg' });
     expect(find('phenyl-infusion')?.absoluteMax).toEqual({ value: 200, unit: 'mcg/min' });
   });
+
+  it('a placeholder that names a drug never contradicts the populations that drug has doses for', () => {
+    const populationsOf = (m: (typeof MEDICATIONS)[number]): Set<string> => {
+      const pops = new Set<string>();
+      for (const d of m.doses) {
+        const p = d.population ?? 'adult';
+        pops.add(p === 'both' ? 'adult' : p);
+        if (p === 'both') pops.add('pediatric');
+      }
+      return pops;
+    };
+    let compared = 0;
+    for (const p of CATEGORY_PLACEHOLDERS) {
+      for (const m of MEDICATIONS) {
+        // "Ondansetron (PONV prophylaxis)" -> base "Ondansetron", qualifier "ponv".
+        const [base, qualifier] = m.name.split(' (');
+        if (!p.topic.startsWith(base)) continue;
+        // Same drug, different preparation (e.g. "Epinephrine bolus" vs "Epinephrine (infusion)") is not a clash.
+        if (qualifier && !p.topic.toLowerCase().includes(qualifier.split(' ')[0].toLowerCase())) continue;
+        compared++;
+        const shownIn = p.population ? [p.population] : ['adult', 'pediatric'];
+        expect(
+          shownIn.filter((pop) => populationsOf(m).has(pop)),
+          `"${p.topic}" is shown where ${m.id} has doses`,
+        ).toEqual([]);
+      }
+    }
+    expect(compared).toBeGreaterThan(0);
+  });
+
+  it('requires ageBracket when two or more pediatric doses of one drug share the same indication', () => {
+    // Age words and parenthetical brackets carry the age split, so they are stripped before grouping.
+    const normalise = (s: string) =>
+      s
+        .replace(/\([^)]*\)/g, ' ')
+        .replace(/\b(neonate|neonatal|infant|child|adolescent|pediatric)\b/gi, ' ')
+        .replace(/,/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .toLowerCase();
+    let groupsChecked = 0;
+    for (const m of MEDICATIONS) {
+      const peds = m.doses.filter((d) => d.population === 'pediatric' || d.population === 'both');
+      const byBase = new Map<string, typeof peds>();
+      for (const d of peds) {
+        const key = normalise(d.indication);
+        const list = byBase.get(key) ?? [];
+        list.push(d);
+        byBase.set(key, list);
+      }
+      for (const [key, group] of byBase) {
+        if (group.length < 2) continue;
+        groupsChecked++;
+        for (const d of group) {
+          expect(d.ageBracket, `${m.id}/${d.id} ("${key}") must define ageBracket`).toBeDefined();
+        }
+      }
+    }
+    // propofol induction (infant/child/adolescent) and succinylcholine intubation (infant/child) must group;
+    // without this the loop could pass while checking nothing.
+    expect(groupsChecked, 'pediatric dose groups actually checked').toBeGreaterThan(0);
+  });
 });
 
 describe('references view index', () => {

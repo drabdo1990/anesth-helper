@@ -97,7 +97,7 @@ export const MEDICATIONS: Medication[] = [
         indication: 'Preoperative sedation Oral (pediatric)',
         min: 0.25,
         max: 0.5,
-        default: 0.5,
+        default: 0.25,
         unit: 'mg/kg',
         scalar: 'TBW',
         scalarBasis: 'literature',
@@ -830,21 +830,6 @@ export const MEDICATIONS: Medication[] = [
         notes: ['Intubating conditions achieved in 60–90 seconds; duration 30–40 minutes.'],
         sourceIds: ['label-rocuronium', 'oxford-handbook', 'miller-6e'],
       },
-      {
-        id: 'roc-ped-rsi',
-        indication: 'Pediatric rapid sequence intubation (RSI) IV',
-        min: 1.2,
-        max: 1.2,
-        default: 1.2,
-        unit: 'mg/kg',
-        scalar: 'TBW',
-        scalarBasis: 'literature',
-        population: 'pediatric',
-        preferredConcentrationMgPerMl: 10,
-        absoluteMax: { value: 100, unit: 'mg' },
-        notes: ['Produces excellent intubation conditions within 60 seconds; duration may exceed 60 minutes.'],
-        sourceIds: ['label-rocuronium', 'oxford-handbook'],
-      },
     ],
     concentrations: [
       { label: '10 mg/mL', mgPerMl: 10, sourceId: 'label-rocuronium' },
@@ -1187,15 +1172,15 @@ export const MEDICATIONS: Medication[] = [
         indication: 'Pediatric reversal companion IV (with neostigmine)',
         min: 4,
         max: 10,
-        default: 5,
+        default: 10,
         unit: 'mcg/kg',
         scalar: 'TBW',
         scalarBasis: 'literature',
         population: 'pediatric',
         preferredConcentrationMgPerMl: 0.2,
-        absoluteMax: { value: 200, unit: 'mcg' },
+        absoluteMax: { value: 1000, unit: 'mcg' },
         notes: [
-          'Administer IV with or immediately prior to neostigmine (e.g. 10 mcg glycopyrrolate per 50 mcg neostigmine). Max single dose 200 mcg (0.2 mg).',
+          'Administer IV with or immediately prior to neostigmine (e.g. 10 mcg glycopyrrolate per 50 mcg neostigmine). Cap 1 mg is derived from the label ratio (0.2 mg glycopyrrolate per 1 mg neostigmine) applied to a 5 mg neostigmine maximum.',
         ],
         sourceIds: ['label-glycopyrrolate', 'oxford-handbook', 'miller-6e'],
       },
@@ -1514,6 +1499,7 @@ export const MEDICATIONS: Medication[] = [
         scalarBasis: 'label',
         population: 'pediatric',
         preferredConcentrationMgPerMl: 2,
+        ageBracket: { minYears: 1 / 12, maxYears: 12, label: 'Child (1 mo – 12 yr)' },
         absoluteMax: { value: 4, unit: 'mg' },
         notes: [
           'Pediatric patients 1 mo to 12 yr: 0.1 mg/kg IV (max 4 mg). Administer over at least 30 seconds (optimally 2–5 minutes) at induction or end of surgery.',
@@ -1573,8 +1559,8 @@ export const CATEGORY_PLACEHOLDERS: CategoryPlaceholder[] = [
   { category: 'preinduction', topic: 'Other preoperative medications (no calculated dose; multimodal analgesic figures are in the reference list)' },
   { category: 'vasoactive', topic: 'Epinephrine bolus (no calculated dose; guideline figures are in the reference list)' },
   { category: 'vasoactive', topic: 'Metaraminol (no calculated dose; label figures are in the reference list)' },
-  { category: 'postoperative', topic: 'Ondansetron (PONV) (no calculated dose; label figures are in the reference list)' },
-  { category: 'postoperative', topic: 'Dexamethasone (PONV) (no label dose; consensus figures are in the reference list)' },
+  { category: 'postoperative', population: 'adult', topic: 'Ondansetron (PONV), adult (no calculated dose; label figures are in the reference list)' },
+  { category: 'postoperative', population: 'adult', topic: 'Dexamethasone (PONV), adult (no label dose; consensus figures are in the reference list)' },
   { category: 'postoperative', topic: 'Other PONV / emergence medications (droperidol, haloperidol, aprepitant figures are in the reference list)' },
 ];
 
@@ -1590,13 +1576,16 @@ export const LOCAL_ANESTHETICS: LocalAnesthetic[] = [
     withEpinephrine: { mgPerKg: 7, absoluteMaxMg: 500, sourceIds: ['label-lidocaine', 'rosenberg-2004'] },
     concentrationsPercent: [0.5, 1, 1.5, 2],
     pedsPlainMaxMgPerKg: 5,
-    // From the caution below: "Pediatric maximum: 5 mg/kg plain (max single 200 mg)".
+    pedsEpiMaxMgPerKg: 7,
+    // From the caution below: "Pediatric maximum: 5 mg/kg plain, 7 mg/kg with epinephrine (neonates: half; max single 200 mg)".
     pedsAbsoluteMaxMg: 200,
+    neonatePlainMaxMgPerKg: 2.5,
+    neonateEpiMaxMgPerKg: 3.5,
     cautions: [
       'Label: for continuous epidural/caudal use do not repeat the maximum dose at intervals under 90 minutes. IV regional: up to 4 mg/kg.',
-      'Pediatric maximum: 5 mg/kg plain (max single 200 mg); 7 mg/kg with epinephrine (max 300–500 mg).',
+      'Pediatric maximum: 5 mg/kg plain, 7 mg/kg with epinephrine (neonates: half; max single 200 mg). Clinician-selected from a compiled textbook comparison (2026-12-08); textbook pages not independently verified.',
     ],
-    sourceIds: ['label-lidocaine', 'rosenberg-2004', 'oxford-handbook'],
+    sourceIds: ['label-lidocaine', 'rosenberg-2004', 'oxford-handbook', 'miller-6e', 'hadzic-2e'],
   },
   {
     id: 'bupivacaine',
@@ -1608,7 +1597,7 @@ export const LOCAL_ANESTHETICS: LocalAnesthetic[] = [
       note: '175 mg: US PDR 2004; 2 mg/kg: FASS Sweden / Pharmaca Fennica 2004 (both as cited in Rosenberg 2004).',
     },
     withEpinephrine: {
-      // No epinephrine-specific mg/kg figure was verified. The plain 2 mg/kg is kept as the weight cap
+      // No epinephrine-specific adult mg/kg figure was verified. The plain 2 mg/kg is kept as the weight cap
       // so that ticking "epinephrine" can never raise the limit for a small patient.
       mgPerKg: 2,
       absoluteMaxMg: 225,
@@ -1618,51 +1607,39 @@ export const LOCAL_ANESTHETICS: LocalAnesthetic[] = [
     alternates: [{ label: 'Label: total daily dose not to exceed 24 h', absoluteMaxMg: 400, sourceId: 'label-bupivacaine' }],
     concentrationsPercent: [0.25, 0.5, 0.75],
     pedsPlainMaxMgPerKg: 2,
-    // From the caution below: "Pediatric maximum: 2 mg/kg plain (neonates: 1 mg/kg; max single 100 mg)".
+    pedsEpiMaxMgPerKg: 2,
+    // From the caution below: "Pediatric maximum: 2 mg/kg plain or with epinephrine (neonates: 1 mg/kg; max single 100 mg)".
     pedsAbsoluteMaxMg: 100,
     neonatePlainMaxMgPerKg: 1,
+    neonateEpiMaxMgPerKg: 1,
     cautions: [
       'Label boxed warning: the 0.75% concentration is not recommended for obstetrical anesthesia (cardiac arrest with difficult resuscitation).',
       'Label: Bier block and obstetric paracervical block are contraindicated.',
-      'Pediatric maximum: 2 mg/kg plain (neonates: 1 mg/kg; max single 100 mg); with epinephrine: 2.5–3.0 mg/kg.',
+      'Pediatric maximum: 2 mg/kg plain or with epinephrine (neonates: 1 mg/kg; max single 100 mg). Clinician-selected from a compiled textbook comparison (2026-12-08); textbook pages not independently verified.',
     ],
-    sourceIds: ['rosenberg-2004', 'label-bupivacaine', 'oxford-handbook'],
+    sourceIds: ['rosenberg-2004', 'label-bupivacaine', 'oxford-handbook', 'miller-6e', 'hadzic-2e'],
   },
   {
     id: 'ropivacaine',
     name: 'Ropivacaine',
     plain: {
+      mgPerKg: 3,
       absoluteMaxMg: 225,
-      sourceIds: ['rosenberg-2004'],
-      note: '225 mg is the US PDR 2004 figure (300 mg for brachial plexus block) as cited in Rosenberg 2004. No mg/kg figure verified.',
+      sourceIds: ['rosenberg-2004', 'miller-6e', 'hadzic-2e'],
+      note: '225 mg is the US PDR 2004 figure (300 mg for brachial plexus block) as cited in Rosenberg 2004. 3 mg/kg: clinician-selected figure from a compiled textbook comparison (2026-12-08); the textbook pages were not independently verified by this build.',
     },
-    withEpinephrine: { absoluteMaxMg: 225, sourceIds: ['rosenberg-2004'] },
+    withEpinephrine: { mgPerKg: 3, absoluteMaxMg: 225, sourceIds: ['rosenberg-2004', 'miller-6e', 'hadzic-2e'] },
     alternates: [
       { label: 'Current label dosing table: highest single dose (7.5 mg/mL major nerve block); label cautions at 300 mg', absoluteMaxMg: 300, sourceId: 'label-ropivacaine' },
       { label: 'Label: cumulative over 24 h for postoperative pain management', absoluteMaxMg: 770, sourceId: 'label-ropivacaine' },
     ],
     concentrationsPercent: [0.2, 0.5, 0.75, 1],
-    sourceIds: ['rosenberg-2004', 'label-ropivacaine'],
-  },
-  {
-    id: 'mepivacaine',
-    name: 'Mepivacaine',
-    plain: {
-      absoluteMaxMg: 400,
-      sourceIds: ['rosenberg-2004'],
-      note: 'US PDR 2004 as cited in Rosenberg 2004. The current Carbocaine label lists volumes by procedure and gives no mg or mg/kg maximum.',
-    },
-    withEpinephrine: { absoluteMaxMg: 550, sourceIds: ['rosenberg-2004'] },
-    concentrationsPercent: [1, 1.5, 2],
-    sourceIds: ['rosenberg-2004', 'label-mepivacaine'],
-  },
-  {
-    id: 'chloroprocaine',
-    name: 'Chloroprocaine',
-    plain: { mgPerKg: 11, absoluteMaxMg: 800, sourceIds: ['label-chloroprocaine', 'rosenberg-2004'] },
-    withEpinephrine: { mgPerKg: 14, absoluteMaxMg: 1000, sourceIds: ['label-chloroprocaine', 'rosenberg-2004'] },
-    concentrationsPercent: [1, 2, 3],
-    cautions: ['Label: the 1% and 2% multiple-dose vials (with methylparaben) are for infiltration and peripheral nerve block only, not caudal or epidural use.'],
-    sourceIds: ['label-chloroprocaine', 'rosenberg-2004'],
+    pedsPlainMaxMgPerKg: 2,
+    pedsAbsoluteMaxMg: 225,
+    neonatePlainMaxMgPerKg: 1,
+    cautions: [
+      'Pediatric maximum: 2 mg/kg plain (neonates: 1 mg/kg; max single 225 mg). No pediatric maximum is encoded with epinephrine. Clinician-selected from a compiled textbook comparison (2026-12-08); textbook pages not independently verified.',
+    ],
+    sourceIds: ['rosenberg-2004', 'label-ropivacaine', 'miller-6e', 'hadzic-2e'],
   },
 ];

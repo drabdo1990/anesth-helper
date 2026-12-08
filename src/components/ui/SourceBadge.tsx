@@ -12,7 +12,10 @@ export const SourceBadge: React.FC<SourceBadgeProps> = ({ sourceIds }) => {
   const seen = new Map<string, { names: string[]; secondary: boolean }>();
   for (const id of sourceIds) {
     const s = SOURCE_BY_ID[id];
-    if (!s) continue;
+    if (!s) {
+      if (import.meta.env.DEV) console.warn(`SourceBadge: unknown source id "${id}"`);
+      continue;
+    }
     const entry = seen.get(s.tag) ?? { names: [], secondary: false };
     entry.names.push(`${s.name} (${s.year})`);
     entry.secondary = entry.secondary || s.verification === 'secondary';

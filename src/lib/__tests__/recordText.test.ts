@@ -70,7 +70,7 @@ describe('buildAppData', () => {
     const app = buildAppData({
       ...base,
       patient: { ...base.patient, ageYears: 5, tbwKg: 20, heightCm: 110 },
-      laAdmins: [{ id: 'a', anestheticId: 'lidocaine', percent: 1, volumeMl: 10, withEpi: true, label: 'Block' }],
+      laAdmins: [{ id: 'a', anestheticId: 'ropivacaine', percent: 0.2, volumeMl: 5, withEpi: true, label: 'Block' }],
     });
     expect(app.laCaseLine).toBe('Case local anesthetic: 0% of combined maximum (Incomplete total); 1 entry without a sourced maximum not counted');
   });

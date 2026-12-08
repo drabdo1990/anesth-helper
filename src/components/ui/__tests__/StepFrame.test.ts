@@ -30,7 +30,7 @@ describe('StepFrame', () => {
   });
   it('disables Back on the first step and Next on the last', () => {
     expect(render('a')).toMatch(/<button[^>]*disabled[^>]*>‹ Back/);
-    expect(render('c')).toMatch(/<button[^>]*disabled[^>]*>Next ›/);
+    expect(render('c')).toMatch(/<button[^>]*disabled[^>]*>Last step/);
   });
   it('gives every progress segment wrapper min-w-[48px]', () => {
     const wrappers = render('a').match(/<div[^>]*role="listitem"[^>]*>/g) ?? [];

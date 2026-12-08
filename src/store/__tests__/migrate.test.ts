@@ -17,7 +17,7 @@ describe('migratePersisted (upgrade from the previous app version)', () => {
     const json = JSON.stringify(next);
     expect(json).not.toMatch(/tbwKg|heightCm|patient|localAdmins|bupivacaine|selectedTiers|disclaimer/i);
     expect(Object.keys(next).sort()).toEqual(
-      ['audioEnabled', 'checks', 'concentrationChoice', 'creatinineUnit', 'guidelineSet', 'mhContact', 'preferredScalar', 'recents', 'ventScenarioId'].sort(),
+      ['audioEnabled', 'checks', 'concentrationChoice', 'creatinineUnit', 'guidelineSet', 'preferredScalar', 'recents', 'ventScenarioId'].sort(),
     );
   });
 
@@ -32,15 +32,15 @@ describe('migratePersisted (upgrade from the previous app version)', () => {
   });
 
   it('keeps valid preferences and rejects invalid ones', () => {
-    expect(migratePersisted({ guidelineSet: 'local', preferredScalar: 'LBW', mhContact: '123' })).toMatchObject({
+    const valid = migratePersisted({ guidelineSet: 'local', preferredScalar: 'LBW', mhContact: '123' });
+    expect(valid).toMatchObject({
       guidelineSet: 'local',
       preferredScalar: 'LBW',
-      mhContact: '123',
     });
+    expect(valid).not.toHaveProperty('mhContact');
     expect(migratePersisted({ guidelineSet: 'bogus', preferredScalar: 'XYZ', mhContact: 42 })).toMatchObject({
       guidelineSet: 'international',
       preferredScalar: 'auto',
-      mhContact: '',
     });
   });
 
