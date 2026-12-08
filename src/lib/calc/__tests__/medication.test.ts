@@ -371,3 +371,58 @@ describe('pediatric dose calculations', () => {
     expect(notMatched.ageBracketMatched).toBe(false);
   });
 });
+
+describe('cap message wording', () => {
+  it('labels pediatric-only cap as pediatric max', () => {
+    const res = calculateDose({
+      dose: dose('midazolam-ped-iv'),
+      tbwKg: 50,
+    });
+    expect(res.calculatedMass).toBe(2);
+    expect(res.isCapped).toBe(true);
+    expect(res.cappedMessage).toBe('Capped at pediatric max (2 mg)');
+  });
+
+  it('labels adult cap as adult max', () => {
+    const res = calculateDose({
+      dose: dose('neo-long'),
+      tbwKg: 120,
+      doseValue: 0.07,
+    });
+    expect(res.calculatedMass).toBe(5);
+    expect(res.isCapped).toBe(true);
+    expect(res.cappedMessage).toBe('Capped at adult max (5 mg)');
+  });
+
+  it('includes scope when absoluteMax has a scope', () => {
+    const res = calculateDose({
+      dose: dose('ephedrine-bolus'),
+      tbwKg: 70,
+      doseValue: 60,
+    });
+    expect(res.calculatedMass).toBe(50);
+    expect(res.isCapped).toBe(true);
+    expect(res.cappedMessage).toBe('Capped at adult max (50 mg, cumulative)');
+  });
+
+  it('uses neutral max wording when population is both', () => {
+    const sharedDose: MedicationDose = {
+      id: 'test-both-cap',
+      indication: 'Shared dosing',
+      min: 1,
+      max: 5,
+      default: 2,
+      unit: 'mg/kg',
+      population: 'both',
+      absoluteMax: { value: 100, unit: 'mg' },
+      sourceIds: ['oxford-handbook'],
+    };
+    const res = calculateDose({
+      dose: sharedDose,
+      tbwKg: 70,
+    });
+    expect(res.calculatedMass).toBe(100);
+    expect(res.isCapped).toBe(true);
+    expect(res.cappedMessage).toBe('Capped at max (100 mg)');
+  });
+});

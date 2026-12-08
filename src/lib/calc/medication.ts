@@ -157,6 +157,14 @@ export interface DoseCalculationResult {
   ageBracketMatched?: boolean;
 }
 
+const formatCapMessage = (dose: MedicationDose, cap: AbsoluteMax): string => {
+  const amount = `${cap.value} ${cap.unit}${cap.scope ? `, ${cap.scope}` : ''}`;
+  if (dose.cappedAtAdultMax) return `Capped at adult max (${amount})`;
+  if (dose.population === 'pediatric') return `Capped at pediatric max (${amount})`;
+  if (dose.population === 'both') return `Capped at max (${amount})`;
+  return `Capped at adult max (${amount})`;
+};
+
 export interface CalculateDoseParams {
   dose: MedicationDose;
   tbwKg: number;
@@ -217,7 +225,7 @@ export const calculateDose = (params: CalculateDoseParams): DoseCalculationResul
     if (rawMass > maxValInDoseUnit) {
       calculatedMass = maxValInDoseUnit;
       isCapped = true;
-      cappedMessage = `Capped at adult max (${dose.absoluteMax.value} ${dose.absoluteMax.unit})`;
+      cappedMessage = formatCapMessage(dose, dose.absoluteMax);
     }
   }
 

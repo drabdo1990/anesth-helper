@@ -376,7 +376,7 @@ export const DrugCard: React.FC<DrugCardProps> = ({ medication, biometrics, popu
             />
           )}
           {calcResult?.isCapped && (
-            <Chip variant="caution">{calcResult.cappedMessage ?? 'Capped at adult max'}</Chip>
+            <Chip variant="caution">{calcResult.cappedMessage ?? 'Capped at max'}</Chip>
           )}
           {calcResult?.isFloorEnforced && (
             <Chip variant="info">{calcResult.floorMessage ?? 'Minimum floor applied'}</Chip>
