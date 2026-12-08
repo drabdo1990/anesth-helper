@@ -4,6 +4,7 @@
 import { LOCAL_ANESTHETICS } from '../data/medications';
 import { DATA_VERSION } from '../data/sources';
 import type { AnesthesiaType } from '../data/techniques/types';
+import type { GuidelineSet } from '../data/types';
 import type { BlockReading, LaAdmin } from '../store/useAppStore';
 import { LA_STATUS_WORD, formatCasePercent, laCaseStatus } from './calc/laCase';
 import { localAnestheticDoseMg } from './calc/localAnesthetic';
@@ -34,7 +35,7 @@ export interface RecordAppState {
   anesthesiaTypes: AnesthesiaType[];
   laAdmins: LaAdmin[];
   blockReadings: BlockReading[];
-  guidelineSet: 'international' | 'local';
+  guidelineSet: GuidelineSet;
 }
 
 // Same words as the chip bar in App.tsx.

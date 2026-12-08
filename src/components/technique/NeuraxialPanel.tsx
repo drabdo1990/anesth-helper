@@ -4,7 +4,7 @@ import type { Population } from '../../data/techniques/types';
 import { NEURAXIAL_TECHNIQUE } from '../../data/techniques/neuraxial';
 import { NEURAXIAL_REGIMENS } from '../../data/neuraxial';
 import { NEURAXIAL_PEDS_REGIMENS, NEURAXIAL_TARGET_LEVELS } from '../../data/neuraxialPeds';
-import type { Dermatome, NeuraxialPedsRegimen } from '../../data/types';
+import type { Dermatome, GuidelineSet, NeuraxialPedsRegimen } from '../../data/types';
 import { useAppStore } from '../../store/useAppStore';
 import { laMaxMg } from '../../lib/calc/laCase';
 import { formatMg, formatMl } from '../../lib/calc/format';
@@ -64,7 +64,7 @@ const PedsRegimenCard: React.FC<{
   weightKg: number | null;
   safetyPopulation: Population;
   ageYears: number | null;
-  guidelineSet: 'international' | 'local';
+  guidelineSet: GuidelineSet;
 }> = ({ regimen: r, weightKg, safetyPopulation, ageYears, guidelineSet }) => {
   const band = bandLabel(r);
   const hasWeight = weightKg !== null && weightKg > 0;

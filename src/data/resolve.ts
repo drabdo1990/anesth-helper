@@ -2,8 +2,9 @@
 // Rule (spec §2, Tier 4): never silently override a guideline safety limit with local data.
 
 import { LOCAL_OVERRIDES, type LocalOverrideEntry } from './localOverrides';
+import type { GuidelineSet } from './types';
 
-export type GuidelineSet = 'international' | 'local';
+export type { GuidelineSet };
 
 export type LimitOrigin =
   | 'guideline'

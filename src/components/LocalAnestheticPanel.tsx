@@ -2,7 +2,7 @@ import React from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { LOCAL_ANESTHETICS } from '../data/medications';
 import { resolveWithOverrides } from '../data/resolve';
-import type { LocalAnesthetic, LocalAnestheticLimitRecord } from '../data/types';
+import type { GuidelineSet, LocalAnesthetic, LocalAnestheticLimitRecord } from '../data/types';
 import { useAppStore, type LaAdmin } from '../store/useAppStore';
 import { localAnestheticDoseMg, maxAllowedMg } from '../lib/calc/localAnesthetic';
 import { laCaseStatus, laMaxMg, pedsPerKgLimit } from '../lib/calc/laCase';
@@ -32,7 +32,7 @@ export const resolveMaxMg = (
   agent: LocalAnesthetic,
   withEpi: boolean,
   weightKg: number,
-  guidelineSet: 'international' | 'local',
+  guidelineSet: GuidelineSet,
 ): Omit<Row, 'admin' | 'agent' | 'doseMg' | 'pedsLimit'> => {
   const record = withEpi ? agent.withEpinephrine : agent.plain;
   if (!record) return { maxMg: null, maxNote: '', record, localProtocol: false };

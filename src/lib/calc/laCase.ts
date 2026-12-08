@@ -1,11 +1,9 @@
 import { LOCAL_ANESTHETICS } from '../../data/medications';
 import { resolveWithOverrides } from '../../data/resolve';
 import type { Population } from '../../data/techniques/types';
-import type { LocalAnesthetic } from '../../data/types';
+import type { GuidelineSet, LocalAnesthetic } from '../../data/types';
 import type { LaAdmin } from '../../store/useAppStore';
 import { combinedToxicityFraction, localAnestheticDoseMg, maxAllowedMg, type ToxicityStatus } from './localAnesthetic';
-
-type GuidelineSet = 'international' | 'local';
 
 export type LaCaseStatusKind = ToxicityStatus | 'incomplete';
 

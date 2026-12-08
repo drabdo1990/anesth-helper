@@ -25,7 +25,15 @@ export interface ClinicalSource {
   accessNote?: string;
 }
 
-export type DoseUnit = 'mg/kg' | 'mcg/kg' | 'mg' | 'mcg' | 'mcg/kg/min' | 'mcg/min';
+export type GuidelineSet = 'international' | 'local';
+
+export type BolusDoseUnit = 'mg/kg' | 'mcg/kg' | 'mg' | 'mcg';
+
+export type RateUnit = 'mcg/kg/min' | 'mcg/min';
+
+export type MassUnit = 'mg' | 'mcg';
+
+export type DoseUnit = BolusDoseUnit | RateUnit;
 
 export interface AbsoluteMax {
   value: number;

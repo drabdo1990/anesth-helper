@@ -6,8 +6,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type { Sex } from '../lib/calc/biometrics';
-import type { WeightScalar } from '../data/types';
-import type { GuidelineSet } from '../data/resolve';
+import type { GuidelineSet, WeightScalar } from '../data/types';
 import type { AppTab, IntraopView } from '../lib/phases';
 import { viewsFor } from '../lib/phases';
 import type { AnesthesiaType } from '../data/techniques/types';
