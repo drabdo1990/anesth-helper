@@ -49,4 +49,13 @@ describe('reference drug filters', () => {
   it('a category with no reference drugs simply shows none', () => {
     expect(referenceGroupsForFilter('reversal')).toEqual([]);
   });
+
+  it('systemic analgesic adjuncts sit under Opioids / Analgesia, never under Local anesthetics', () => {
+    expect(referenceGroupsForFilter('opioids')).toContain('analgesic-adjunct');
+    // The local step carries the local-anesthetic max-dose panel; a systemic IV drug there would be misread.
+    expect(referenceGroupsForFilter('local')).toEqual([]);
+    const lidocaine = REFERENCE_DRUGS.find((d) => d.id === 'lidocaine-systemic');
+    expect(lidocaine).toBeDefined();
+    expect(REFERENCE_GROUP_FILTER[lidocaine!.group]).toBe('opioids');
+  });
 });

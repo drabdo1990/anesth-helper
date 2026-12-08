@@ -34,10 +34,11 @@ describe('patient sex starts unset', () => {
     try {
       const { useAppStore: fresh } = await import('../useAppStore');
       fresh.getState().setPatient({ sex: 'male', tbwKg: 70, heightCm: 175, ageYears: 40 });
+      fresh.getState().setPreferredScalar('LBW');
       fresh.getState().setMhContact('ext 1234');
       const raw = written.get('anesthassist-storage') ?? '';
-      expect(raw).toContain('mhContact'); // storage really was written
-      for (const forbidden of ['sex', 'patient', 'tbwKg', 'heightCm', 'ageYears']) {
+      expect(raw).toContain('preferredScalar'); // storage really was written
+      for (const forbidden of ['sex', 'patient', 'tbwKg', 'heightCm', 'ageYears', 'mhContact']) {
         expect(raw, forbidden).not.toContain(forbidden);
       }
     } finally {

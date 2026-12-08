@@ -43,12 +43,12 @@ export const DosingView: React.FC = () => {
   }, [ageYears]);
 
   const filteredMedications = useMemo(() => {
-    if (population === 'pediatric') {
-      return MEDICATIONS.filter((m) =>
-        m.doses.some((d) => d.population === 'pediatric' || d.population === 'both'),
-      );
-    }
-    return MEDICATIONS;
+    // A card is shown only in a view where at least one of its doses applies; a dose with no population
+    // specified is an adult dose.
+    const target = population === 'pediatric' ? 'pediatric' : 'adult';
+    return MEDICATIONS.filter((m) =>
+      m.doses.some((d) => (d.population ?? 'adult') === target || d.population === 'both'),
+    );
   }, [population]);
 
   const q = query.trim().toLowerCase();
@@ -68,7 +68,12 @@ export const DosingView: React.FC = () => {
     <>
       {visibleCategories.map((cat) => {
         const meds = filteredMedications.filter((m) => m.category === cat && matches(m.name, m.class));
-        const placeholders = CATEGORY_PLACEHOLDERS.filter((p) => p.category === cat && (q === '' || p.topic.toLowerCase().includes(q)));
+        const placeholders = CATEGORY_PLACEHOLDERS.filter(
+          (p) =>
+            p.category === cat &&
+            (!p.population || p.population === population) &&
+            (q === '' || p.topic.toLowerCase().includes(q)),
+        );
         if (
           cat === 'local' &&
           q !== '' &&

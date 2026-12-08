@@ -2,8 +2,8 @@ import { useAppStore } from '../../store/useAppStore';
 import { useRecordStore } from '../../store/useRecordStore';
 import { buildAppData, buildRecordText } from '../../lib/recordText';
 
-/** Returns a function that builds the full record text from the stores at the moment it is called. */
-export const useRecordText = (): (() => string) => () => {
+/** Builds the full record text; reads the stores at the moment it is called. */
+export const currentRecordText = (): string => {
   const a = useAppStore.getState();
   const app = buildAppData({
     patient: a.patient,

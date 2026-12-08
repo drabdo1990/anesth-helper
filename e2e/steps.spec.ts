@@ -15,7 +15,7 @@ test('P1 Pre-op is four steps: Assess, Medications, Fasting, Note; Back and Next
   await expect(page.getByRole('heading', { name: 'Medications', level: 2 })).toBeVisible();
   await goToStep(page, 'Note');
   await expect(page.getByRole('heading', { name: 'Note', level: 2 })).toBeVisible();
-  await expect(page.getByRole('button', { name: /^Next ›$/ })).toBeDisabled();
+  await expect(page.getByRole('button', { name: /^Last step$/ })).toBeDisabled();
 });
 
 test('P2 an entered creatinine survives moving to another step and back', async ({ page }) => {
@@ -110,6 +110,15 @@ test('D5 New case returns Dosing to Pre-induction', async ({ page }) => {
   for (const d of ['4', '0']) await dlg.getByRole('button', { name: d, exact: true }).click();
   await dlg.getByRole('button', { name: 'Set', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Pre-induction', level: 2 })).toBeVisible();
+});
+
+test('D6 the systemic lidocaine reference sits under Opioids / Analgesia, not Local anesthetics', async ({ page }) => {
+  await page.goto('/');
+  await setPatient(page, { kg: '70', cm: '175', sex: 'Male', age: '40' });
+  await goToStep(page, 'Opioids / Analgesia');
+  await expect(page.getByText('Lidocaine (Systemic / Antiarrhythmic)').first()).toBeVisible();
+  await goToStep(page, 'Local anesthetics');
+  await expect(page.getByText('Lidocaine (Systemic / Antiarrhythmic)')).toHaveCount(0);
 });
 
 // ---- Task 6: Neuraxial and Block as guided steps ----

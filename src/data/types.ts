@@ -69,7 +69,7 @@ export interface MedicationDose {
   sourceIds: string[];
   /** Target population for this dose line. Defaults to 'adult' if omitted. */
   population?: TargetPopulation;
-  /** Age bracket specification for auto-matching patient age. */
+  /** Age bracket specification for auto-matching patient age. A pediatric dose without ageBracket applies to all pediatric ages. */
   ageBracket?: AgeBracket;
   /** Minimum dose floor to avoid subtherapeutic adverse effects (e.g. Atropine 0.1 mg). */
   minimumFloor?: { value: number; unit: 'mg' | 'mcg' };
@@ -117,6 +117,8 @@ export interface CategoryPlaceholder {
   category: MedicationCategory;
   /** Topic with no sourced content in this build, e.g. "Aspiration prophylaxis". */
   topic: string;
+  /** Restricts the placeholder to one dosing view. Omitted = shown in both. */
+  population?: 'adult' | 'pediatric';
 }
 
 export interface LocalAnestheticLimitRecord {
@@ -146,10 +148,14 @@ export interface LocalAnesthetic {
   sourceIds: string[];
   /** Pediatric safe plain maximum dose limit in mg/kg. */
   pedsPlainMaxMgPerKg?: number;
+  /** Pediatric per-kg ceiling with epinephrine, when a source figure exists. */
+  pedsEpiMaxMgPerKg?: number;
   /** Pediatric single-dose ceiling in mg, as printed in the pediatric caution text. */
   pedsAbsoluteMaxMg?: number;
   /** Neonatal plain per-kg ceiling, as printed in the pediatric caution text. */
   neonatePlainMaxMgPerKg?: number;
+  /** Neonatal per-kg ceiling with epinephrine, when a source figure exists. */
+  neonateEpiMaxMgPerKg?: number;
 }
 
 export interface AirwayDeviceRule {

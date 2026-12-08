@@ -10,15 +10,15 @@ export const NEURAXIAL_TECHNIQUE: TechniqueRecord = {
       steps: [
         {
           id: 'neuraxial-prepare-1',
-          text: 'Establish wide-bore IV access, place standard monitors, and have airway and resuscitation equipment and drugs drawn up before positioning.',
+          text: 'Establish IV access, place standard monitors, and have airway and resuscitation equipment and drugs drawn up before positioning.',
           critical: true,
-          population: 'adult',
+          population: 'both',
           sourceIds: ['fundamentals-4e', 'hadzic-2e'],
         },
         {
           id: 'neuraxial-prepare-2',
           text: 'Don cap, mask, and sterile gloves, prep skin with alcohol-based chlorhexidine (e.g. 0.5% chlorhexidine), and inspect Tuohy needle, LOR syringe, catheter, and filter.',
-          population: 'adult',
+          population: 'both',
           sourceIds: ['hadzic-2e', 'fundamentals-4e'],
         },
         {

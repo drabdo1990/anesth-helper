@@ -7,7 +7,7 @@ import { useAppStore } from '../../store/useAppStore';
 import { useRecordStore } from '../../store/useRecordStore';
 import { WarningBanner } from '../ui/WarningBanner';
 import { EntryInput } from './EntryInput';
-import { useRecordText } from './useRecordText';
+import { currentRecordText } from './currentRecordText';
 
 const LABEL: Record<RecordSection, string> = {
   preop: 'Pre-op',
@@ -98,7 +98,6 @@ const SectionBlock: React.FC<{ section: RecordSection }> = ({ section }) => {
 /** Typed, timed record entries for the given sections. Stored on the device only (see useRecordStore). */
 export const RecordPanel: React.FC<{ sections: RecordSection[] }> = ({ sections }) => {
   const epoch = useAppStore((s) => s.caseEpoch);
-  const build = useRecordText();
   const [copied, setCopied] = useState<'idle' | 'ok' | 'fail'>('idle');
   const [manualText, setManualText] = useState<string | null>(null);
   const entries = useRecordStore((s) => s.entries);
@@ -118,7 +117,7 @@ export const RecordPanel: React.FC<{ sections: RecordSection[] }> = ({ sections 
       <button
         type="button"
         onClick={async () => {
-          const text = build();
+          const text = currentRecordText();
           if (await copyText(text)) {
             setCopied('ok');
             setManualText(null);

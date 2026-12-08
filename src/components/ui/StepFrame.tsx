@@ -100,7 +100,7 @@ export const StepFrame: React.FC<StepFrameProps> = ({ eyebrow, steps, current, o
           </button>
           <button type="button" disabled={index === steps.length - 1} onClick={() => onChange(nextStepId(steps, step.id))}
             className={`${navBtn} border-cyan-700 bg-cyan-700 text-white`}>
-            {index === steps.length - 1 ? 'Next' : next.title} ›
+            {index === steps.length - 1 ? 'Last step' : `${next.title} ›`}
           </button>
         </div>
       </div>

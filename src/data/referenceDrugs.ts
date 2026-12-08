@@ -916,7 +916,7 @@ export const REFERENCE_DRUGS: ReferenceDrug[] = [
         min: 15,
         max: 30,
         unit: 'mL',
-        note: 'Non-particulate antacid 15-30 min prior to induction; immediately buffers gastric fluid to pH > 2.5 (ASA 2017 & FDA label).',
+        note: "Non-particulate antacid 15-30 min prior to induction; immediately buffers gastric fluid to pH > 2.5 (ASA 2017). The label's single buffering dose is 15 mL diluted with 15 mL water; the 30 mL upper bound is not from the label.",
       },
     ],
     infusions: [],

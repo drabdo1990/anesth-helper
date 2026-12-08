@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CHECKLISTS } from '../../data/checklists';
-import { listsFor, needsBiometrics, viewsFor } from '../phases';
+import { isTechniqueView, listsFor, needsBiometrics, viewsFor } from '../phases';
 
 describe('listsFor', () => {
   it('gives pre-op the fasting list and post-op the emergence list', () => {
@@ -53,5 +53,16 @@ describe('viewsFor', () => {
   });
   it('nothing ticked still leaves Lists', () => {
     expect(viewsFor([])).toEqual(['lists']);
+  });
+});
+
+describe('isTechniqueView', () => {
+  it('identifies technique views and rejects dosing, airway, vent, and lists', () => {
+    for (const v of ['neuraxial', 'block', 'sedation', 'tiva'] as const) {
+      expect(isTechniqueView(v)).toBe(true);
+    }
+    for (const v of ['dosing', 'airway', 'vent', 'lists'] as const) {
+      expect(isTechniqueView(v)).toBe(false);
+    }
   });
 });

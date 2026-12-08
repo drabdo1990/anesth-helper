@@ -31,7 +31,7 @@ describe('LocalAnestheticPanel pediatric row isolation (G6c)', () => {
     mockAgeYears = 5;
     mockWeightKg = 20;
     mockAdmins = [
-      { id: 'ropi-1', anestheticId: 'ropivacaine', percent: 0.2, volumeMl: 5, withEpi: false, label: 'test' },
+      { id: 'ropi-1', anestheticId: 'ropivacaine', percent: 0.2, volumeMl: 5, withEpi: true, label: 'test' },
     ];
   });
 
@@ -39,7 +39,8 @@ describe('LocalAnestheticPanel pediatric row isolation (G6c)', () => {
     const html = renderToStaticMarkup(createElement(LocalAnestheticPanel, { weightKg: 20 }));
     expect(html).toContain('No high-quality source value specified');
     expect(html).not.toContain('Fixed adult total, not weight-scaled');
-    expect(html).not.toContain('225 mg');
+    // The adult record note ("225 mg: US PDR 2004 …") must not appear; the pediatric caution may quote the cap.
+    expect(html).not.toContain('US PDR 2004');
   });
 });
 
@@ -48,7 +49,7 @@ describe('LocalAnestheticPanel incomplete total badge', () => {
     mockAgeYears = 5;
     mockWeightKg = 20;
     mockAdmins = [
-      { id: 'ropi-1', anestheticId: 'ropivacaine', percent: 0.2, volumeMl: 5, withEpi: false, label: 'test' },
+      { id: 'ropi-1', anestheticId: 'ropivacaine', percent: 0.2, volumeMl: 5, withEpi: true, label: 'test' },
     ];
     const html = renderToStaticMarkup(createElement(LocalAnestheticPanel, { weightKg: 20 }));
     expect(html).toContain('Incomplete total');

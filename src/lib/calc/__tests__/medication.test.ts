@@ -262,11 +262,13 @@ describe('epinephrine can never raise a local anesthetic limit above the plain-d
     expect(limitFor('bupivacaine', true, 100)).toBe(200);
   });
 
-  it('agents with absolute-only limits do not scale with weight (flagged in the UI)', () => {
-    for (const id of ['ropivacaine', 'mepivacaine']) {
-      const agent = LOCAL_ANESTHETICS.find((a) => a.id === id);
-      expect(agent?.plain?.mgPerKg, id).toBeUndefined();
-      expect(limitFor(id, false, 40), id).toBe(limitFor(id, false, 100));
+  it('ropivacaine now scales with weight at 3 mg/kg and is capped at 225 mg', () => {
+    for (const withEpi of [false, true]) {
+      const agent = LOCAL_ANESTHETICS.find((a) => a.id === 'ropivacaine');
+      const rec = withEpi ? agent?.withEpinephrine : agent?.plain;
+      expect(rec?.mgPerKg, `ropivacaine epi=${withEpi}`).toBe(3);
+      expect(limitFor('ropivacaine', withEpi, 40), `ropivacaine epi=${withEpi} 40 kg`).toBe(120);
+      expect(limitFor('ropivacaine', withEpi, 100), `ropivacaine epi=${withEpi} 100 kg`).toBe(225);
     }
   });
 });
@@ -285,12 +287,12 @@ describe('local anesthetic limits from the data layer', () => {
     expect(maxAllowedMg({ mgPerKg: p.mgPerKg ?? Infinity, absoluteMaxMg: p.absoluteMaxMg }, 100)).toBe(300);
   });
 
-  it('chloroprocaine 11 / 14 mg/kg capped at 800 / 1000 mg', () => {
-    const c = la('chloroprocaine');
-    expect(c.plain?.mgPerKg).toBe(11);
-    expect(c.plain?.absoluteMaxMg).toBe(800);
-    expect(c.withEpinephrine?.mgPerKg).toBe(14);
-    expect(c.withEpinephrine?.absoluteMaxMg).toBe(1000);
+  it('ropivacaine plain and with epinephrine are both 3 mg/kg capped at 225 mg', () => {
+    const r = la('ropivacaine');
+    expect(r.plain?.mgPerKg).toBe(3);
+    expect(r.plain?.absoluteMaxMg).toBe(225);
+    expect(r.withEpinephrine?.mgPerKg).toBe(3);
+    expect(r.withEpinephrine?.absoluteMaxMg).toBe(225);
   });
 
   it('20 mL of 0.5% bupivacaine is 100 mg, 57% of the 175 mg ceiling', () => {

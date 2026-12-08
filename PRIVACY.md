@@ -9,8 +9,9 @@
 
 AnesthAssist stores no patient numbers and sends nothing to any server:
 
-* **Ephemeral Patient Parameters Only:** Clinical numbers entered during a case—including patient weight, height, age, biological sex, serum creatinine, airway classification, local anesthetic logs, and checklist selections—are retained solely in volatile browser memory (RAM).
-* **Automatic Discard:** Navigating away from the application, closing the browser tab, or tapping **"New Case"** clears all clinical numbers and calculated outputs from memory.
+* **Ephemeral Patient Parameters Only:** Clinical numbers entered during a case—including patient weight, height, age, biological sex, serum creatinine, airway classification, and local anesthetic logs—are retained solely in volatile browser memory (RAM).
+* **Automatic Discard:** Navigating away from the application, closing the browser tab, or tapping **"New Case"** clears clinical numbers and calculated outputs from memory; **"New Case"** also clears saved workflow checklist ticks.
+* **MH Hotline Contact, Never Saved:** The local MH hotline/contact typed in Settings is never written to disk. It is forgotten when the app is reloaded, and **"New Case"** does not clear it.
 * **No Saved Patient Numbers:** The app never saves patient numbers or calculation outputs to disk (`localStorage`, `sessionStorage`, `IndexedDB`, or cookies). The only clinical text saved on this device is what you explicitly type into the optional **Anesthesia record** (described in Section 2).
 * **Zero Network Transmission:** Calculations and the anesthesia record run 100% locally on the device using bundled client-side JavaScript. Neither patient numbers nor typed anesthesia record entries are ever sent to any remote server or third-party service.
 
@@ -21,11 +22,10 @@ AnesthAssist stores no patient numbers and sends nothing to any server:
 To support an optimal user experience across shifts, the application stores only anonymous user preferences in `localStorage` under the key `anesthassist-storage`:
 
 * **Color Theme Preference:** System, Light, or Dark (`anesthassist-theme`).
-* **Clinical Reference Preferences:** Preferred body weight scalar (e.g. TBW, IBW, LBW), active reference set (International vs. Local protocol).
-* **Dose Selections:** Recently used concentration choices for formulary drugs.
-* **Local MH Contact:** The local Malignant Hyperthermia hotline number or contact entered manually in Settings (stored only on this physical device).
+* **Clinical Reference Preferences:** Preferred body weight scalar (e.g. TBW, IBW, LBW), active reference set (International vs. Local protocol), last ventilation scenario, and creatinine unit (mg/dL or µmol/L).
+* **Dose & Drug Selections:** Chosen concentration for each dose and recently used drugs.
 * **Audio Preference:** Timer sound alert toggle (on/off).
-* **Anonymous Checklist Status:** Routine workflow checklist tick marks.
+* **Anonymous Checklist Status:** Routine workflow checklist tick marks (cleared by tapping **New case**).
 
 You can erase all locally stored preferences at any time by navigating to **Settings (gear icon) → Erase saved settings and reload**.
 
@@ -53,7 +53,7 @@ The **Anesthesia record** panels (Pre-op Note step, Intra-op Lists, and Post-op)
 AnesthAssist uses a standard PWA Service Worker (`vite-plugin-pwa`) to cache application code, stylesheets, and clinical datasets for reliable offline use in shielded operating rooms. 
 
 * The only periodic background request made by the service worker is an anonymous HTTP `GET` to check whether an updated application version is available on the hosting CDN.
-* live cases are never reloaded automatically during an update.
+* Live cases are never reloaded automatically during an update.
 
 ---
 

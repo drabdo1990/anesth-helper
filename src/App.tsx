@@ -8,8 +8,8 @@ import { Navigation } from './components/Navigation';
 import { SettingsSheet } from './components/SettingsSheet';
 import { CicoPanel } from './components/emergency/CicoPanel';
 import { SegmentedControl } from './components/ui/SegmentedControl';
-import { listsFor, needsBiometrics, viewsFor, type IntraopView } from './lib/phases';
-import type { AnesthesiaType, TechniqueId } from './data/techniques/types';
+import { VIEW_LABEL, isTechniqueView, listsFor, needsBiometrics, viewsFor, type IntraopView } from './lib/phases';
+import type { AnesthesiaType } from './data/techniques/types';
 import { TechniqueView } from './components/technique/TechniqueView';
 import { AirwayView } from './views/AirwayView';
 import { PreopView } from './views/PreopView';
@@ -24,9 +24,6 @@ import { VentilationView } from './views/VentilationView';
 import { TECHNIQUES } from './data/techniques';
 import { Timer } from './components/ui/Timer';
 
-const VIEW_LABEL: Record<IntraopView, string> = {
-  dosing: 'Dosing', airway: 'Airway', vent: 'Vent', neuraxial: 'Neuraxial', block: 'Block', sedation: 'Sedation', tiva: 'TIVA', lists: 'Lists',
-};
 const TYPE_CHIPS: { type: AnesthesiaType; label: string }[] = [
   { type: 'ga', label: 'GA' },
   { type: 'neuraxial', label: 'Neuraxial' },
@@ -66,7 +63,7 @@ export const App: React.FC = () => {
 
   // A running technique timer must keep alerting while another view is open, but must never be mounted twice:
   // the displayed view renders its own Timers, so only the other techniques' running timers are mirrored here.
-  const displayedTechnique = activeTab === 'intraop' ? (intraopView as TechniqueId) : null;
+  const displayedTechnique = activeTab === 'intraop' && isTechniqueView(intraopView) ? intraopView : null;
   const hiddenTechniqueTimers = Object.values(TECHNIQUES).flatMap((t) =>
     t.id === displayedTechnique ? [] : t.timers.filter((x) => timers[x.id]?.running),
   );
@@ -141,7 +138,7 @@ export const App: React.FC = () => {
         {activeTab === 'intraop' && intraopView === 'dosing' && <DosingView />}
         {activeTab === 'intraop' && intraopView === 'airway' && <AirwayView />}
         {activeTab === 'intraop' && intraopView === 'vent' && <VentilationView />}
-        {activeTab === 'intraop' && (['neuraxial', 'block', 'sedation', 'tiva'] as const).includes(intraopView as TechniqueId) && <TechniqueView key={intraopView} id={intraopView as TechniqueId} />}
+        {activeTab === 'intraop' && isTechniqueView(intraopView) && <TechniqueView key={intraopView} id={intraopView} />}
         {activeTab === 'plans' && <PlansView />}
         {activeTab === 'conditions' && <ConditionsView />}
         {/* Checklist views stay mounted and are only hidden, so the handoff form keeps what was typed. */}

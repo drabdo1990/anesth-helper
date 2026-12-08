@@ -2,9 +2,9 @@
 // Bump DATA_VERSION whenever any clinical data file changes.
 
 import { PROJECT_NOTEBOOK_URL } from './conditions';
-import type { ClinicalSource } from './types';
+import type { ClinicalSource, SourceVerification } from './types';
 
-export const DATA_VERSION = '2026.12.02-draft36';
+export const DATA_VERSION = '2026.12.08-draft40';
 export const DATA_STATUS =
   'DRAFT: pending clinician sign-off. Values were transcribed from the sources below; several primary texts could not be accessed (see each source note).';
 
@@ -16,6 +16,7 @@ const label = (
   publisher: string,
   setid: string,
   scope: string[],
+  verification: SourceVerification,
   accessNote = 'Dosing section read from the DailyMed label. Product labels vary by manufacturer; confirm against the product in use.',
 ): ClinicalSource => ({
   id,
@@ -26,7 +27,7 @@ const label = (
   url: dm(setid),
   tier: 2,
   scope,
-  verification: 'label',
+  verification,
   accessNote,
 });
 
@@ -116,24 +117,24 @@ export const SOURCES: ClinicalSource[] = [
   },
 
   // ---- Tier 2: drug references (product labels) ----
-  label('label-propofol', 'DIPRIVAN (propofol) injectable emulsion', 'DailyMed / manufacturer', 'e3105799-a4b6-f3f4-e6e2-b2b29bbdb538', ['propofol']),
-  label('label-etomidate', 'AMIDATE (etomidate) injection', 'DailyMed / Hospira', 'b7ed5bf8-ba75-44dc-8f81-96b4ad5766be', ['etomidate']),
-  label('label-ketamine', 'Ketamine hydrochloride injection', 'DailyMed / Eugia', 'f8b01c77-620d-4734-a771-b8524b65bcca', ['ketamine']),
-  label('label-midazolam', 'Midazolam injection', 'DailyMed / Civica', 'f0c8b6cd-9efc-4344-9212-fbdd3b8e2f9b', ['midazolam'], 'Dosing and boxed warning read; How Supplied section was truncated in extraction, so concentrations are as named in the dosing text.'),
-  label('label-fentanyl', 'Fentanyl citrate injection', 'DailyMed / Hospira', 'bfa8018a-4cbc-434b-e09e-782872b0340a', ['fentanyl']),
-  label('label-morphine', 'Morphine sulfate injection', 'DailyMed / Fresenius Kabi', '1f53de80-efc8-4930-b3e3-fba0d026af05', ['morphine']),
-  label('label-hydromorphone', 'Hydromorphone HCl injection', 'DailyMed / Hikma', '31d5a37a-0e90-4e88-be14-75c877be9de2', ['hydromorphone']),
-  label('label-remifentanil', 'ULTIVA (remifentanil) for injection', 'DailyMed / Mylan', '4dbcb8f9-1987-4b66-bd2f-d251fda0be10', ['remifentanil']),
-  label('label-rocuronium', 'Rocuronium bromide injection', 'DailyMed / Fresenius Kabi', '04c9812d-5aa3-4949-ad02-c618028f1bb0', ['rocuronium']),
-  label('label-succinylcholine', 'QUELICIN (succinylcholine) injection', 'DailyMed / Hospira', 'fb08161e-7711-406d-e7b3-ea4515c07983', ['succinylcholine']),
-  label('label-cisatracurium', 'Cisatracurium besylate injection', 'DailyMed / Hospira', '67908e20-044d-454d-9c51-bf106e817bd0', ['cisatracurium']),
-  label('label-vecuronium', 'Vecuronium bromide for injection', 'DailyMed / Hikma', 'dceeec01-2910-4489-8d70-9c0c711d17ab', ['vecuronium']),
-  label('label-sugammadex', 'BRIDION (sugammadex) injection', 'DailyMed / Merck', '5171d883-fe8f-482c-97ab-40b00975b64a', ['sugammadex']),
-  label('label-neostigmine', 'BLOXIVERZ (neostigmine methylsulfate) injection', 'DailyMed / Exela', 'd2f55643-2b0d-4ef9-a9d8-b7138b314372', ['neostigmine']),
-  label('label-glycopyrrolate', 'Glycopyrrolate injection', 'DailyMed / Henry Schein', '4ecb3435-58e5-46cb-b8c2-85b5fd955f83', ['glycopyrrolate']),
-  label('label-phenylephrine', 'BIORPHEN (phenylephrine HCl) injection', 'DailyMed / Dr. Reddy’s', '2f715e4e-b269-b935-d2c9-003cb29770be', ['phenylephrine']),
-  label('label-ephedrine', 'Ephedrine sulfate injection (50 mg/mL)', 'DailyMed / RemedyRepack', '9851cc1c-f267-4e18-b1ad-923fe9cded84', ['ephedrine']),
-  label('label-norepinephrine', 'LEVOPHED (norepinephrine bitartrate) injection', 'DailyMed / Hospira', '2c7dd2b0-cc10-4db6-bf56-6eb154ebeb10', ['norepinephrine']),
+  label('label-propofol', 'DIPRIVAN (propofol) injectable emulsion', 'DailyMed / manufacturer', 'e3105799-a4b6-f3f4-e6e2-b2b29bbdb538', ['propofol'], 'label'),
+  label('label-etomidate', 'AMIDATE (etomidate) injection', 'DailyMed / Hospira', 'b7ed5bf8-ba75-44dc-8f81-96b4ad5766be', ['etomidate'], 'label'),
+  label('label-ketamine', 'Ketamine hydrochloride injection', 'DailyMed / Eugia', 'f8b01c77-620d-4734-a771-b8524b65bcca', ['ketamine'], 'label'),
+  label('label-midazolam', 'Midazolam injection', 'DailyMed / Civica', 'f0c8b6cd-9efc-4344-9212-fbdd3b8e2f9b', ['midazolam'], 'label', 'Dosing and boxed warning read; How Supplied section was truncated in extraction, so concentrations are as named in the dosing text.'),
+  label('label-fentanyl', 'Fentanyl citrate injection', 'DailyMed / Hospira', 'bfa8018a-4cbc-434b-e09e-782872b0340a', ['fentanyl'], 'label'),
+  label('label-morphine', 'Morphine sulfate injection', 'DailyMed / Fresenius Kabi', '1f53de80-efc8-4930-b3e3-fba0d026af05', ['morphine'], 'label'),
+  label('label-hydromorphone', 'Hydromorphone HCl injection', 'DailyMed / Hikma', '31d5a37a-0e90-4e88-be14-75c877be9de2', ['hydromorphone'], 'label'),
+  label('label-remifentanil', 'ULTIVA (remifentanil) for injection', 'DailyMed / Mylan', '4dbcb8f9-1987-4b66-bd2f-d251fda0be10', ['remifentanil'], 'label'),
+  label('label-rocuronium', 'Rocuronium bromide injection', 'DailyMed / Fresenius Kabi', '04c9812d-5aa3-4949-ad02-c618028f1bb0', ['rocuronium'], 'label'),
+  label('label-succinylcholine', 'QUELICIN (succinylcholine) injection', 'DailyMed / Hospira', 'fb08161e-7711-406d-e7b3-ea4515c07983', ['succinylcholine'], 'label'),
+  label('label-cisatracurium', 'Cisatracurium besylate injection', 'DailyMed / Hospira', '67908e20-044d-454d-9c51-bf106e817bd0', ['cisatracurium'], 'label'),
+  label('label-vecuronium', 'Vecuronium bromide for injection', 'DailyMed / Hikma', 'dceeec01-2910-4489-8d70-9c0c711d17ab', ['vecuronium'], 'label'),
+  label('label-sugammadex', 'BRIDION (sugammadex) injection', 'DailyMed / Merck', '5171d883-fe8f-482c-97ab-40b00975b64a', ['sugammadex'], 'label'),
+  label('label-neostigmine', 'BLOXIVERZ (neostigmine methylsulfate) injection', 'DailyMed / Exela', 'd2f55643-2b0d-4ef9-a9d8-b7138b314372', ['neostigmine'], 'label'),
+  label('label-glycopyrrolate', 'Glycopyrrolate injection', 'DailyMed / Henry Schein', '4ecb3435-58e5-46cb-b8c2-85b5fd955f83', ['glycopyrrolate'], 'label'),
+  label('label-phenylephrine', 'BIORPHEN (phenylephrine HCl) injection', 'DailyMed / Dr. Reddy’s', '2f715e4e-b269-b935-d2c9-003cb29770be', ['phenylephrine'], 'label'),
+  label('label-ephedrine', 'Ephedrine sulfate injection (50 mg/mL)', 'DailyMed / RemedyRepack', '9851cc1c-f267-4e18-b1ad-923fe9cded84', ['ephedrine'], 'label'),
+  label('label-norepinephrine', 'LEVOPHED (norepinephrine bitartrate) injection', 'DailyMed / Hospira', '2c7dd2b0-cc10-4db6-bf56-6eb154ebeb10', ['norepinephrine'], 'label'),
   {
     id: 'label-epinephrine',
     tag: 'Product label',
@@ -147,14 +148,12 @@ export const SOURCES: ClinicalSource[] = [
     accessNote:
       'Infusion range (0.05-2 mcg/kg/min), 1 mcg/mL dilution and "use ideal body weight" (some labels) were taken from a search summary of several DailyMed labels; the label page itself was not read. No epinephrine bolus value is encoded.',
   },
-  label('label-labetalol', 'Labetalol HCl injection', 'DailyMed / Hospira', 'abfc6b75-1ed5-41f1-0484-4597488237bc', ['labetalol']),
-  label('label-esmolol', 'Esmolol HCl in sodium chloride injection (premixed bag)', 'DailyMed / WG Critical Care', '60b10020-f802-4fef-a487-0f11eca246c5', ['esmolol']),
-  label('label-cefazolin', 'Cefazolin injection (Galaxy premix)', 'DailyMed / Baxter', 'd91a8d13-99a0-4d87-88dc-71cbd37922b4', ['cefazolin']),
-  label('label-dexamethasone', 'Dexamethasone sodium phosphate injection', 'DailyMed / RemedyRepack', '11f10a47-1c42-40e4-89d8-bb000fef497c', ['dexamethasone'], 'Label read; it has no PONV indication or dose, so no PONV dose is encoded.'),
-  label('label-chloroprocaine', 'NESACAINE (chloroprocaine) injection', 'DailyMed', 'a844e68a-1462-40e4-be5e-f56214906eb9', ['chloroprocaine max dose']),
-  label('label-bupivacaine', 'MARCAINE (bupivacaine HCl) injection', 'DailyMed / Henry Schein', '2c6f9b85-e783-4ad4-a804-a0ff1a32ec2c', ['bupivacaine concentrations', 'bupivacaine 24 h cap', '0.75% obstetric warning']),
-  label('label-ropivacaine', 'NAROPIN (ropivacaine HCl) injection', 'DailyMed / Fresenius Kabi', 'cb6583ff-cde4-4280-aa5b-0bea2b844792', ['ropivacaine dose table']),
-  label('label-mepivacaine', 'CARBOCAINE (mepivacaine HCl) injection', 'DailyMed / Zoetis', '29ccae8d-4d30-41ff-9461-9007f3bc4a4c', ['mepivacaine concentration'], 'Label gives volumes by procedure and no mg/kg or absolute mg maximum.'),
+  label('label-labetalol', 'Labetalol HCl injection', 'DailyMed / Hospira', 'abfc6b75-1ed5-41f1-0484-4597488237bc', ['labetalol'], 'label'),
+  label('label-esmolol', 'Esmolol HCl in sodium chloride injection (premixed bag)', 'DailyMed / WG Critical Care', '60b10020-f802-4fef-a487-0f11eca246c5', ['esmolol'], 'label'),
+  label('label-cefazolin', 'Cefazolin injection (Galaxy premix)', 'DailyMed / Baxter', 'd91a8d13-99a0-4d87-88dc-71cbd37922b4', ['cefazolin'], 'label'),
+  label('label-dexamethasone', 'Dexamethasone sodium phosphate injection', 'DailyMed / RemedyRepack', '11f10a47-1c42-40e4-89d8-bb000fef497c', ['dexamethasone'], 'label', 'Label read; it has no PONV indication or dose, so no PONV dose is encoded.'),
+  label('label-bupivacaine', 'MARCAINE (bupivacaine HCl) injection', 'DailyMed / Henry Schein', '2c6f9b85-e783-4ad4-a804-a0ff1a32ec2c', ['bupivacaine concentrations', 'bupivacaine 24 h cap', '0.75% obstetric warning'], 'label'),
+  label('label-ropivacaine', 'NAROPIN (ropivacaine HCl) injection', 'DailyMed / Fresenius Kabi', 'cb6583ff-cde4-4280-aa5b-0bea2b844792', ['ropivacaine dose table'], 'label'),
   {
     id: 'label-lidocaine',
     tag: 'Product label',
@@ -168,8 +167,8 @@ export const SOURCES: ClinicalSource[] = [
     accessNote:
       'DailyMed rendered the dosage table as an image. The 4.5 mg/kg (300 mg) plain and 7 mg/kg (500 mg) with-epinephrine limits were read from a mirror of the label text and agree with the US figures in Rosenberg 2004.',
   },
-  label('label-ryanodex', 'RYANODEX (dantrolene sodium) for injectable suspension', 'DailyMed / Eagle', '8f7b3ac0-604d-4c78-b545-5e0f8ea3d698', ['dantrolene Ryanodex vial, reconstitution, 10 mg/kg cumulative']),
-  label('label-revonto', 'REVONTO (dantrolene sodium) for injection', 'DailyMed / US WorldMeds', 'f1650487-32bd-4017-b9c2-b38829a531af', ['dantrolene Revonto vial, reconstitution, 10 mg/kg cumulative'], 'Label text is internally inconsistent on diluent volume (65 mL in Description vs 60 mL in How Supplied); 60 mL is encoded.'),
+  label('label-ryanodex', 'RYANODEX (dantrolene sodium) for injectable suspension', 'DailyMed / Eagle', '8f7b3ac0-604d-4c78-b545-5e0f8ea3d698', ['dantrolene Ryanodex vial, reconstitution, 10 mg/kg cumulative'], 'label'),
+  label('label-revonto', 'REVONTO (dantrolene sodium) for injection', 'DailyMed / US WorldMeds', 'f1650487-32bd-4017-b9c2-b38829a531af', ['dantrolene Revonto vial, reconstitution, 10 mg/kg cumulative'], 'label', 'Label text is internally inconsistent on diluent volume (65 mL in Description vs 60 mL in How Supplied); 60 mL is encoded.'),
 
   // ---- Tier 3: evidence syntheses / secondary references ----
   {
@@ -962,22 +961,22 @@ export const SOURCES: ClinicalSource[] = [
   {
     id: 'label-sodium-citrate',
     tag: 'Product label',
-    name: 'Sodium Citrate and Citric Acid Oral Solution USP (Bicitra) label',
-    publisher: 'Alvogen / DailyMed',
+    name: 'Sodium Citrate and Citric Acid Oral Solution USP label',
+    publisher: 'PAI Pharma / DailyMed',
     year: 'current at build',
-    url: 'https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=a646c054-c9f4-4a4b-85d8-c9c7f66a2cb3',
+    url: 'https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=63201a61-6ac5-41ae-8b2d-ff0d3a8ddfd5',
     tier: 2,
     scope: ['sodium citrate non-particulate antacid preoperative aspiration prophylaxis dose'],
     verification: 'label',
-    accessNote: 'DailyMed label. Usual adult dose for aspiration prophylaxis: 15 to 30 mL orally diluted in water.',
+    accessNote: 'Label read on 2026-12-08: the single buffering dose is 15 mL diluted with 15 mL water. The label does not give the 15–30 mL range. Confirm against the product in use.',
   },
   {
     id: 'label-famotidine-iv',
     tag: 'Product label',
-    name: 'Famotidine Injection USP label',
-    publisher: 'Hikma Pharmaceuticals / DailyMed',
+    name: 'Famotidine Injection label',
+    publisher: 'Sagent Pharmaceuticals / DailyMed',
     year: 'current at build',
-    url: 'https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=1fca82a6-20d0-47b2-9a3b-2852233f25c6',
+    url: 'https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=9710995d-b518-40ce-bc2b-8b5dcf002c31',
     tier: 2,
     scope: ['famotidine IV aspiration prophylaxis dose'],
     verification: 'label',
@@ -986,10 +985,10 @@ export const SOURCES: ClinicalSource[] = [
   {
     id: 'label-pantoprazole-iv',
     tag: 'Product label',
-    name: 'Pantoprazole Sodium for Injection label',
-    publisher: 'Baxter Healthcare / DailyMed',
+    name: 'PROTONIX I.V. (pantoprazole sodium) for injection label',
+    publisher: 'Cardinal Health / DailyMed',
     year: 'current at build',
-    url: 'https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=427dd1df-fb1c-4b3e-bece-9486c47895f5',
+    url: 'https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=3cde88e6-28f2-4cbe-8c3f-770b05cc0e1b',
     tier: 2,
     scope: ['pantoprazole IV acid suppression dose'],
     verification: 'label',
@@ -998,10 +997,10 @@ export const SOURCES: ClinicalSource[] = [
   {
     id: 'label-acetaminophen-iv',
     tag: 'Product label',
-    name: 'Acetaminophen Injection (Ofirmev) label',
-    publisher: 'Mallinckrodt / DailyMed',
+    name: 'Acetaminophen Injection label',
+    publisher: 'Baxter Healthcare / DailyMed',
     year: 'current at build',
-    url: 'https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=5f375f46-e41c-4b68-b769-e64fc56447ce',
+    url: 'https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=0f67c1bd-915b-4681-88dd-22f5154a80b3',
     tier: 2,
     scope: ['acetaminophen IV preoperative and intraoperative multimodal analgesic dose'],
     verification: 'label',
@@ -1312,14 +1311,14 @@ export const SOURCES: ClinicalSource[] = [
     accessNote:
       'Citation, scoring bands and the neck circumference threshold (above 40 cm, 16 in) confirmed from web-search excerpts (2026-11-17); the full text was not opened and PubMed blocked automated fetches. Item wording is the standard questionnaire wording. The paper adds a second step for scores of 3 to 4; this build does not apply it.',
   },
-  label('label-empagliflozin', 'JARDIANCE (empagliflozin) tablets', 'DailyMed / Boehringer Ingelheim', 'faf3dd6a-9cd0-39c2-0d2e-232cb3f67565', ['empagliflozin: withhold at least 3 days before surgery or prolonged fasting; resume when stable and eating'], 'Dosage and Administration (temporary interruption for surgery) and Warnings (ketoacidosis) read in full from the DailyMed label on 2026-11-17. Labels change and vary by manufacturer; confirm against the product in use.'),
-  label('label-dapagliflozin', 'FARXIGA (dapagliflozin) tablets', 'DailyMed / AstraZeneca', '72ad22ae-efe6-4cd6-a302-98aaee423d69', ['dapagliflozin: withhold at least 3 days before surgery or prolonged fasting; resume when stable and eating'], 'Dosage and Administration (temporary interruption for surgery) and Warnings (ketoacidosis) read in full from the DailyMed label on 2026-11-17. Labels change and vary by manufacturer; confirm against the product in use.'),
-  label('label-canagliflozin', 'INVOKANA (canagliflozin) tablets', 'DailyMed / Janssen', 'b9057d3b-b104-4f09-8a61-c61ef9d4a3f3', ['canagliflozin: withhold at least 3 days before surgery or prolonged fasting; resume when stable and eating'], 'Dosage and Administration (temporary interruption for surgery) and Warnings (ketoacidosis) read in full from the DailyMed label on 2026-11-17. Labels change and vary by manufacturer; confirm against the product in use.'),
-  label('label-ertugliflozin', 'STEGLATRO (ertugliflozin) tablets', 'DailyMed / Merck', 'e6f3e718-bb99-48f1-ab94-b9f0af05fed6', ['ertugliflozin: withhold at least 4 days before surgery or prolonged fasting; resume when stable and eating'], 'Dosage and Administration (temporary interruption for surgery) and Warnings (ketoacidosis) read in full from the DailyMed label on 2026-11-17. This is the one SGLT2 inhibitor whose label says 4 days, not 3. Labels change and vary by manufacturer; confirm against the product in use.'),
-  label('label-apixaban', 'ELIQUIS (apixaban) tablets', 'DailyMed / Bristol-Myers Squibb', 'e9481622-7cc6-418a-acb6-c5450daae9b0', ['apixaban: interruption before surgery by bleeding risk; epidural catheter timing; restart'], 'Dosage and Administration (temporary interruption for surgery) and the spinal/epidural hematoma section read in full from the DailyMed label on 2026-11-17. These are label timings for surgery, not ASRA neuraxial intervals. Labels change and vary by manufacturer; confirm against the product in use.'),
-  label('label-rivaroxaban', 'XARELTO (rivaroxaban) tablets', 'DailyMed / Janssen', '10db92f9-2300-4a80-836b-673e1ae91610', ['rivaroxaban: interruption before surgery; epidural catheter timing; restart'], 'Dosage and Administration (discontinuation for surgery) and the spinal/epidural hematoma section read in full from the DailyMed label on 2026-11-17. These are label timings for surgery, not ASRA neuraxial intervals. Labels change and vary by manufacturer; confirm against the product in use.'),
-  label('label-edoxaban', 'SAVAYSA (edoxaban) tablets', 'DailyMed / Daiichi Sankyo', 'e77d3400-56ad-11e3-949a-0800200c9a66', ['edoxaban: interruption before surgery; epidural catheter timing; restart'], 'Dosage and Administration (discontinuation for surgery) and the spinal/epidural hematoma section read in full from the DailyMed label on 2026-11-17. These are label timings for surgery, not ASRA neuraxial intervals. Labels change and vary by manufacturer; confirm against the product in use.'),
-  label('label-dabigatran', 'PRADAXA (dabigatran etexilate) capsules', 'DailyMed / Boehringer Ingelheim', 'ba74e3cd-b06f-4145-b284-5fd6b84ff3c9', ['dabigatran (adult capsules): interruption before surgery by creatinine clearance; restart'], 'Dosage and Administration 2.8 (discontinuation for surgery) read in full from the DailyMed label on 2026-11-17. The pediatric pellet label is a different document and is not used. These are label timings for surgery, not ASRA neuraxial intervals. Labels change and vary by manufacturer; confirm against the product in use.'),
+  label('label-empagliflozin', 'JARDIANCE (empagliflozin) tablets', 'DailyMed / Boehringer Ingelheim', 'faf3dd6a-9cd0-39c2-0d2e-232cb3f67565', ['empagliflozin: withhold at least 3 days before surgery or prolonged fasting; resume when stable and eating'], 'label', 'Dosage and Administration (temporary interruption for surgery) and Warnings (ketoacidosis) read in full from the DailyMed label on 2026-11-17. Labels change and vary by manufacturer; confirm against the product in use. Re-checked against the current DailyMed label on 2026-12-08.'),
+  label('label-dapagliflozin', 'FARXIGA (dapagliflozin) tablets', 'DailyMed / AstraZeneca', '72ad22ae-efe6-4cd6-a302-98aaee423d69', ['dapagliflozin: withhold at least 3 days before surgery or prolonged fasting; resume when stable and eating'], 'label', 'Dosage and Administration (temporary interruption for surgery) and Warnings (ketoacidosis) read in full from the DailyMed label on 2026-11-17. Labels change and vary by manufacturer; confirm against the product in use. Re-checked against the current DailyMed label on 2026-12-08.'),
+  label('label-canagliflozin', 'INVOKANA (canagliflozin) tablets', 'DailyMed / Janssen', 'b9057d3b-b104-4f09-8a61-c61ef9d4a3f3', ['canagliflozin: withhold at least 3 days before surgery or prolonged fasting; resume when stable and eating'], 'label', 'Dosage and Administration (temporary interruption for surgery) and Warnings (ketoacidosis) read in full from the DailyMed label on 2026-11-17. Labels change and vary by manufacturer; confirm against the product in use. Re-checked against the current DailyMed label on 2026-12-08.'),
+  label('label-ertugliflozin', 'STEGLATRO (ertugliflozin) tablets', 'DailyMed / Merck', 'e6f3e718-bb99-48f1-ab94-b9f0af05fed6', ['ertugliflozin: withhold at least 4 days before surgery or prolonged fasting; resume when stable and eating'], 'label', 'Dosage and Administration (temporary interruption for surgery) and Warnings (ketoacidosis) read in full from the DailyMed label on 2026-11-17. This is the one SGLT2 inhibitor whose label says 4 days, not 3. Labels change and vary by manufacturer; confirm against the product in use. Re-checked against the current DailyMed label on 2026-12-08.'),
+  label('label-apixaban', 'ELIQUIS (apixaban) tablets', 'DailyMed / Bristol-Myers Squibb', 'e9481622-7cc6-418a-acb6-c5450daae9b0', ['apixaban: interruption before surgery by bleeding risk; epidural catheter timing; restart'], 'label', 'Dosage and Administration (temporary interruption for surgery) and the spinal/epidural hematoma section read in full from the DailyMed label on 2026-11-17. These are label timings for surgery, not ASRA neuraxial intervals. Labels change and vary by manufacturer; confirm against the product in use. Re-checked against the current DailyMed label on 2026-12-08.'),
+  label('label-rivaroxaban', 'XARELTO (rivaroxaban) tablets', 'DailyMed / Janssen', '10db92f9-2300-4a80-836b-673e1ae91610', ['rivaroxaban: interruption before surgery; epidural catheter timing; restart'], 'label', 'Dosage and Administration (discontinuation for surgery) and the spinal/epidural hematoma section read in full from the DailyMed label on 2026-11-17. These are label timings for surgery, not ASRA neuraxial intervals. Labels change and vary by manufacturer; confirm against the product in use. Re-checked against the current DailyMed label on 2026-12-08.'),
+  label('label-edoxaban', 'SAVAYSA (edoxaban) tablets', 'DailyMed / Daiichi Sankyo', 'e77d3400-56ad-11e3-949a-0800200c9a66', ['edoxaban: interruption before surgery; epidural catheter timing; restart'], 'label', 'Dosage and Administration (discontinuation for surgery) and the spinal/epidural hematoma section read in full from the DailyMed label on 2026-11-17. These are label timings for surgery, not ASRA neuraxial intervals. Labels change and vary by manufacturer; confirm against the product in use. Re-checked against the current DailyMed label on 2026-12-08.'),
+  label('label-dabigatran', 'PRADAXA (dabigatran etexilate) capsules', 'DailyMed / Boehringer Ingelheim', 'ba74e3cd-b06f-4145-b284-5fd6b84ff3c9', ['dabigatran (adult capsules): interruption before surgery by creatinine clearance; restart'], 'label', 'Dosage and Administration 2.8 (discontinuation for surgery) read in full from the DailyMed label on 2026-11-17. The pediatric pellet label is a different document and is not used. These are label timings for surgery, not ASRA neuraxial intervals. Labels change and vary by manufacturer; confirm against the product in use. Re-checked against the current DailyMed label on 2026-12-08.'),
   {
     id: 'anesthesia-considerations',
     tag: 'Anesthesia Considerations',

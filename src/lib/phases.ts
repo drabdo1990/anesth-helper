@@ -1,9 +1,16 @@
 import { CHECKLISTS } from '../data/checklists';
 import type { ChecklistRecord } from '../data/types';
-import type { AnesthesiaType } from '../data/techniques/types';
+import type { AnesthesiaType, TechniqueId } from '../data/techniques/types';
 
 export type AppTab = 'preop' | 'plans' | 'intraop' | 'postop' | 'conditions';
 export type IntraopView = 'dosing' | 'airway' | 'vent' | 'neuraxial' | 'block' | 'sedation' | 'tiva' | 'lists';
+
+export const VIEW_LABEL: Record<IntraopView, string> = {
+  dosing: 'Dosing', airway: 'Airway', vent: 'Vent', neuraxial: 'Neuraxial', block: 'Block', sedation: 'Sedation', tiva: 'TIVA', lists: 'Lists',
+};
+
+export const isTechniqueView = (v: IntraopView): v is TechniqueId =>
+  v === 'neuraxial' || v === 'block' || v === 'sedation' || v === 'tiva';
 
 const PREOP_IDS = ['fasting-npo'];
 const POSTOP_IDS = ['emergence'];
