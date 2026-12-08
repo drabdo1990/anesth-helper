@@ -4,9 +4,9 @@
 import { PROJECT_NOTEBOOK_URL } from './conditions';
 import type { ClinicalSource, SourceVerification } from './types';
 
-export const DATA_VERSION = '2026.12.08-draft42';
+export const DATA_VERSION = '2026.12.08';
 export const DATA_STATUS =
-  'DRAFT: pending clinician sign-off. Values were transcribed from the sources below; several primary texts could not be accessed (see each source note).';
+  'Clinician sign-off 2026-12-08 for data version 2026.12.08. Values were transcribed from the sources below; several primary texts could not be accessed (see each source note).';
 
 const dm = (setid: string): string => `https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=${setid}`;
 
@@ -1342,7 +1342,7 @@ export const SOURCES: ClinicalSource[] = [
     tier: 3,
     scope: ['adult and pediatric spinal, epidural, and caudal anesthesia techniques, dosing, target dermatomal levels, and complications'],
     verification: 'secondary',
-    accessNote: 'Transcribed via the project NotebookLM notebook; pending clinician sign-off.',
+    accessNote: 'Transcribed via the project NotebookLM notebook; covered by the 2026-12-08 clinician sign-off.',
   },
   {
     id: 'fundamentals-4e',
@@ -1354,7 +1354,7 @@ export const SOURCES: ClinicalSource[] = [
     tier: 3,
     scope: ['adult spinal and epidural technique, caudal Armitage modification, LAST lipid emulsion, PDPH and epidural blood patch'],
     verification: 'secondary',
-    accessNote: 'Transcribed via the project NotebookLM notebook; pending clinician sign-off.',
+    accessNote: 'Transcribed via the project NotebookLM notebook; covered by the 2026-12-08 clinician sign-off.',
   },
   {
     id: 'regional-us-notebook',
@@ -1366,7 +1366,7 @@ export const SOURCES: ClinicalSource[] = [
     tier: 3,
     scope: ['ultrasound-guided needling ergonomics, hydrolocation, TAP, ESP, anterior QL, and peripheral nerve sonoanatomy cautions'],
     verification: 'secondary',
-    accessNote: 'Transcribed via the project NotebookLM notebook; pending clinician sign-off.',
+    accessNote: 'Transcribed via the project NotebookLM notebook; covered by the 2026-12-08 clinician sign-off.',
   },
   {
     id: 'peds-pocket-guide',

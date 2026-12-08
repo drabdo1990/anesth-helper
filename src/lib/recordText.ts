@@ -109,6 +109,6 @@ export const buildRecordText = (entries: RecordEntry[], app: RecordAppData): str
     }
     out.push(...(mine.length > 0 ? mine : ['—']));
   }
-  out.push(`No patient identifiers should be included. Draft clinical data ${DATA_VERSION}.`);
+  out.push(`No patient identifiers should be included. Clinical data ${DATA_VERSION}.`);
   return out.join('\n');
 };

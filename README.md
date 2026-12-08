@@ -10,11 +10,11 @@ An offline, mobile-first cognitive aid for anesthesia providers in the operating
 >
 > It is not an electronic health record, a patient monitor, a prescribing system or a remote decision-making tool.
 
-## Clinical data status: draft, needs clinician sign-off
+## Clinical data status: clinician sign-off 2026-12-08 (data version 2026.12.08)
 
 The reference layer in `src/data/` was transcribed from product labels (DailyMed) and published references. Several primary texts could not be read in the build session (ASRA, MHAUS, EMHG, ASA 2022 full texts). Each source carries a `verification` field (`primary`, `label` or `secondary`) and an `accessNote`, and the in-app **References** view lists every source with the values derived from it.
 
-**A qualified clinician must review the data before any clinical use.** Where no high-quality source value was available, the app shows **"No high-quality source value specified."** instead of a number. That includes face-mask sizing by contour, video-laryngoscope geometry and most scenario-specific ventilation settings. Aspiration prophylaxis, metaraminol, epinephrine bolus and PONV agents have **no calculated dose**; their label or guideline figures are listed in the in-app reference list instead.
+**A clinician signed off this data version on 2026-12-08. That does not mean every primary text was verified: check values against your local protocol before clinical use. A later data change needs a new sign-off.** Where no high-quality source value was available, the app shows **"No high-quality source value specified."** instead of a number. That includes face-mask sizing by contour, video-laryngoscope geometry and most scenario-specific ventilation settings. Aspiration prophylaxis, metaraminol, epinephrine bolus and PONV agents have **no calculated dose**; their label or guideline figures are listed in the in-app reference list instead.
 
 ## Run locally
 

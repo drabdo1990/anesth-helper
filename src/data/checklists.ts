@@ -36,7 +36,7 @@ const BASE_CHECKLISTS: ChecklistRecord[] = [
     id: 'fasting-npo',
     group: 'Pre-op',
     title: 'Fasting / NPO',
-    note: 'Draft for clinician review. Times are minimum fasting intervals before anesthesia or sedation for healthy elective patients; special scenarios and local protocols change them. Avoid routine NPO after midnight. GLP-1 guidance conflicts: use one locally adopted protocol, not a mix.',
+    note: 'Times are minimum fasting intervals before anesthesia or sedation for healthy elective patients; special scenarios and local protocols change them. Avoid routine NPO after midnight. GLP-1 guidance conflicts: use one locally adopted protocol, not a mix.',
     items: [
       {
         id: 'fasting-assessment',
