@@ -20,7 +20,7 @@ describe('buildRecordText', () => {
     const heads = t.filter((l) => /^\[/.test(l));
     expect(heads).toEqual(['[PRE-OP]', '[INTRA-OP SUMMARY]', '[INDUCTION / AIRWAY]', '[MAINTENANCE]', '[EVENTS]', '[EMERGENCE]', '[POST-OP]']);
     expect(t.slice(t.indexOf('[INDUCTION / AIRWAY]'), t.indexOf('[INDUCTION / AIRWAY]') + 2)).toEqual(['[INDUCTION / AIRWAY]', '—']);
-    expect(t[t.length - 1]).toBe(`No patient identifiers should be included. Draft clinical data ${DATA_VERSION}.`);
+    expect(t[t.length - 1]).toBe(`No patient identifiers should be included. Clinical data ${DATA_VERSION}.`);
   });
 
   it('sorts entries by time within a section regardless of insertion order (Review Focus 6)', () => {

@@ -236,7 +236,7 @@ test('F21 every one of the 185 disease cards opens with four non-empty sections 
 
 test('F15 references and settings sheets open and close', async ({ page }) => {
   await page.getByRole('button', { name: 'References' }).click();
-  await expect(page.getByRole('dialog')).toContainText(/DRAFT/i);
+  await expect(page.getByRole('dialog')).toContainText(/Clinician sign-off/i);
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toBeHidden();
   await page.getByRole('button', { name: 'Settings' }).click();

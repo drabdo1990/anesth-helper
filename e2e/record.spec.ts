@@ -144,7 +144,7 @@ test('REC3 Copy full record puts the whole record on the clipboard, from any pan
   expect(text).toContain('08:10  Induction started');
   expect(text).toContain('10:05  To PACU');
   expect(text).not.toContain('UNSAVED DRAFT');
-  expect(text).toMatch(/Draft clinical data \S+\.$/);
+  expect(text).toMatch(/Clinical data \S+\.$/);
 });
 
 test('REC4 a blocked clipboard shows the failure message instead of Copied', async ({ page }) => {
