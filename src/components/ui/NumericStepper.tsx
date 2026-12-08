@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Minus, Plus } from 'lucide-react';
+import { decimalPlaces } from '../../lib/calc/format';
 import { KeypadModal } from '../KeypadModal';
 
 interface NumericStepperProps {
@@ -19,7 +20,40 @@ interface NumericStepperProps {
   keypadTitle?: string;
 }
 
-const clamp = (n: number, min: number, max: number): number => Math.min(max, Math.max(min, n));
+export type StepperCommitKind = 'exact' | 'clamped-min' | 'clamped-max' | 'rounded';
+
+export interface StepperCommitResult {
+  value: number;
+  kind: StepperCommitKind;
+}
+
+/** Shows at least `decimals` places, preserving extra significant decimals so saved and displayed values match. */
+export const formatStepperValue = (value: number, decimals: number): string => {
+  const clean = Number(value.toFixed(4));
+  const dp = Math.max(decimals, decimalPlaces(clean));
+  return clean.toFixed(dp);
+};
+
+export const commitStepperValue = (raw: number, min: number, max: number, decimals: number): StepperCommitResult => {
+  const rounded = Number(raw.toFixed(decimals));
+  if (raw < min || rounded < min) return { value: min, kind: 'clamped-min' };
+  if (raw > max || rounded > max) return { value: max, kind: 'clamped-max' };
+  if (Math.abs(raw - rounded) > 1e-9) return { value: rounded, kind: 'rounded' };
+  return { value: rounded, kind: 'exact' };
+};
+
+export const stepperNoticeText = (result: StepperCommitResult, decimals: number, unit: string): string | null => {
+  switch (result.kind) {
+    case 'clamped-min':
+      return `Adjusted to minimum (${formatStepperValue(result.value, decimals)} ${unit})`;
+    case 'clamped-max':
+      return `Adjusted to maximum (${formatStepperValue(result.value, decimals)} ${unit})`;
+    case 'rounded':
+      return `Rounded to ${formatStepperValue(result.value, decimals)} ${unit}`;
+    case 'exact':
+      return null;
+  }
+};
 
 export const NumericStepper: React.FC<NumericStepperProps> = ({
   label,
@@ -36,10 +70,15 @@ export const NumericStepper: React.FC<NumericStepperProps> = ({
   keypadTitle,
 }) => {
   const [keypadOpen, setKeypadOpen] = useState(false);
-  const factor = Math.pow(10, decimals);
+  const [notice, setNotice] = useState<string | null>(null);
+  const applyRaw = (raw: number) => {
+    const res = commitStepperValue(raw, min, max, decimals);
+    setNotice(stepperNoticeText(res, decimals, unit));
+    onChange(res.value);
+  };
   const bump = (delta: number) => {
     const base = value ?? min;
-    onChange(clamp(Math.round((base + delta) * factor) / factor, min, max));
+    applyRaw(base + delta);
   };
 
   const btn =
@@ -67,7 +106,7 @@ export const NumericStepper: React.FC<NumericStepperProps> = ({
             <span className="self-center text-sm text-slate-400">{emptyText}</span>
           ) : (
             <>
-              <span className="text-2xl font-mono font-bold text-cyan-300 tabular-nums">{value.toFixed(decimals)}</span>
+              <span className="text-2xl font-mono font-bold text-cyan-300 tabular-nums">{formatStepperValue(value, decimals)}</span>
               <span className="text-xs font-semibold text-slate-400">{unit}</span>
             </>
           )}
@@ -81,6 +120,7 @@ export const NumericStepper: React.FC<NumericStepperProps> = ({
           </button>
         ) : null}
       </div>
+      {notice && <p role="status" className="text-xs text-amber-300">{notice}</p>}
       {allowKeypad && (
         <KeypadModal
           title={keypadTitle ?? `Enter ${label}`}
@@ -91,7 +131,7 @@ export const NumericStepper: React.FC<NumericStepperProps> = ({
           allowDecimal={decimals > 0}
           isOpen={keypadOpen}
           onClose={() => setKeypadOpen(false)}
-          onConfirm={(v) => onChange(clamp(Math.round(v * factor) / factor, min, max))}
+          onConfirm={applyRaw}
         />
       )}
     </div>
