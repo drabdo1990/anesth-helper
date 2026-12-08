@@ -12,6 +12,7 @@ import { StepFrame, useStepState } from '../components/ui/StepFrame';
 import { NoSourceValue } from '../components/ui/NoSourceValue';
 import { SegmentedControl } from '../components/ui/SegmentedControl';
 import { WarningBanner } from '../components/ui/WarningBanner';
+import { defaultPopulation } from '../lib/population';
 import { SITUATIONS } from '../data/situations';
 
 type Filter = DosingFilter;
@@ -31,13 +32,13 @@ export const DosingView: React.FC = () => {
   const biometrics = result.ok ? result.value : null;
 
   const [population, setPopulation] = useState<'adult' | 'pediatric'>(
-    ageYears !== null && ageYears < 18 ? 'pediatric' : 'adult',
+    defaultPopulation(ageYears),
   );
   const [step, setStep] = useStepState(CATEGORY_ORDER[0]);
 
   useEffect(() => {
     if (ageYears !== null) {
-      setPopulation(ageYears < 18 ? 'pediatric' : 'adult');
+      setPopulation(defaultPopulation(ageYears));
     }
   }, [ageYears]);
 
@@ -125,7 +126,7 @@ export const DosingView: React.FC = () => {
         onChange={(v) => setPopulation(v)}
       />
 
-      {ageYears !== null && ageYears < 18 && population === 'adult' && (
+      {ageYears !== null && defaultPopulation(ageYears) === 'pediatric' && population === 'adult' && (
         <WarningBanner level="amber" title="Adult reference mode">
           Showing adult reference doses for a pediatric patient.
         </WarningBanner>

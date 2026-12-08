@@ -5,6 +5,7 @@ import { resolveWithOverrides } from '../data/resolve';
 import { useAppStore } from '../store/useAppStore';
 import type { Biometrics } from '../lib/calc/biometrics';
 import { formatMcg, formatMg, formatMl, maxDecimalPlaces } from '../lib/calc/format';
+import { matchesAgeBracket } from '../lib/population';
 import {
   computeMedicationDose,
   cumulativeDoseStatus,
@@ -79,12 +80,7 @@ export const DrugCard: React.FC<DrugCardProps> = ({ medication, biometrics, popu
   const applicable =
     actualWeightKg === null ? popDoses : popDoses.filter((d) => doseAppliesToWeight(d, actualWeightKg));
 
-  const isAgeMatch = (d: MedicationDose): boolean => {
-    if (ageYears === null || !d.ageBracket) return false;
-    const min = d.ageBracket.minYears ?? 0;
-    const max = d.ageBracket.maxYears ?? 18;
-    return ageYears >= min && ageYears < max;
-  };
+  const isAgeMatch = (d: MedicationDose): boolean => matchesAgeBracket(d.ageBracket, ageYears) === true;
 
   const prevAgeRef = useRef<number | null>(null);
   const prevPopRef = useRef<'adult' | 'pediatric' | null>(null);

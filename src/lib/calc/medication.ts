@@ -2,6 +2,7 @@
 // maximum-dose status. Pure. All limit checks use unrounded numbers.
 
 import type { AbsoluteMax, DoseUnit, MassUnit, MedicationDose, WeightScalar } from '../../data/types';
+import { matchesAgeBracket } from '../population';
 import type { Biometrics } from './biometrics';
 import {
   LIMIT_EPSILON,
@@ -134,12 +135,7 @@ export const computeMedicationDose = (
   const weight = dose.population === 'pediatric' ? biometrics.tbw : (scalarKg ?? biometrics.tbw);
   const absoluteMax = options.absoluteMax ?? dose.absoluteMax;
 
-  let ageBracketMatched: boolean | undefined;
-  if (options.patientAgeYears !== undefined && options.patientAgeYears !== null && dose.ageBracket) {
-    const minOk = dose.ageBracket.minYears === undefined || options.patientAgeYears >= dose.ageBracket.minYears;
-    const maxOk = dose.ageBracket.maxYears === undefined || options.patientAgeYears < dose.ageBracket.maxYears;
-    ageBracketMatched = minOk && maxOk;
-  }
+  const ageBracketMatched = matchesAgeBracket(dose.ageBracket, options.patientAgeYears);
 
   if (dose.unit === 'mcg/kg/min' || dose.unit === 'mcg/min') {
     if (absoluteMax && absoluteMax.unit !== 'mcg/min') {

@@ -1,8 +1,25 @@
 import type { Population } from '../data/techniques/types';
+import type { AgeBracket } from '../data/types';
 
-/** Same rule as the Dosing tab: under 18 defaults to pediatric; unknown age defaults to adult. */
+export const PEDIATRIC_MAX_AGE_YEARS = 18;
+
+/** Single source of truth: under 18 defaults to pediatric; unknown age defaults to adult. */
 export const defaultPopulation = (ageYears: number | null): Population =>
-  ageYears !== null && ageYears < 18 ? 'pediatric' : 'adult';
+  ageYears !== null && ageYears < PEDIATRIC_MAX_AGE_YEARS ? 'pediatric' : 'adult';
+
+/**
+ * Single age-bracket match rule shared by DrugCard and medication calculations.
+ * Returns undefined when no bracket or no patient age is supplied; missing bounds are open-ended.
+ */
+export const matchesAgeBracket = (
+  bracket: AgeBracket | undefined,
+  ageYears: number | null | undefined,
+): boolean | undefined => {
+  if (!bracket || ageYears === null || ageYears === undefined) return undefined;
+  const minOk = bracket.minYears === undefined || ageYears >= bracket.minYears;
+  const maxOk = bracket.maxYears === undefined || ageYears < bracket.maxYears;
+  return minOk && maxOk;
+};
 
 /** Shared warning text when LA safety limits use a different population from the displayed view or when age is missing. */
 export const limitPopulationBanner = (displayed: Population, ageYears: number | null): string | null => {
