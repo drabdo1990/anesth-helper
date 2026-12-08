@@ -1625,10 +1625,10 @@ export const LOCAL_ANESTHETICS: LocalAnesthetic[] = [
     plain: {
       mgPerKg: 3,
       absoluteMaxMg: 225,
-      sourceIds: ['rosenberg-2004', 'miller-6e', 'hadzic-2e'],
-      note: '225 mg is the US PDR 2004 figure (300 mg for brachial plexus block) as cited in Rosenberg 2004. 3 mg/kg: clinician-selected figure from a compiled textbook comparison (2026-12-08); the textbook pages were not independently verified by this build.',
+      sourceIds: ['rosenberg-2004', 'oxford-handbook', 'hadzic-2e'],
+      note: '225 mg is the US PDR 2004 figure (300 mg for brachial plexus block) as cited in Rosenberg 2004. 3 mg/kg: clinician-selected; Oxford Handbook of Anaesthesia, Table 40.2, which the project notebook labels 5th ed. (Hadzic 2e mentions it for interscalene block), read through that notebook on 2026-12-08; the pages were not independently verified by this build.',
     },
-    withEpinephrine: { mgPerKg: 3, absoluteMaxMg: 225, sourceIds: ['rosenberg-2004', 'miller-6e', 'hadzic-2e'] },
+    withEpinephrine: { mgPerKg: 3, absoluteMaxMg: 225, sourceIds: ['rosenberg-2004', 'oxford-handbook', 'hadzic-2e'] },
     alternates: [
       { label: 'Current label dosing table: highest single dose (7.5 mg/mL major nerve block); label cautions at 300 mg', absoluteMaxMg: 300, sourceId: 'label-ropivacaine' },
       { label: 'Label: cumulative over 24 h for postoperative pain management', absoluteMaxMg: 770, sourceId: 'label-ropivacaine' },
@@ -1640,6 +1640,6 @@ export const LOCAL_ANESTHETICS: LocalAnesthetic[] = [
     cautions: [
       'Pediatric maximum: 2 mg/kg plain (neonates: 1 mg/kg; max single 225 mg). No pediatric maximum is encoded with epinephrine. Clinician-selected from a compiled textbook comparison (2026-12-08); textbook pages not independently verified.',
     ],
-    sourceIds: ['rosenberg-2004', 'label-ropivacaine', 'miller-6e', 'hadzic-2e'],
+    sourceIds: ['rosenberg-2004', 'label-ropivacaine', 'oxford-handbook', 'miller-6e', 'hadzic-2e'],
   },
 ];
