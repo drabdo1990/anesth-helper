@@ -37,6 +37,10 @@ describe('creatinineClearance (Cockcroft-Gault, actual body weight)', () => {
     expect(creatinineClearance({ ...man, creatinineUmolL: bad })).toEqual({ kind: 'incomplete', missing: ['serum creatinine'] });
   });
 
+  it.each([0, -10])('treats weight %s as missing', (bad) => {
+    expect(creatinineClearance({ ...man, tbwKg: bad })).toEqual({ kind: 'incomplete', missing: ['actual weight'] });
+  });
+
   it('formats creatinine clearance to one decimal place without rounding away borderline thresholds', () => {
     expect(formatCrcl(49.596958)).toBe('49.6');
     expect(formatCrcl(68.055556)).toBe('68.1');

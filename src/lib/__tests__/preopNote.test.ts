@@ -64,6 +64,13 @@ describe('buildPreopNote: missing values', () => {
     expect(lines(note)).toContain('Age: 70 y; Sex: male; Weight: not entered; Height: 170 cm; BMI: not entered');
     expect(note).not.toMatch(/NaN/);
   });
+
+  it.each([0, -10])('treats non-positive weight (%s) as not entered', (badWeight) => {
+    const note = buildPreopNote({ ...MAN, tbwKg: badWeight });
+    const l = lines(note);
+    expect(l).toContain('Age: 70 y; Sex: male; Weight: not entered; Height: 170 cm; BMI: not entered');
+    expect(l).toContain('Creatinine clearance: incomplete (needs actual weight)');
+  });
 });
 
 describe('buildPreopNote: scores', () => {
