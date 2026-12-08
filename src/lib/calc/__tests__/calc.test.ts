@@ -7,7 +7,7 @@ import {
   computeBiometrics,
   isDevineBaselineMet,
 } from '../biometrics';
-import { calculateDose, calculateVolumeMl, checkAbsoluteMax } from '../dosing';
+import { calculateBolus, calculateVolumeMl, checkAbsoluteMax } from '../dosing';
 import { decimalPlaces, formatMcg, formatMg, formatMl, maxDecimalPlaces } from '../format';
 import {
   combinedToxicityFraction,
@@ -95,18 +95,18 @@ describe('biometrics', () => {
 
 describe('dose and volume', () => {
   it('mg/kg dose with exact volume', () => {
-    const d = calculateDose(2, 'mg/kg', 55, 10);
+    const d = calculateBolus(2, 'mg/kg', 55, 10);
     expect(d.mass).toBe(110);
     expect(d.volumeMl).toBe(11);
   });
 
   it('mcg dose converts to mL via mg (no 1000x error)', () => {
     // Phenylephrine 100 mcg/mL = 0.1 mg/mL; 100 mcg bolus -> 1 mL
-    const d = calculateDose(100, 'mcg', 70, 0.1);
+    const d = calculateBolus(100, 'mcg', 70, 0.1);
     expect(d.massUnit).toBe('mcg');
     expect(d.massMg).toBeCloseTo(0.1, 9);
     expect(d.volumeMl).toBeCloseTo(1, 9);
-    const perKg = calculateDose(1, 'mcg/kg', 70, 0.1);
+    const perKg = calculateBolus(1, 'mcg/kg', 70, 0.1);
     expect(perKg.mass).toBe(70);
     expect(perKg.volumeMl).toBeCloseTo(0.7, 9);
   });
@@ -116,21 +116,27 @@ describe('dose and volume', () => {
   });
 
   it('fixed dose ignores weight', () => {
-    expect(calculateDose(4, 'mg', 999, 2).volumeMl).toBe(2);
+    expect(calculateBolus(4, 'mg', 999, 2).volumeMl).toBe(2);
   });
 
   it('flags absolute max on unrounded values', () => {
-    const under = calculateDose(2, 'mg/kg', 49.99, 10);
+    const under = calculateBolus(2, 'mg/kg', 49.99, 10);
     expect(checkAbsoluteMax(under, { value: 100, unit: 'mg' })).toBe('ok');
-    expect(checkAbsoluteMax(calculateDose(2, 'mg/kg', 50, 10), { value: 100, unit: 'mg' })).toBe('at-limit');
+    expect(checkAbsoluteMax(calculateBolus(2, 'mg/kg', 50, 10), { value: 100, unit: 'mg' })).toBe('at-limit');
     // 100.04 mg would display as "100.0" but must still exceed a 100 mg ceiling.
-    const over = calculateDose(2.0008, 'mg/kg', 50, 10);
+    const over = calculateBolus(2.0008, 'mg/kg', 50, 10);
     expect(formatMg(over.massMg)).toBe('100.0');
     expect(checkAbsoluteMax(over, { value: 100, unit: 'mg' })).toBe('exceeds');
   });
 
+  it('treats binary floating-point representation noise (0.1 + 0.2 vs 0.3) as at-limit', () => {
+    expect(
+      checkAbsoluteMax({ massMg: 0.1 + 0.2, volumeMl: 1 }, { value: 0.3, unit: 'mg' }),
+    ).toBe('at-limit');
+  });
+
   it('supports mcg and mL ceilings', () => {
-    const d = calculateDose(2, 'mcg/kg', 100, 0.1);
+    const d = calculateBolus(2, 'mcg/kg', 100, 0.1);
     expect(checkAbsoluteMax(d, { value: 150, unit: 'mcg' })).toBe('exceeds');
     expect(checkAbsoluteMax(d, { value: 1, unit: 'mL' })).toBe('exceeds');
     expect(checkAbsoluteMax(d, { value: 2, unit: 'mL' })).toBe('at-limit');

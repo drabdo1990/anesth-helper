@@ -3,7 +3,7 @@ import { LOCAL_ANESTHETICS, MEDICATIONS } from '../../../data/medications';
 import type { MedicationDose } from '../../../data/types';
 import { computeBiometrics, type Biometrics } from '../biometrics';
 import { calculateInfusion, checkRateMax } from '../dosing';
-import { computeMedicationDose, calculateDose, cumulativeDoseStatus, doseAppliesToWeight, resolveConcentrationIndex, scalarWeightKg } from '../medication';
+import { computeMedicationDose, cumulativeDoseStatus, doseAppliesToWeight, resolveConcentrationIndex, scalarWeightKg } from '../medication';
 import { localAnestheticDoseMg, maxAllowedMg } from '../localAnesthetic';
 
 const bio = (tbwKg: number, heightCm: number, sex: 'male' | 'female'): Biometrics => {
@@ -33,8 +33,9 @@ describe('infusion rates', () => {
     expect(r.mlPerHr).toBeCloseTo(120, 9);
   });
 
-  it('flags the rate ceiling on unrounded values', () => {
+  it('flags the rate ceiling on unrounded values and floating-point boundary noise', () => {
     expect(checkRateMax({ mcgPerMin: 200, mlPerHr: 0 }, 200)).toBe('at-limit');
+    expect(checkRateMax({ mcgPerMin: 0.1 + 0.2, mlPerHr: 0 }, 0.3)).toBe('at-limit');
     expect(checkRateMax({ mcgPerMin: 200.0001, mlPerHr: 0 }, 200)).toBe('exceeds');
     expect(checkRateMax({ mcgPerMin: 199.99, mlPerHr: 0 }, 200)).toBe('ok');
   });
@@ -121,7 +122,69 @@ describe('computeMedicationDose', () => {
   it('checks a logged cumulative total plus the selected dose', () => {
     expect(cumulativeDoseStatus(20, 20, 50)).toBe('ok');
     expect(cumulativeDoseStatus(40, 10, 50)).toBe('at-limit');
+    expect(cumulativeDoseStatus(0.1, 0.2, 0.3)).toBe('at-limit');
     expect(cumulativeDoseStatus(45, 10, 50)).toBe('exceeds');
+  });
+
+  it('caps a compound mcg/kg/min infusion dose at its mcg/min ceiling and flags unsupported cap units', () => {
+    const cappedInfusionDose: MedicationDose = {
+      id: 'test-compound-infusion',
+      indication: 'Test infusion with mcg/min cap',
+      min: 1,
+      max: 5,
+      default: 2,
+      unit: 'mcg/kg/min',
+      scalar: 'TBW',
+      absoluteMax: { value: 200, unit: 'mcg/min' },
+      sourceIds: ['label-phenylephrine'],
+    };
+    // 70 kg * 5 mcg/kg/min = 350 mcg/min > 200 mcg/min cap; at 0.02 mg/mL (= 20 mcg/mL) -> 200 * 60 / 1000 / 0.02 = 600 mL/hr
+    const c = computeMedicationDose(cappedInfusionDose, 5, 0.02, male70);
+    expect(c.infusion?.mcgPerMin).toBeCloseTo(350, 9);
+    expect(c.finalInfusion?.mcgPerMin).toBe(200);
+    expect(c.finalInfusion?.mlPerHr).toBeCloseTo(600, 9);
+    expect(c.max).toBe('exceeds');
+    expect(c.isCapped).toBe(true);
+    expect(c.cappedMessage).toBe('Capped at adult max (200 mcg/min)');
+
+    expect(() =>
+      computeMedicationDose(
+        { ...cappedInfusionDose, absoluteMax: { value: 50, unit: 'mg' } },
+        5,
+        0.02,
+        male70,
+      ),
+    ).toThrow(/Unsupported absoluteMax unit "mg"/);
+  });
+
+  it('caps bolus dose in mL using concentration and rejects mcg/min or non-positive conc on bolus caps', () => {
+    const mlCappedBolus: MedicationDose = {
+      id: 'test-ml-cap-bolus',
+      indication: 'Test bolus with mL cap',
+      min: 1,
+      max: 10,
+      default: 5,
+      unit: 'mg/kg',
+      scalar: 'TBW',
+      absoluteMax: { value: 5, unit: 'mL' },
+      sourceIds: ['label-phenylephrine'],
+    };
+    // 70 kg * 5 mg/kg = 350 mg; cap 5 mL * 10 mg/mL = 50 mg
+    const c = computeMedicationDose(mlCappedBolus, 5, 10, male70);
+    expect(c.finalBolus?.mass).toBe(50);
+    expect(c.finalBolus?.volumeMl).toBe(5);
+    expect(c.isCapped).toBe(true);
+    expect(c.cappedMessage).toBe('Capped at adult max (5 mL)');
+
+    expect(() => computeMedicationDose(mlCappedBolus, 5, 0, male70)).toThrow(/Cannot apply mL cap/);
+    expect(() =>
+      computeMedicationDose(
+        { ...mlCappedBolus, absoluteMax: { value: 200, unit: 'mcg/min' } },
+        5,
+        10,
+        male70,
+      ),
+    ).toThrow(/Unsupported absoluteMax unit "mcg\/min"/);
   });
 
   it('sugammadex 16 mg/kg for 100 kg is 16 mL at 100 mg/mL', () => {
@@ -250,17 +313,10 @@ describe('pediatric dose calculations', () => {
       scalar: 'TBW',
       sourceIds: ['oxford-handbook'],
     };
-    const res = calculateDose({
-      dose: pedDose,
-      tbwKg: 10,
-      ibwKg: 8,
-      lbwKg: 7,
-      abw40Kg: 8.8,
-      selectedScalar: 'LBW',
-    });
+    const res = computeMedicationDose(pedDose, 3.0, 10, { ...male70, tbw: 10, ibw: 8, lbw: 7, abw40: 8.8 }, { scalarOverride: 'LBW' });
     expect(res.scalar).toBe('TBW');
-    expect(res.scalarWeightKg).toBe(10);
-    expect(res.calculatedMass).toBe(30); // 3.0 * 10
+    expect(res.scalarKg).toBe(10);
+    expect(res.finalBolus?.mass).toBe(30); // 3.0 * 10
   });
 
   it('caps pediatric dose strictly at adult single-dose ceiling', () => {
@@ -276,14 +332,8 @@ describe('pediatric dose calculations', () => {
       cappedAtAdultMax: true,
       sourceIds: ['oxford-handbook'],
     };
-    const res = calculateDose({
-      dose: pedParacetamol,
-      tbwKg: 75,
-      ibwKg: null,
-      lbwKg: null,
-      abw40Kg: null,
-    });
-    expect(res.calculatedMass).toBe(1000); // 75 * 15 = 1125, capped at 1000
+    const res = computeMedicationDose(pedParacetamol, 15, 10, { ...male70, tbw: 75 });
+    expect(res.finalBolus?.mass).toBe(1000); // 75 * 15 = 1125, capped at 1000
     expect(res.isCapped).toBe(true);
     expect(res.cappedMessage).toBe('Capped at adult max (1000 mg)');
   });
@@ -300,14 +350,8 @@ describe('pediatric dose calculations', () => {
       minimumFloor: { value: 100, unit: 'mcg' }, // 0.1 mg floor
       sourceIds: ['oxford-handbook'],
     };
-    const res = calculateDose({
-      dose: pedAtropine,
-      tbwKg: 3, // 3 * 15 = 45 mcg
-      ibwKg: null,
-      lbwKg: null,
-      abw40Kg: null,
-    });
-    expect(res.calculatedMass).toBe(100);
+    const res = computeMedicationDose(pedAtropine, 15, 0.1, { ...male70, tbw: 3 }); // 3 * 15 = 45 mcg
+    expect(res.finalBolus?.mass).toBe(100);
     expect(res.isFloorEnforced).toBe(true);
     expect(res.floorMessage).toBe('Minimum floor applied (100 mcg)');
   });
@@ -326,22 +370,14 @@ describe('pediatric dose calculations', () => {
     };
     // 4 kg * 1.5 mcg/kg = 6 mcg.
     // Neat: 50 mcg/mL (0.05 mg/mL) -> 6 / 50 = 0.12 mL
-    const neatRes = calculateDose({
-      dose: pedFentanyl,
-      tbwKg: 4,
-      concentrationMgPerMl: 0.05,
-    });
-    expect(neatRes.calculatedMass).toBe(6);
-    expect(neatRes.volumeMl).toBeCloseTo(0.12, 5);
+    const neatRes = computeMedicationDose(pedFentanyl, 1.5, 0.05, { ...male70, tbw: 4 });
+    expect(neatRes.finalBolus?.mass).toBe(6);
+    expect(neatRes.finalBolus?.volumeMl).toBeCloseTo(0.12, 5);
 
     // Pediatric dilution preset: 10 mcg/mL (0.01 mg/mL) -> 6 / 10 = 0.6 mL
-    const diluteRes = calculateDose({
-      dose: pedFentanyl,
-      tbwKg: 4,
-      concentrationMgPerMl: 0.01,
-    });
-    expect(diluteRes.calculatedMass).toBe(6);
-    expect(diluteRes.volumeMl).toBeCloseTo(0.6, 5);
+    const diluteRes = computeMedicationDose(pedFentanyl, 1.5, 0.01, { ...male70, tbw: 4 });
+    expect(diluteRes.finalBolus?.mass).toBe(6);
+    expect(diluteRes.finalBolus?.volumeMl).toBeCloseTo(0.6, 5);
   });
 
   it('matches age brackets when patient age is supplied', () => {
@@ -356,51 +392,32 @@ describe('pediatric dose calculations', () => {
       ageBracket: { minYears: 0, maxYears: 2, label: 'Infant (< 2 yr)' },
       sourceIds: ['oxford-handbook'],
     };
-    const matched = calculateDose({
-      dose: infantPropofol,
-      tbwKg: 10,
-      patientAgeYears: 1.5,
-    });
+    const matched = computeMedicationDose(infantPropofol, 3.0, 10, { ...male70, tbw: 10 }, { patientAgeYears: 1.5 });
     expect(matched.ageBracketMatched).toBe(true);
 
-    const notMatched = calculateDose({
-      dose: infantPropofol,
-      tbwKg: 18,
-      patientAgeYears: 5,
-    });
+    const notMatched = computeMedicationDose(infantPropofol, 3.0, 10, { ...male70, tbw: 18 }, { patientAgeYears: 5 });
     expect(notMatched.ageBracketMatched).toBe(false);
   });
 });
 
 describe('cap message wording', () => {
   it('labels pediatric-only cap as pediatric max', () => {
-    const res = calculateDose({
-      dose: dose('midazolam-ped-iv'),
-      tbwKg: 50,
-    });
-    expect(res.calculatedMass).toBe(2);
+    const res = computeMedicationDose(dose('midazolam-ped-iv'), 0.05, 1, { ...male70, tbw: 50 });
+    expect(res.finalBolus?.mass).toBe(2);
     expect(res.isCapped).toBe(true);
     expect(res.cappedMessage).toBe('Capped at pediatric max (2 mg)');
   });
 
   it('labels adult cap as adult max', () => {
-    const res = calculateDose({
-      dose: dose('neo-long'),
-      tbwKg: 120,
-      doseValue: 0.07,
-    });
-    expect(res.calculatedMass).toBe(5);
+    const res = computeMedicationDose(dose('neo-long'), 0.07, 1, { ...male70, tbw: 120 });
+    expect(res.finalBolus?.mass).toBe(5);
     expect(res.isCapped).toBe(true);
     expect(res.cappedMessage).toBe('Capped at adult max (5 mg)');
   });
 
   it('includes scope when absoluteMax has a scope', () => {
-    const res = calculateDose({
-      dose: dose('ephedrine-bolus'),
-      tbwKg: 70,
-      doseValue: 60,
-    });
-    expect(res.calculatedMass).toBe(50);
+    const res = computeMedicationDose(dose('ephedrine-bolus'), 60, 5, male70);
+    expect(res.finalBolus?.mass).toBe(50);
     expect(res.isCapped).toBe(true);
     expect(res.cappedMessage).toBe('Capped at adult max (50 mg, cumulative)');
   });
@@ -417,11 +434,8 @@ describe('cap message wording', () => {
       absoluteMax: { value: 100, unit: 'mg' },
       sourceIds: ['oxford-handbook'],
     };
-    const res = calculateDose({
-      dose: sharedDose,
-      tbwKg: 70,
-    });
-    expect(res.calculatedMass).toBe(100);
+    const res = computeMedicationDose(sharedDose, 2, 10, male70);
+    expect(res.finalBolus?.mass).toBe(100);
     expect(res.isCapped).toBe(true);
     expect(res.cappedMessage).toBe('Capped at max (100 mg)');
   });

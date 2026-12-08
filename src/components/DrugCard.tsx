@@ -6,7 +6,6 @@ import { useAppStore } from '../store/useAppStore';
 import type { Biometrics } from '../lib/calc/biometrics';
 import { formatMcg, formatMg, formatMl, maxDecimalPlaces } from '../lib/calc/format';
 import {
-  calculateDose,
   computeMedicationDose,
   cumulativeDoseStatus,
   doseAppliesToWeight,
@@ -186,29 +185,12 @@ export const DrugCard: React.FC<DrugCardProps> = ({ medication, biometrics, popu
       ? { ...dose.absoluteMax, value: resolvedMax.value }
       : dose.absoluteMax;
 
-  const calcResult =
-    actualWeightKg !== null
-      ? calculateDose({
-          dose: {
-            ...dose,
-            absoluteMax: effectiveAbsoluteMax,
-          },
-          tbwKg: actualWeightKg,
-          ibwKg: effectiveBiometrics.ibw,
-          lbwKg: effectiveBiometrics.lbw,
-          abw40Kg: effectiveBiometrics.abw40,
-          selectedScalar: scalar,
-          doseValue: value,
-          concentrationMgPerMl: conc.mgPerMl,
-          patientAgeYears: ageYears,
-        })
-      : null;
-
   const computed: DoseComputation | null = needsWeight
     ? null
     : computeMedicationDose(dose, value, conc.mgPerMl, effectiveBiometrics, {
         scalarOverride: scalar,
         absoluteMax: effectiveAbsoluteMax,
+        patientAgeYears: ageYears,
         companion: medication.companion
           ? {
               name: medication.companion.name,
@@ -225,20 +207,16 @@ export const DrugCard: React.FC<DrugCardProps> = ({ medication, biometrics, popu
     : '';
 
   const isMcg = dose.unit === 'mcg' || dose.unit === 'mcg/kg';
-  const bolusMass = calcResult ? calcResult.calculatedMass : computed?.bolus?.mass;
-  const bolusMassUnit: 'mg' | 'mcg' = isMcg ? 'mcg' : (computed?.bolus?.massUnit ?? 'mg');
-  const bolusVolume = calcResult && calcResult.volumeMl !== null ? calcResult.volumeMl : computed?.bolus?.volumeMl;
+  const bolusMass = computed?.finalBolus?.mass;
+  const bolusMassUnit: 'mg' | 'mcg' = computed?.finalBolus?.massUnit ?? (isMcg ? 'mcg' : 'mg');
+  const bolusVolume = computed?.finalBolus?.volumeMl;
 
   const cumulativeDose = medication.doses.find((d) => d.absoluteMax?.scope === 'cumulative');
   const cumulativeMax = cumulativeDose?.absoluteMax
     ? resolveWithOverrides(`dose-max:${cumulativeDose.id}`, cumulativeDose.absoluteMax.value, guidelineSet).value
     : undefined;
   const loggedMg = (doseAdminLogs[medication.id] ?? []).reduce((sum, mg) => sum + mg, 0);
-  const plannedMg = calcResult
-    ? isMcg
-      ? calcResult.calculatedMass / 1000
-      : calcResult.calculatedMass
-    : computed?.bolus?.massMg;
+  const plannedMg = computed?.finalBolus?.massMg;
   const cumulativeStatus =
     cumulativeMax !== undefined && plannedMg !== undefined
       ? cumulativeDoseStatus(loggedMg, plannedMg, cumulativeMax)
@@ -251,7 +229,7 @@ export const DrugCard: React.FC<DrugCardProps> = ({ medication, biometrics, popu
       : computed?.percentOfMax;
 
   const maxTone =
-    calcResult?.isCapped
+    computed?.isCapped
       ? null
       : effectiveMax === 'exceeds' || effectiveMax === 'at-limit'
         ? 'red'
@@ -375,11 +353,11 @@ export const DrugCard: React.FC<DrugCardProps> = ({ medication, biometrics, popu
               basis={scalar === dose.scalar ? dose.scalarBasis : undefined}
             />
           )}
-          {calcResult?.isCapped && (
-            <Chip variant="caution">{calcResult.cappedMessage ?? 'Capped at max'}</Chip>
+          {computed?.isCapped && (
+            <Chip variant="caution">{computed.cappedMessage ?? 'Capped at max'}</Chip>
           )}
-          {calcResult?.isFloorEnforced && (
-            <Chip variant="info">{calcResult.floorMessage ?? 'Minimum floor applied'}</Chip>
+          {computed?.isFloorEnforced && (
+            <Chip variant="info">{computed.floorMessage ?? 'Minimum floor applied'}</Chip>
           )}
         </div>
 
@@ -433,27 +411,30 @@ export const DrugCard: React.FC<DrugCardProps> = ({ medication, biometrics, popu
           </WarningBanner>
         )}
 
-        {computed?.kind === 'bolus' && computed.bolus && (
+        {computed?.kind === 'bolus' && computed.finalBolus && (
           <div className="grid grid-cols-2 gap-3">
             <BigValue
               label="Total"
-              value={fmtMass(bolusMass ?? computed.bolus.mass, bolusMassUnit)}
+              value={fmtMass(bolusMass ?? computed.finalBolus.mass, bolusMassUnit)}
               unit={bolusMassUnit}
-              tone={calcResult?.isCapped ? 'amber' : effectiveMax === 'ok' ? undefined : 'red'}
+              tone={computed.isCapped ? 'amber' : effectiveMax === 'ok' ? undefined : 'red'}
             />
             <BigValue
               label={`Volume at ${conc.label}`}
-              value={fmtVolume(bolusVolume ?? computed.bolus.volumeMl)}
+              value={fmtVolume(bolusVolume ?? computed.finalBolus.volumeMl)}
               unit="mL"
             />
           </div>
         )}
-        {computed?.kind === 'infusion' && computed.infusion && (
-          <div className="grid grid-cols-2 gap-3">
-            <BigValue label="Rate" value={computed.infusion.mcgPerMin.toFixed(1)} unit="mcg/min" tone={effectiveMax === 'ok' ? undefined : 'red'} />
-            <BigValue label={`Pump at ${conc.label}`} value={computed.infusion.mlPerHr.toFixed(1)} unit="mL/hr" />
-          </div>
-        )}
+        {computed?.kind === 'infusion' && (computed.finalInfusion ?? computed.infusion) && (() => {
+          const displayInfusion = (computed.finalInfusion ?? computed.infusion)!;
+          return (
+            <div className="grid grid-cols-2 gap-3">
+              <BigValue label="Rate" value={displayInfusion.mcgPerMin.toFixed(1)} unit="mcg/min" tone={computed.isCapped ? 'amber' : effectiveMax === 'ok' ? undefined : 'red'} />
+              <BigValue label={`Pump at ${conc.label}`} value={displayInfusion.mlPerHr.toFixed(1)} unit="mL/hr" />
+            </div>
+          );
+        })()}
 
         {conc.pediatricInstructions && (
           <div className="rounded-lg border border-slate-700/60 bg-slate-800/50 p-2.5 text-xs text-slate-300">
@@ -502,21 +483,7 @@ export const DrugCard: React.FC<DrugCardProps> = ({ medication, biometrics, popu
               <ShieldCheck className="h-4 w-4" /> {computed.companion.name}
             </span>
             <span className="font-mono font-bold tabular-nums text-emerald-200">
-              {formatMg(
-                calcResult
-                  ? (isMcg ? calcResult.calculatedMass / 1000 : calcResult.calculatedMass) *
-                      (medication.companion?.ratioMgPerMg ?? 1)
-                  : computed.companion.massMg,
-              )}{' '}
-              mg ={' '}
-              {fmtVolume(
-                calcResult
-                  ? ((isMcg ? calcResult.calculatedMass / 1000 : calcResult.calculatedMass) *
-                      (medication.companion?.ratioMgPerMg ?? 1)) /
-                      (medication.companion?.concentrationMgPerMl ?? 1)
-                  : computed.companion.volumeMl,
-              )}{' '}
-              mL
+              {formatMg(computed.companion.massMg)} mg = {fmtVolume(computed.companion.volumeMl)} mL
             </span>
           </div>
         )}
