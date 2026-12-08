@@ -51,6 +51,26 @@ describe('laMaxMg', () => {
   it('pediatric ropivacaine has no sourced maximum', () => {
     expect(laMaxMg('ropivacaine', false, 20, 'pediatric', 'international', 5)).toBeNull();
   });
+  it('routes pediatric per-kg and absolute caps through resolveWithOverrides', () => {
+    // Restrictive local override (1.5 mg/kg) governs even in international mode: 1.5 x 20 = 30 mg.
+    expect(
+      laMaxMg('bupivacaine', false, 20, 'pediatric', 'international', 5, {
+        'la:bupivacaine:peds:plain:mgPerKg': { value: 1.5 },
+      }),
+    ).toBeCloseTo(30, 6);
+
+    // Permissive local override (2.5 mg/kg) stays at guideline 40 mg in international mode, switches to 50 mg in local mode.
+    const permissive = { 'la:bupivacaine:peds:plain:mgPerKg': { value: 2.5 } };
+    expect(laMaxMg('bupivacaine', false, 20, 'pediatric', 'international', 5, permissive)).toBeCloseTo(40, 6);
+    expect(laMaxMg('bupivacaine', false, 20, 'pediatric', 'local', 5, permissive)).toBeCloseTo(50, 6);
+
+    // Restrictive pediatric absolute cap override (80 mg instead of 100 mg) caps a 60 kg adolescent.
+    expect(
+      laMaxMg('bupivacaine', false, 60, 'pediatric', 'international', 15, {
+        'la:bupivacaine:peds:plain:absoluteMaxMg': { value: 80 },
+      }),
+    ).toBeCloseTo(80, 6);
+  });
 });
 
 describe('laCaseStatus', () => {
@@ -107,6 +127,11 @@ describe('laRoomMg', () => {
   it('returns null when any logged entry has no sourced maximum (excludedCount > 0)', () => {
     // 20 kg age 5: lidocaine 1% 10 mL with epinephrine has no pediatric max -> excludedCount = 1.
     const admins = [entry('lidocaine', 1, 10, true)];
+    expect(laRoomMg('bupivacaine', false, admins, 20, 'pediatric', 'international', 5)).toBeNull();
+  });
+  it('returns null even when countable entries leave room, if any co-logged entry is excluded', () => {
+    // 20 kg age 5: plain lidocaine 1% 5 mL = 50% of 100 mg max, plus excluded ropivacaine -> refuses to compute remaining room.
+    const admins = [entry('lidocaine', 1, 5, false), entry('ropivacaine', 0.2, 5, false)];
     expect(laRoomMg('bupivacaine', false, admins, 20, 'pediatric', 'international', 5)).toBeNull();
   });
 });

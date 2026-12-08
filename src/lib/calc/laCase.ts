@@ -1,4 +1,5 @@
 import { LOCAL_ANESTHETICS } from '../../data/medications';
+import type { LocalOverrideEntry } from '../../data/localOverrides';
 import { resolveWithOverrides } from '../../data/resolve';
 import type { Population } from '../../data/techniques/types';
 import type { GuidelineSet, LocalAnesthetic } from '../../data/types';
@@ -32,6 +33,7 @@ export const laMaxMg = (
   population: Population,
   guidelineSet: GuidelineSet,
   ageYears?: number | null,
+  overrides?: Record<string, LocalOverrideEntry>,
 ): number | null => {
   const agent = LOCAL_ANESTHETICS.find((a) => a.id === agentId);
   if (!agent) return null;
@@ -40,14 +42,20 @@ export const laMaxMg = (
     if (withEpi) return null;
     const perKg = pedsPerKgLimit(agent, ageYears);
     if (perKg === undefined) return null;
+    const resolvedPerKg = resolveWithOverrides(`la:${agent.id}:peds:plain:mgPerKg`, perKg, guidelineSet, overrides).value;
     // The pediatric ceiling is the Dosing caution's single-dose cap; fall back to the adult absolute figure
     // only for agents whose caution prints no pediatric cap, so this is never looser than before.
-    return maxAllowedMg({ mgPerKg: perKg, absoluteMaxMg: agent.pedsAbsoluteMaxMg ?? agent.plain?.absoluteMaxMg }, weightKg);
+    const baseAbs = agent.pedsAbsoluteMaxMg ?? agent.plain?.absoluteMaxMg;
+    const resolvedAbs =
+      baseAbs !== undefined
+        ? resolveWithOverrides(`la:${agent.id}:peds:plain:absoluteMaxMg`, baseAbs, guidelineSet, overrides).value
+        : undefined;
+    return maxAllowedMg({ mgPerKg: resolvedPerKg, absoluteMaxMg: resolvedAbs }, weightKg);
   }
   if (!record) return null;
   const which = withEpi ? 'epi' : 'plain';
-  const abs = record.absoluteMaxMg !== undefined ? resolveWithOverrides(`la:${agent.id}:${which}:absoluteMaxMg`, record.absoluteMaxMg, guidelineSet).value : undefined;
-  const perKg = record.mgPerKg !== undefined ? resolveWithOverrides(`la:${agent.id}:${which}:mgPerKg`, record.mgPerKg, guidelineSet).value : undefined;
+  const abs = record.absoluteMaxMg !== undefined ? resolveWithOverrides(`la:${agent.id}:${which}:absoluteMaxMg`, record.absoluteMaxMg, guidelineSet, overrides).value : undefined;
+  const perKg = record.mgPerKg !== undefined ? resolveWithOverrides(`la:${agent.id}:${which}:mgPerKg`, record.mgPerKg, guidelineSet, overrides).value : undefined;
   return maxAllowedMg({ mgPerKg: perKg, absoluteMaxMg: abs }, weightKg);
 };
 
@@ -68,6 +76,11 @@ export const laCaseStatus = (
   return { total, status, excludedCount };
 };
 
+/**
+ * Remaining dose capacity (mg) for `agentId` before the case combined maximum reaches 1.0.
+ * Intentionally returns null whenever `excludedCount > 0` so partial totals never overstate
+ * remaining room when any logged entry lacks a sourced maximum (paired with LaLogForm's notice).
+ */
 export const laRoomMg = (
   agentId: string,
   withEpi: boolean,

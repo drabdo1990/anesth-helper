@@ -10,6 +10,8 @@
 //   dose-max:<doseId>                       absolute maximum for a dose (in that dose's absoluteMax unit)
 //   la:<anestheticId>:<plain|epi>:absoluteMaxMg
 //   la:<anestheticId>:<plain|epi>:mgPerKg
+//   la:<anestheticId>:peds:plain:absoluteMaxMg
+//   la:<anestheticId>:peds:plain:mgPerKg
 
 export interface LocalOverrideEntry {
   value: number;
