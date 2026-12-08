@@ -10,9 +10,10 @@ import { defaultPopulation } from '../lib/population';
 import { formatMg } from '../lib/calc/format';
 import { NumericStepper } from './ui/NumericStepper';
 import { SourceBadge } from './ui/SourceBadge';
-import { UnitValue, type ValueTone } from './ui/UnitValue';
+import { UnitValue } from './ui/UnitValue';
 import { WarningBanner } from './ui/WarningBanner';
 import { NoSourceValue } from './ui/NoSourceValue';
+import { LA_STATUS_UI, LaStatusBadge, LaUnderestimatedBanner } from './ui/LaStatusBadge';
 
 interface Row {
   admin: LaAdmin;
@@ -58,8 +59,6 @@ export const resolveMaxMg = (
     conflict: conflict ? { guidelineValue: conflict.guidelineValue, localValue: conflict.localValue } : undefined,
   };
 };
-
-const STATUS_TONE: Record<'safe' | 'caution' | 'toxic', ValueTone> = { safe: 'emerald', caution: 'amber', toxic: 'red' };
 
 interface Props {
   weightKg: number | null;
@@ -113,6 +112,7 @@ export const LocalAnestheticPanel: React.FC<Props> = ({ weightKg }) => {
 
   const total = laCaseStatus(admins, weightKg, population, guidelineSet, ageYears);
   const excludedCount = total.excludedCount;
+  const statusUi = LA_STATUS_UI[total.status];
 
   return (
     <section className="flex flex-col gap-3" aria-label="Local anesthetic maximum dose calculator">
@@ -123,14 +123,12 @@ export const LocalAnestheticPanel: React.FC<Props> = ({ weightKg }) => {
 
       <div className="rounded-2xl border border-slate-700 bg-slate-950 p-3">
         <div className="flex items-end justify-between gap-2">
-          <UnitValue label="Combined fraction (sum of dose / max)" value={total.total.toFixed(2)} unit={`= ${Math.round(total.total * 100)}%`} size="xl" tone={STATUS_TONE[total.status]} />
-          <span className={`rounded-lg px-2 py-1 text-xs font-bold ${total.status === 'toxic' ? 'bg-red-500 text-white' : total.status === 'caution' ? 'bg-amber-500 text-black' : 'bg-emerald-500/20 text-emerald-300'}`}>
-            {total.status === 'toxic' ? 'At or over 1.0' : total.status === 'caution' ? 'Caution' : 'Below limit'}
-          </span>
+          <UnitValue label="Combined fraction (sum of dose / max)" value={total.total.toFixed(2)} unit={`= ${Math.round(total.total * 100)}%`} size="xl" tone={statusUi.tone} />
+          <LaStatusBadge status={total.status} />
         </div>
         <div className="mt-2 h-3 overflow-hidden rounded-full bg-slate-800" role="img" aria-label={`${Math.round(total.total * 100)} percent of combined maximum`}>
           <div
-            className={`h-full ${total.status === 'toxic' ? 'bg-red-500' : total.status === 'caution' ? 'bg-amber-500' : 'bg-emerald-500'}`}
+            className={`h-full ${statusUi.bar}`}
             style={{ width: `${Math.min(100, total.total * 100)}%` }}
           />
         </div>
@@ -141,11 +139,7 @@ export const LocalAnestheticPanel: React.FC<Props> = ({ weightKg }) => {
           Stop and reassess. Know the LAST pathway (Emergency button).
         </WarningBanner>
       )}
-      {excludedCount > 0 && (
-        <WarningBanner level="red" title="Total is underestimated">
-          {excludedCount} entr{excludedCount === 1 ? 'y has' : 'ies have'} no sourced maximum for the chosen epinephrine option and {excludedCount === 1 ? 'is' : 'are'} NOT included in the total.
-        </WarningBanner>
-      )}
+      <LaUnderestimatedBanner excludedCount={excludedCount} />
 
       {rows.map(({ admin, agent, doseMg, record, maxMg, maxNote, absoluteMaxMg, pedsLimit, localProtocol, conflict }) => (
         <div key={admin.id} className="flex flex-col gap-2 rounded-2xl border border-slate-800 bg-clinical-card p-3">

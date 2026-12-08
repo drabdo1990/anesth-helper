@@ -7,6 +7,15 @@ import { combinedToxicityFraction, localAnestheticDoseMg, maxAllowedMg, type Tox
 
 type GuidelineSet = 'international' | 'local';
 
+export type LaCaseStatusKind = ToxicityStatus | 'incomplete';
+
+export const LA_STATUS_WORD: Record<LaCaseStatusKind, string> = {
+  safe: 'Below limit',
+  incomplete: 'Incomplete total',
+  caution: 'Caution',
+  toxic: 'At or over 1.0',
+};
+
 /** 28 days as a fraction of a year. The standard neonate definition; the app's source text gives no age cut-off. */
 const NEONATE_MAX_AGE_YEARS = 28 / 365;
 
@@ -50,13 +59,15 @@ export const laCaseStatus = (
   population: Population,
   guidelineSet: GuidelineSet,
   ageYears?: number | null,
-): { total: number; status: ToxicityStatus; excludedCount: number } => {
+): { total: number; status: LaCaseStatusKind; excludedCount: number } => {
   const rows = admins
     .map((a) => ({ doseMg: localAnestheticDoseMg(a.volumeMl, a.percent), maxMg: laMaxMg(a.anestheticId, a.withEpi, weightKg, population, guidelineSet, ageYears) }))
     .filter((r) => r.doseMg > 0);
   const countable = rows.filter((r): r is { doseMg: number; maxMg: number } => r.maxMg !== null);
-  const { total, status } = combinedToxicityFraction(countable);
-  return { total, status, excludedCount: rows.length - countable.length };
+  const { total, status: rawStatus } = combinedToxicityFraction(countable);
+  const excludedCount = rows.length - countable.length;
+  const status: LaCaseStatusKind = rawStatus === 'safe' && excludedCount > 0 ? 'incomplete' : rawStatus;
+  return { total, status, excludedCount };
 };
 
 export const laRoomMg = (

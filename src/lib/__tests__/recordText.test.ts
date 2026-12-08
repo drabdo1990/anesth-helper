@@ -66,6 +66,15 @@ describe('buildAppData', () => {
     expect(app.laCaseLine).toBe('Case local anesthetic: 36% of combined maximum (Below limit)');
   });
 
+  it('marks excluded-only case totals as Incomplete total instead of Below limit', () => {
+    const app = buildAppData({
+      ...base,
+      patient: { ...base.patient, ageYears: 5, tbwKg: 20, heightCm: 110 },
+      laAdmins: [{ id: 'a', anestheticId: 'lidocaine', percent: 1, volumeMl: 10, withEpi: true, label: 'Block' }],
+    });
+    expect(app.laCaseLine).toBe('Case local anesthetic: 0% of combined maximum (Incomplete total); 1 entry without a sourced maximum not counted');
+  });
+
   it('marks epinephrine, falls back to "Injection", and has no case line without a weight', () => {
     const app = buildAppData({
       ...base,

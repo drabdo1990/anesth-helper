@@ -5,7 +5,7 @@ import { LOCAL_ANESTHETICS } from '../data/medications';
 import { DATA_VERSION } from '../data/sources';
 import type { AnesthesiaType } from '../data/techniques/types';
 import type { BlockReading, LaAdmin } from '../store/useAppStore';
-import { formatCasePercent, laCaseStatus } from './calc/laCase';
+import { LA_STATUS_WORD, formatCasePercent, laCaseStatus } from './calc/laCase';
 import { localAnestheticDoseMg } from './calc/localAnesthetic';
 import type { Sex } from './calc/biometrics';
 import { defaultPopulation } from './population';
@@ -39,8 +39,6 @@ export interface RecordAppState {
 
 // Same words as the chip bar in App.tsx.
 const TYPE_LABEL: Record<AnesthesiaType, string> = { ga: 'GA', neuraxial: 'Neuraxial', block: 'Nerve block', sedation: 'Sedation/MAC', tiva: 'TIVA' };
-// Same words as LaCaseSummary.
-const STATUS_WORD = { safe: 'Below limit', caution: 'Caution', toxic: 'At or over 1.0' } as const;
 
 /** Display rounding only; never fed back into a calculation. */
 const show = (n: number): string => `${Number(n.toFixed(2))}`;
@@ -74,7 +72,7 @@ export const buildAppData = (s: RecordAppState): RecordAppData => {
   const w = s.patient.tbwKg;
   if (s.laAdmins.length > 0 && w !== null && w > 0) {
     const { total, status, excludedCount } = laCaseStatus(s.laAdmins, w, defaultPopulation(s.patient.ageYears), s.guidelineSet, s.patient.ageYears);
-    laCaseLine = `Case local anesthetic: ${formatCasePercent(total)} of combined maximum (${STATUS_WORD[status]})`;
+    laCaseLine = `Case local anesthetic: ${formatCasePercent(total)} of combined maximum (${LA_STATUS_WORD[status]})`;
     if (excludedCount > 0) laCaseLine += `; ${excludedCount} ${excludedCount === 1 ? 'entry' : 'entries'} without a sourced maximum not counted`;
   }
 

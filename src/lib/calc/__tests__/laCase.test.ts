@@ -72,6 +72,28 @@ describe('laCaseStatus', () => {
     const r = laCaseStatus([entry('lidocaine', 1, 10, true)], 20, 'pediatric', 'international', 5);
     expect(r.excludedCount).toBe(1);
     expect(r.total).toBe(0);
+    expect(r.status).toBe('incomplete');
+  });
+  it('mixed counted safe entry and excluded entry marks status incomplete', () => {
+    // 20 kg age 5: plain bupivacaine 0.25% 2 mL = 5 mg / 40 mg = 0.125; ropivacaine plain has no peds max.
+    const r = laCaseStatus([entry('bupivacaine', 0.25, 2), entry('ropivacaine', 0.2, 5)], 20, 'pediatric', 'international', 5);
+    expect(r.total).toBeCloseTo(5 / 40, 6);
+    expect(r.excludedCount).toBe(1);
+    expect(r.status).toBe('incomplete');
+  });
+  it('mixed counted caution entry and excluded entry keeps caution status', () => {
+    // 20 kg age 5: plain lidocaine 1% 8 mL = 80 mg / 100 mg = 0.8 (caution); ropivacaine plain is excluded.
+    const r = laCaseStatus([entry('lidocaine', 1, 8), entry('ropivacaine', 0.2, 5)], 20, 'pediatric', 'international', 5);
+    expect(r.total).toBeCloseTo(0.8, 6);
+    expect(r.excludedCount).toBe(1);
+    expect(r.status).toBe('caution');
+  });
+  it('mixed counted toxic entry and excluded entry keeps toxic status', () => {
+    // 20 kg age 5: plain lidocaine 1% 10 mL = 100 mg / 100 mg = 1.0 (toxic); ropivacaine plain is excluded.
+    const r = laCaseStatus([entry('lidocaine', 1, 10), entry('ropivacaine', 0.2, 5)], 20, 'pediatric', 'international', 5);
+    expect(r.total).toBeCloseTo(1.0, 6);
+    expect(r.excludedCount).toBe(1);
+    expect(r.status).toBe('toxic');
   });
 });
 
