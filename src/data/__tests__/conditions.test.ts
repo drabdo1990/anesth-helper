@@ -12,8 +12,8 @@ describe('conditions', () => {
     expect(CONDITIONS).toHaveLength(185);
   });
 
-  it('uses updated data version 2026.12.08-draft40 and registers anesthesia-considerations', () => {
-    expect(DATA_VERSION).toBe('2026.12.08-draft40');
+  it('uses updated data version 2026.12.08-draft41 and registers anesthesia-considerations', () => {
+    expect(DATA_VERSION).toBe('2026.12.08-draft41');
     expect(SOURCE_BY_ID['anesthesia-considerations']).toBeDefined();
   });
 
