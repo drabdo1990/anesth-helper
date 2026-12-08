@@ -15,16 +15,16 @@ export const LA_STATUS_WORD: Record<LaCaseStatusKind, string> = {
   toxic: 'At or over 1.0',
 };
 
-/** 28 days as a fraction of a year. The standard neonate definition; the app's source text gives no age cut-off. */
-const NEONATE_MAX_AGE_YEARS = 28 / 365;
+/** Child ceilings start at 6 months; younger infants and neonates get the halved figures (clinician decision 2026-12-08). */
+const INFANT_MAX_AGE_YEARS = 0.5;
 
-/** Pediatric per-kg ceiling for the chosen formulation, using the neonatal figure before 28 days when one is printed. */
+/** Pediatric per-kg ceiling for the chosen formulation, using the infant figure before 6 months when one is set. */
 export const pedsPerKgLimit = (agent: LocalAnesthetic, withEpi: boolean, ageYears?: number | null): number | undefined => {
   const child = withEpi ? agent.pedsEpiMaxMgPerKg : agent.pedsPlainMaxMgPerKg;
-  const neonate = withEpi ? agent.neonateEpiMaxMgPerKg : agent.neonatePlainMaxMgPerKg;
+  const infant = withEpi ? agent.infantEpiMaxMgPerKg : agent.infantPlainMaxMgPerKg;
   if (child === undefined) return undefined;
-  return ageYears !== null && ageYears !== undefined && ageYears < NEONATE_MAX_AGE_YEARS && neonate !== undefined
-    ? neonate
+  return ageYears !== null && ageYears !== undefined && ageYears < INFANT_MAX_AGE_YEARS && infant !== undefined
+    ? infant
     : child;
 };
 

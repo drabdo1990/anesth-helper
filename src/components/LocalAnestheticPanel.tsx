@@ -93,7 +93,7 @@ export const LocalAnestheticPanel: React.FC<Props> = ({ weightKg }) => {
     // with no epinephrine figure), without adult record metadata.
     const maxMg = laMaxMg(admin.anestheticId, admin.withEpi, weightKg, population, guidelineSet, ageYears);
     const pedsLimit = maxMg !== null;
-    // The per-kg note follows the same formulation and neonate override the limit uses.
+    // The per-kg note follows the same formulation and infant figure the limit uses.
     const perKgLabel = pedsPerKgLimit(agent, admin.withEpi, ageYears);
     const absoluteLabel = agent.pedsAbsoluteMaxMg ?? agent.plain?.absoluteMaxMg;
     const maxNote = pedsLimit ? `${perKgLabel} mg/kg pediatric${absoluteLabel !== undefined ? `, ${absoluteLabel} mg absolute` : ''}` : '';
