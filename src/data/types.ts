@@ -152,10 +152,10 @@ export interface LocalAnesthetic {
   pedsEpiMaxMgPerKg?: number;
   /** Pediatric single-dose ceiling in mg, as printed in the pediatric caution text. */
   pedsAbsoluteMaxMg?: number;
-  /** Neonatal plain per-kg ceiling, as printed in the pediatric caution text. */
-  neonatePlainMaxMgPerKg?: number;
-  /** Neonatal per-kg ceiling with epinephrine, when a source figure exists. */
-  neonateEpiMaxMgPerKg?: number;
+  /** Plain per-kg ceiling under 6 months, as printed in the pediatric caution text. */
+  infantPlainMaxMgPerKg?: number;
+  /** Per-kg ceiling with epinephrine under 6 months, when a figure exists. */
+  infantEpiMaxMgPerKg?: number;
 }
 
 export interface AirwayDeviceRule {

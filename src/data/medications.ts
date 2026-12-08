@@ -1577,13 +1577,13 @@ export const LOCAL_ANESTHETICS: LocalAnesthetic[] = [
     concentrationsPercent: [0.5, 1, 1.5, 2],
     pedsPlainMaxMgPerKg: 5,
     pedsEpiMaxMgPerKg: 7,
-    // From the caution below: "Pediatric maximum: 5 mg/kg plain, 7 mg/kg with epinephrine (neonates: half; max single 200 mg)".
+    // From the caution below: "Pediatric maximum: 5 mg/kg plain, 7 mg/kg with epinephrine (under 6 months: half; max single 200 mg)".
     pedsAbsoluteMaxMg: 200,
-    neonatePlainMaxMgPerKg: 2.5,
-    neonateEpiMaxMgPerKg: 3.5,
+    infantPlainMaxMgPerKg: 2.5,
+    infantEpiMaxMgPerKg: 3.5,
     cautions: [
       'Label: for continuous epidural/caudal use do not repeat the maximum dose at intervals under 90 minutes. IV regional: up to 4 mg/kg.',
-      'Pediatric maximum: 5 mg/kg plain, 7 mg/kg with epinephrine (neonates: half; max single 200 mg). Clinician-selected from a compiled textbook comparison (2026-12-08); textbook pages not independently verified.',
+      'Pediatric maximum: 5 mg/kg plain, 7 mg/kg with epinephrine (under 6 months: half; max single 200 mg). Clinician-selected from a compiled textbook comparison (2026-12-08); textbook pages not independently verified.',
     ],
     sourceIds: ['label-lidocaine', 'rosenberg-2004', 'oxford-handbook', 'miller-6e', 'hadzic-2e'],
   },
@@ -1608,14 +1608,14 @@ export const LOCAL_ANESTHETICS: LocalAnesthetic[] = [
     concentrationsPercent: [0.25, 0.5, 0.75],
     pedsPlainMaxMgPerKg: 2,
     pedsEpiMaxMgPerKg: 2,
-    // From the caution below: "Pediatric maximum: 2 mg/kg plain or with epinephrine (neonates: 1 mg/kg; max single 100 mg)".
+    // From the caution below: "Pediatric maximum: 2 mg/kg plain or with epinephrine (under 6 months: 1 mg/kg; max single 100 mg)".
     pedsAbsoluteMaxMg: 100,
-    neonatePlainMaxMgPerKg: 1,
-    neonateEpiMaxMgPerKg: 1,
+    infantPlainMaxMgPerKg: 1,
+    infantEpiMaxMgPerKg: 1,
     cautions: [
       'Label boxed warning: the 0.75% concentration is not recommended for obstetrical anesthesia (cardiac arrest with difficult resuscitation).',
       'Label: Bier block and obstetric paracervical block are contraindicated.',
-      'Pediatric maximum: 2 mg/kg plain or with epinephrine (neonates: 1 mg/kg; max single 100 mg). Clinician-selected from a compiled textbook comparison (2026-12-08); textbook pages not independently verified.',
+      'Pediatric maximum: 2 mg/kg plain or with epinephrine (under 6 months: 1 mg/kg; max single 100 mg). Clinician-selected from a compiled textbook comparison (2026-12-08); textbook pages not independently verified.',
     ],
     sourceIds: ['rosenberg-2004', 'label-bupivacaine', 'oxford-handbook', 'miller-6e', 'hadzic-2e'],
   },
@@ -1636,9 +1636,9 @@ export const LOCAL_ANESTHETICS: LocalAnesthetic[] = [
     concentrationsPercent: [0.2, 0.5, 0.75, 1],
     pedsPlainMaxMgPerKg: 2,
     pedsAbsoluteMaxMg: 225,
-    neonatePlainMaxMgPerKg: 1,
+    infantPlainMaxMgPerKg: 1,
     cautions: [
-      'Pediatric maximum: 2 mg/kg plain (neonates: 1 mg/kg; max single 225 mg). No pediatric maximum is encoded with epinephrine. Clinician-selected from a compiled textbook comparison (2026-12-08); textbook pages not independently verified.',
+      'Pediatric maximum: 2 mg/kg plain (under 6 months: 1 mg/kg; max single 225 mg). No pediatric maximum is encoded with epinephrine. Clinician-selected from a compiled textbook comparison (2026-12-08); textbook pages not independently verified.',
     ],
     sourceIds: ['rosenberg-2004', 'label-ropivacaine', 'oxford-handbook', 'miller-6e', 'hadzic-2e'],
   },

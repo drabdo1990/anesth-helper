@@ -265,3 +265,24 @@ describe('pediatric local anesthetic ceilings (C2)', () => {
     expect(failures).toEqual([]);
   });
 });
+
+// Child ceilings start at 6 months; every younger infant gets the halved figures (clinician decision 2026-12-08).
+describe('infants under 6 months get the halved ceilings', () => {
+  const peds = (id: string, withEpi: boolean, age: number) => laMaxMg(id, withEpi, 5, 'pediatric', 'international', age);
+
+  it.each([28 / 365, 2 / 12, 5 / 12, 0.499])('age %s years uses the halved figures', (age) => {
+    expect(peds('bupivacaine', false, age)).toBeCloseTo(5, 6);
+    expect(peds('bupivacaine', true, age)).toBeCloseTo(5, 6);
+    expect(peds('ropivacaine', false, age)).toBeCloseTo(5, 6);
+    expect(peds('ropivacaine', true, age)).toBeNull();
+    expect(peds('lidocaine', false, age)).toBeCloseTo(12.5, 6);
+    expect(peds('lidocaine', true, age)).toBeCloseTo(17.5, 6);
+  });
+
+  it('exactly 6 months uses the child figures', () => {
+    expect(peds('bupivacaine', false, 0.5)).toBeCloseTo(10, 6);
+    expect(peds('ropivacaine', false, 0.5)).toBeCloseTo(10, 6);
+    expect(peds('lidocaine', false, 0.5)).toBeCloseTo(25, 6);
+    expect(peds('lidocaine', true, 0.5)).toBeCloseTo(35, 6);
+  });
+});

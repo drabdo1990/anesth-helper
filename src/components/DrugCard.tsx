@@ -299,6 +299,11 @@ export const DrugCard: React.FC<DrugCardProps> = ({ medication, biometrics, popu
         </div>
       )}
 
+      {matchesAgeBracket(dose.ageBracket, ageYears) === false && (
+        <WarningBanner level="amber" title="Age outside this dose range">
+          Patient age is {ageYears} y; this dose is for {dose.ageBracket?.label}. Check the source before using it.
+        </WarningBanner>
+      )}
       {/* Maximum warning goes ABOVE the result so it cannot be missed. */}
       {computed && maxTone && (
         <WarningBanner

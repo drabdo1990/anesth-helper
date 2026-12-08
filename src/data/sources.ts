@@ -4,7 +4,7 @@
 import { PROJECT_NOTEBOOK_URL } from './conditions';
 import type { ClinicalSource, SourceVerification } from './types';
 
-export const DATA_VERSION = '2026.12.08-draft41';
+export const DATA_VERSION = '2026.12.08-draft42';
 export const DATA_STATUS =
   'DRAFT: pending clinician sign-off. Values were transcribed from the sources below; several primary texts could not be accessed (see each source note).';
 
