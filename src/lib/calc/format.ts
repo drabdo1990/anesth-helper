@@ -20,3 +20,6 @@ export const decimalPlaces = (value: number): number => {
 export const maxDecimalPlaces = (...values: number[]): number => Math.max(0, ...values.map(decimalPlaces));
 
 export const formatKg = (kg: number): string => kg.toFixed(1);
+
+/** Creatinine clearance (mL/min): one decimal place everywhere so threshold comparisons (e.g. 49.6 vs 50) never contradict the displayed value. */
+export const formatCrcl = (mlPerMin: number): string => mlPerMin.toFixed(1);

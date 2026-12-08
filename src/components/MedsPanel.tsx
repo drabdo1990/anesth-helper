@@ -1,6 +1,7 @@
 import React from 'react';
 import { PERIOP_RULES, type PeriopAction, type PeriopDrug, type PeriopMedRule } from '../data/periopMeds';
 import { creatinineClearance } from '../lib/calc/crcl';
+import { formatCrcl } from '../lib/calc/format';
 import { isDrugPickable, matchTimings, medDrugKey, shownDrugs } from '../lib/calc/periopMeds';
 import { useAppStore } from '../store/useAppStore';
 import { Panel } from './hud/Panel';
@@ -23,7 +24,7 @@ const DrugBlock: React.FC<{ drug: PeriopDrug; crcl: number | null }> = ({ drug, 
         {timing.when && <span className="font-semibold text-cyan-300">{timing.when}: </span>}
         {timing.text}
         {match === 'yes' && crcl !== null && (
-          <span className="ml-1 font-mono text-xs text-emerald-300">(this patient: CrCl {crcl.toFixed(1)} mL/min)</span>
+          <span className="ml-1 font-mono text-xs text-emerald-300">(this patient: CrCl {formatCrcl(crcl)} mL/min)</span>
         )}
         {match === 'unknown' && <span className="ml-1 text-xs text-amber-300">(enter age, weight, sex and creatinine in Assess to match)</span>}
       </p>

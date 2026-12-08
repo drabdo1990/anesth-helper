@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { creatinineClearance } from '../crcl';
+import { formatCrcl } from '../format';
 import { creatinineToUmol } from '../units';
 
 const man = { ageYears: 70, tbwKg: 70, sex: 'male' as const, creatinineUmolL: creatinineToUmol(1.0, 'mgdl') };
@@ -34,5 +35,10 @@ describe('creatinineClearance (Cockcroft-Gault, actual body weight)', () => {
 
   it.each([0, -5])('treats creatinine %s as missing instead of dividing by zero', (bad) => {
     expect(creatinineClearance({ ...man, creatinineUmolL: bad })).toEqual({ kind: 'incomplete', missing: ['serum creatinine'] });
+  });
+
+  it('formats creatinine clearance to one decimal place without rounding away borderline thresholds', () => {
+    expect(formatCrcl(49.596958)).toBe('49.6');
+    expect(formatCrcl(68.055556)).toBe('68.1');
   });
 });
